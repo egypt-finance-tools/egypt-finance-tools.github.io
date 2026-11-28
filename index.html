@@ -1823,13 +1823,15 @@
                 <!-- Toggles & Stats Bar -->
                 <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs pt-2">
                     <div class="flex items-center gap-2">
-                        <button type="button" id="iscore-toggle-hist" class="iscore-filter-pill" aria-pressed="false">
+                        <button type="button" id="iscore-toggle-hist" class="iscore-filter-pill is-active" aria-pressed="true">
                             <span class="iscore-pill-dot" aria-hidden="true"></span>
                             <span data-lang-key="iscoreHideHistorical">إخفاء الأكواد التاريخية</span>
+                            <span class="iscore-pill-count" id="iscore-hist-count"></span>
                         </button>
                         <button type="button" id="iscore-toggle-notes" class="iscore-filter-pill" aria-pressed="false">
                             <span class="iscore-pill-dot" aria-hidden="true"></span>
                             <span data-lang-key="iscoreNotesOnly">ما عليه ملاحظات فقط</span>
+                            <span class="iscore-pill-count" id="iscore-notes-count"></span>
                         </button>
                     </div>
 
@@ -1852,6 +1854,7 @@
                     </thead>
                     <tbody id="iscore-rows"></tbody>
                 </table>
+                <span id="iscore-live" class="sr-only" aria-live="polite"></span>
 
                 <div id="iscore-empty" class="hidden py-12 text-center text-slate-500 dark:text-slate-400 space-y-1">
                     <svg class="w-10 h-10 mx-auto text-slate-300 dark:text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
