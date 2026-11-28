@@ -1,0 +1,1465 @@
+/**
+ * ux-modern.css - Modern, Institutional Financial Theme & Modular UX Enhancements
+ * Controlled via [data-ux-*] attributes set by js/ux-features.js
+ * Every feature can be independently toggled on/off at runtime.
+ */
+
+/* ==============================================================================
+   FEATURE 1: MODERN THEME & DE-AI-IFICATION ([data-ux-modern="true"])
+   ============================================================================== */
+
+/* 1.1 Executive Financial Color Tokens */
+html[data-ux-modern="true"] {
+    --primary-color: #2563eb;
+    --primary-hover: #1d4ed8;
+    --bg-page: #f8fafc;
+    --text-primary: #0f172a;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --active-target-bg: #eff6ff;
+    --active-target-border: #2563eb;
+    --active-target-glow: rgba(37, 99, 235, 0.18);
+}
+
+html.dark[data-ux-modern="true"] {
+    --primary-color: #3b82f6;
+    --primary-hover: #2563eb;
+    --bg-page: #0b0f19;
+    --text-primary: #f8fafc;
+    --card-bg: #111827;
+    --card-border: #1f2937;
+    --active-target-bg: rgba(37, 99, 235, 0.12);
+    --active-target-border: #3b82f6;
+    --active-target-glow: rgba(59, 130, 246, 0.28);
+}
+
+/* 1.2 Remove "AI-Generated" Blurred Decorative Blobs */
+html[data-ux-modern="true"] #summary-section > div[class*="blur-2xl"] {
+    display: none !important;
+}
+
+/* 1.3 Remove "Rainbow Salad" Icons from Field Labels for Crisp Financial Look */
+html[data-ux-modern="true"] #loan-form .field-label svg {
+    display: none !important;
+}
+
+html[data-ux-modern="true"] .field-label {
+    font-size: 0.72rem !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    color: #64748b !important;
+}
+
+html.dark[data-ux-modern="true"] .field-label {
+    color: #94a3b8 !important;
+}
+
+/* 1.4 Refined, Executive Slate Summary Card (Replaces Loud Purple Gradient) */
+html[data-ux-modern="true"] #summary-section {
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.2) !important;
+}
+
+html.dark[data-ux-modern="true"] #summary-section {
+    background: linear-gradient(145deg, #030712 0%, #0f172a 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* 1.5 Unified Typography */
+html[data-ux-modern="true"] * {
+    font-family: inherit;
+}
+
+/* 1.6 Crisp Primary Button Styling */
+html[data-ux-modern="true"] #calculate-button,
+html[data-ux-modern="true"] #save-button:not(:disabled) {
+    background-color: #2563eb !important;
+}
+
+html[data-ux-modern="true"] #calculate-button:hover,
+html[data-ux-modern="true"] #save-button:not(:disabled):hover {
+    background-color: #1d4ed8 !important;
+}
+
+/* 1.7 Unify Sub-section Toggle Icons & Section Accents (De-rainbow) */
+html[data-ux-modern="true"] label[for="advanced-toggle"] > span > svg,
+html[data-ux-modern="true"] label[for="early-settlement-toggle"] > svg,
+html[data-ux-modern="true"] label[for="self-sufficient-toggle"] > svg,
+html[data-ux-modern="true"] #collateral-section .flex.items-center svg:not(.theme-icon) {
+    color: #64748b !important;
+}
+
+html.dark[data-ux-modern="true"] label[for="advanced-toggle"] > span > svg,
+html.dark[data-ux-modern="true"] label[for="early-settlement-toggle"] > svg,
+html.dark[data-ux-modern="true"] label[for="self-sufficient-toggle"] > svg,
+html.dark[data-ux-modern="true"] #collateral-section .flex.items-center svg:not(.theme-icon) {
+    color: #94a3b8 !important;
+}
+
+/* Unify Collateral header text & buttons */
+html[data-ux-modern="true"] #collateral-section span[data-lang-key="collateralDetailsTitle"] {
+    color: #334155 !important;
+}
+html.dark[data-ux-modern="true"] #collateral-section span[data-lang-key="collateralDetailsTitle"] {
+    color: #cbd5e1 !important;
+}
+
+html[data-ux-modern="true"] #add-collateral-btn {
+    background-color: #eff6ff !important;
+    color: #2563eb !important;
+}
+html[data-ux-modern="true"] #add-collateral-btn:hover {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+}
+html.dark[data-ux-modern="true"] #add-collateral-btn {
+    background-color: rgba(37, 99, 235, 0.2) !important;
+    color: #93c5fd !important;
+}
+html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
+    background-color: rgba(37, 99, 235, 0.3) !important;
+}
+
+/* Unify M3 Switch Track Active Colors to Modern Primary */
+html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
+html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
+html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
+    background-color: #2563eb !important;
+}
+
+html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
+html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
+html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
+    background-color: #3b82f6 !important;
+}
+
+/* Unify Secondary Sub-card Calculate Buttons & Settlement Summary Cards */
+html[data-ux-modern="true"] #early-settlement-calc-btn {
+    background-color: #2563eb !important;
+}
+html[data-ux-modern="true"] #early-settlement-calc-btn:hover {
+    background-color: #1d4ed8 !important;
+}
+
+html[data-ux-modern="true"] #settlement-results > div {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+html.dark[data-ux-modern="true"] #settlement-results > div {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+}
+html[data-ux-modern="true"] #settlement-results h4 {
+    color: #0f172a !important;
+}
+html.dark[data-ux-modern="true"] #settlement-results h4 {
+    color: #f8fafc !important;
+}
+html[data-ux-modern="true"] #settlement-before-stamp,
+html[data-ux-modern="true"] #settlement-total {
+    color: #2563eb !important;
+}
+html.dark[data-ux-modern="true"] #settlement-before-stamp,
+html.dark[data-ux-modern="true"] #settlement-total {
+    color: #60a5fa !important;
+}
+
+/* ==============================================================================
+   FEATURE 2: LIVE CALCULATION VISUAL STATE ([data-ux-live="true"])
+   ============================================================================== */
+
+/* De-emphasize Calculate Button when Live Calculation is Active */
+html[data-ux-live="true"] #calculate-button {
+    background-color: transparent !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #475569 !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+    padding-top: 0.65rem !important;
+    padding-bottom: 0.65rem !important;
+}
+
+html[data-ux-live="true"] #calculate-button:hover {
+    background-color: #f1f5f9 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+}
+
+html.dark[data-ux-live="true"] #calculate-button {
+    background-color: transparent !important;
+    border: 1.5px solid #334155 !important;
+    color: #94a3b8 !important;
+    box-shadow: none !important;
+}
+
+html.dark[data-ux-live="true"] #calculate-button:hover {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+    color: #f8fafc !important;
+}
+
+/* Subtle (Auto) tag to communicate live reactivity */
+html[data-ux-live="true"] #calculate-button::after {
+    content: " (Auto)";
+    font-size: 0.72rem;
+    font-weight: 500;
+    opacity: 0.7;
+    margin-inline-start: 0.35rem;
+}
+
+html[lang="ar"][data-ux-live="true"] #calculate-button::after {
+    content: " (تلقائي)";
+}
+
+/* ==============================================================================
+   FEATURE 5: MODERN TARGET SOLVER SELECTOR ([data-ux-solver="true"])
+   ============================================================================== */
+
+/* When modern solver selector is active, hide cramped radio dots inside inputs */
+html[data-ux-solver="true"] .radio-cell {
+    display: none !important;
+}
+
+/* Hide pre-rendered solver selector when feature is disabled */
+html:not([data-ux-solver="true"]) #ux-solver-selector {
+    display: none !important;
+}
+
+/* Hide pre-rendered tenor chips when feature is disabled */
+html:not([data-ux-tenors="true"]) #ux-tenor-chips-wrapper {
+    display: none !important;
+}
+
+/* Suppress all transitions during preload / pre-paint to eliminate input flashing */
+.preload .input-group,
+.preload .text-input,
+.preload .ux-solver-container,
+.preload .ux-solver-btn,
+.preload .ux-tenor-chips-container,
+.preload .ux-tenor-chip,
+html:not(.lang-ready) .input-group,
+html:not(.lang-ready) .text-input,
+html:not(.lang-ready) .ux-solver-btn,
+html:not(.lang-ready) .ux-tenor-chip {
+    -webkit-transition: none !important;
+    -moz-transition: none !important;
+    transition: none !important;
+}
+
+html[data-ux-solver="true"] .input-group input.text-input {
+    padding-left: 0.85rem !important;
+    padding-right: 0.85rem !important;
+}
+
+/* Solver Selector Component */
+.ux-solver-container {
+    margin-bottom: 1.25rem;
+    padding: 0.75rem;
+    background: #f1f5f9;
+    border-radius: 0.75rem;
+    border: 1px solid #e2e8f0;
+}
+
+html.dark .ux-solver-container {
+    background: rgba(17, 24, 39, 0.7);
+    border-color: #1f2937;
+}
+
+.ux-solver-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.ux-solver-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+}
+
+html.dark .ux-solver-label {
+    color: #94a3b8;
+}
+
+.ux-solver-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.35rem;
+}
+
+@media (max-width: 480px) {
+    .ux-solver-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.ux-solver-btn {
+    height: 2.25rem;
+    min-height: 2.25rem;
+    max-height: 2.25rem;
+    padding: 0 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    background: #ffffff;
+    color: #475569;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+html.dark .ux-solver-btn {
+    background: #1f2937;
+    color: #cbd5e1;
+}
+
+.ux-solver-btn:hover {
+    color: #0f172a;
+    background: #f8fafc;
+}
+
+html.dark .ux-solver-btn:hover {
+    color: #ffffff;
+    background: #374151;
+}
+
+.ux-solver-btn.is-active {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25) !important;
+}
+
+/* Calculated Target Field Visual Badge */
+.ux-calculated-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 0.15rem 0.45rem;
+    border-radius: 9999px;
+    margin-left: 0.5rem;
+}
+
+html.dark .ux-calculated-badge {
+    background: rgba(37, 99, 235, 0.2);
+    color: #93c5fd;
+}
+
+/* ==============================================================================
+   FEATURE 3: QUICK TENOR STEPPER CHIPS
+   ============================================================================== */
+.ux-tenor-chips-container {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    height: 3.65rem;
+    min-height: 3.65rem;
+    max-height: 3.65rem;
+    box-sizing: border-box;
+}
+
+.ux-tenor-chip {
+    height: 1.65rem;
+    min-height: 1.65rem;
+    max-height: 1.65rem;
+    padding: 0 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.65rem;
+    white-space: nowrap !important;
+    border-radius: 9999px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    user-select: none;
+    box-sizing: border-box;
+}
+
+html.dark .ux-tenor-chip {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+.ux-tenor-chip:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+html.dark .ux-tenor-chip:hover {
+    background: #334155;
+    color: #ffffff;
+    border-color: #475569;
+}
+
+.ux-tenor-chip.is-active {
+    background: #2563eb !important;
+    border-color: #2563eb !important;
+    color: #ffffff !important;
+}
+
+/* ==============================================================================
+   FEATURE 4: MOBILE FLOATING BOTTOM SUMMARY BAR
+   ============================================================================== */
+.ux-mobile-bottom-bar {
+    position: fixed;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    right: 0.75rem;
+    z-index: 45;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 1rem;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1rem;
+    color: #ffffff;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    animation: uxSlideUp 0.25s ease-out forwards;
+}
+
+@keyframes uxSlideUp {
+    from {
+        transform: translateY(120%);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@media (max-width: 1023px) {
+    html[data-ux-bottom-bar="true"] .ux-mobile-bottom-bar {
+        display: flex;
+    }
+}
+
+/* Strict Desktop Guard: Ensure mobile summary bar NEVER appears on desktop (>= 1024px) */
+@media (min-width: 1024px) {
+    .ux-mobile-bottom-bar {
+        display: none !important;
+    }
+}
+
+.ux-bar-inst-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+}
+
+.ux-bar-inst-val {
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.ux-bar-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.5rem;
+    background: #2563eb;
+    color: #ffffff;
+    cursor: pointer;
+    border: none;
+    transition: background 0.15s ease;
+}
+
+.ux-bar-action-btn:hover {
+    background: #1d4ed8;
+}
+
+/* ==============================================================================
+   FEATURE 6: SEGMENTED WORKFLOW NAVIGATION ([data-ux-nav="true"])
+   ============================================================================== */
+.ux-workflow-tabs {
+    display: flex;
+    align-items: center;
+    padding: 0.35rem;
+    background: #f1f5f9;
+    border-radius: 0.85rem;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.ux-workflow-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+html.dark .ux-workflow-tabs {
+    background: #111827;
+    border-color: #1f2937;
+}
+
+.ux-workflow-tab {
+    flex: 1;
+    min-width: fit-content;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    border-radius: 0.65rem;
+    color: #64748b;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+html.dark .ux-workflow-tab {
+    color: #94a3b8;
+}
+
+.ux-workflow-tab:hover {
+    color: #0f172a;
+}
+
+html.dark .ux-workflow-tab:hover {
+    color: #ffffff;
+}
+
+.ux-workflow-tab.is-active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+html.dark .ux-workflow-tab.is-active {
+    background: #1f2937;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* In segmented nav mode, isolate view to the active card */
+html[data-ux-nav="true"] .ux-segmented-hidden {
+    display: none !important;
+}
+
+/* Button edge padding guard for mobile containers with overflow-hidden */
+#early-settlement-calc-btn,
+#self-sufficient-calc-btn {
+    width: calc(100% - 6px) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+/* ==============================================================================
+   UX PREFERENCES SETTINGS PANEL (IN ABOUT MODAL)
+   ============================================================================== */
+.ux-prefs-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.85rem;
+    padding: 0.85rem;
+    margin-top: 1rem;
+}
+
+html.dark .ux-prefs-card {
+    background: #111827;
+    border-color: #1f2937;
+}
+
+.ux-prefs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 0.5rem;
+}
+
+html.dark .ux-prefs-header {
+    border-color: #1f2937;
+}
+
+.ux-prefs-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+html.dark .ux-prefs-title {
+    color: #f8fafc;
+}
+
+.ux-prefs-reset {
+    font-size: 0.72rem;
+    color: #ef4444;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-weight: 600;
+    padding: 0.2rem 0.4rem;
+    border-radius: 0.375rem;
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.ux-prefs-reset:hover {
+    background-color: rgba(239, 68, 68, 0.1);
+}
+
+.ux-prefs-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.75rem;
+    color: #334155;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    gap: 0.75rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html.dark .ux-prefs-item {
+    color: #cbd5e1;
+    background: rgba(31, 41, 55, 0.5);
+    border-color: #374151;
+}
+
+.ux-prefs-toggle {
+    position: relative;
+    width: 2.5rem;
+    min-width: 2.5rem;
+    height: 1.35rem;
+    border-radius: 9999px;
+    background-color: #cbd5e1;
+    cursor: pointer;
+    transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    flex-shrink: 0;
+    direction: ltr !important;
+    border: none;
+    padding: 0;
+    outline: none;
+}
+
+html.dark .ux-prefs-toggle {
+    background-color: #334155;
+}
+
+.ux-prefs-toggle.is-on,
+html.dark .ux-prefs-toggle.is-on {
+    background-color: #2563eb !important;
+}
+
+.ux-prefs-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 1.1rem;
+    height: 1.1rem;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    display: block;
+}
+
+.ux-prefs-toggle.is-on .ux-prefs-toggle-thumb {
+    transform: translateX(1.15rem) !important;
+}
+
+/* ==============================================================================
+   TUTORIAL / INTRODUCTION TOOLTIP MODERN EXECUTIVE STYLING
+   ============================================================================== */
+html[data-ux-modern="true"] .tutorial-tooltip {
+    background: #0f172a !important;
+    color: #f8fafc !important;
+    border: 1px solid #334155 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2) !important;
+    border-radius: 12px !important;
+    padding: 12px 16px !important;
+}
+
+html.dark[data-ux-modern="true"] .tutorial-tooltip {
+    background: #1e293b !important;
+    border-color: #475569 !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Tutorial tooltip arrow - from radio (LTR) */
+html[data-ux-modern="true"] .tutorial-tooltip.from-radio::before {
+    border-right-color: #0f172a !important;
+    border-top-color: transparent !important;
+    border-bottom-color: transparent !important;
+    border-left: none !important;
+}
+html.dark[data-ux-modern="true"] .tutorial-tooltip.from-radio::before {
+    border-right-color: #1e293b !important;
+}
+
+/* Tutorial tooltip arrow - from radio (RTL) */
+html[dir="rtl"][data-ux-modern="true"] .tutorial-tooltip.from-radio.rtl-arrow::before {
+    border-left-color: #0f172a !important;
+    border-top-color: transparent !important;
+    border-bottom-color: transparent !important;
+    border-right: none !important;
+}
+html[dir="rtl"].dark[data-ux-modern="true"] .tutorial-tooltip.from-radio.rtl-arrow::before {
+    border-left-color: #1e293b !important;
+}
+
+/* Tutorial tooltip arrow - from top (when positioned below modern solver selector) */
+html[data-ux-modern="true"] .tutorial-tooltip.from-top::before {
+    top: -8px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    border-bottom: 8px solid #0f172a !important;
+    border-left: 8px solid transparent !important;
+    border-right: 8px solid transparent !important;
+    border-top: none !important;
+}
+html.dark[data-ux-modern="true"] .tutorial-tooltip.from-top::before {
+    border-bottom-color: #1e293b !important;
+}
+
+/* Dismiss button */
+html[data-ux-modern="true"] .tutorial-tooltip-btn {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    padding: 6px 14px !important;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.4) !important;
+    transition: all 0.15s ease !important;
+}
+html[data-ux-modern="true"] .tutorial-tooltip-btn:hover {
+    background: #1d4ed8 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* De-pulsify: smooth, institutional entry animation */
+html[data-ux-modern="true"] .tutorial-tooltip.pulse {
+    animation: tooltip-modern-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes tooltip-modern-enter {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Smooth tooltip exit animation on close/dismiss */
+html[data-ux-modern="true"] .tutorial-tooltip.is-dismissing {
+    opacity: 0 !important;
+    transform: translate(-50%, -8px) scale(0.92) !important;
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    pointer-events: none !important;
+    animation: none !important;
+}
+html[data-ux-modern="true"] .tutorial-tooltip.from-radio.is-dismissing {
+    transform: translateY(-50%) translateX(-15px) scale(0.92) !important;
+}
+html[dir="rtl"][data-ux-modern="true"] .tutorial-tooltip.from-radio.rtl-arrow.is-dismissing {
+    transform: translateY(-50%) translateX(15px) scale(0.92) !important;
+}
+
+/* ==============================================================================
+   LOAN END DATE HINT MODERN STYLING
+   ============================================================================== */
+html[data-ux-modern="true"] #loan-end-date-hint {
+    background-color: #f8fafc !important;
+    border-color: #e2e8f0 !important;
+}
+
+html.dark[data-ux-modern="true"] #loan-end-date-hint {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+}
+
+html[data-ux-modern="true"] #summary-end-date {
+    color: #cbd5e1 !important;
+}
+html.dark[data-ux-modern="true"] #summary-end-date {
+    color: #94a3b8 !important;
+}
+
+/* ==============================================================================
+   FEATURE: i-SCORE ENTITY DIRECTORY (DPID LOOKUP MODAL)
+   ============================================================================== */
+#iscore-modal .modal-container {
+    width: 100%;
+    max-width: 68rem;
+    height: 90vh;
+    height: 90dvh;
+    max-height: 92vh;
+    max-height: 92dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+@media (min-width: 768px) {
+    #iscore-modal .modal-container {
+        height: 85vh;
+        max-height: 850px;
+        border-radius: 1.25rem;
+    }
+}
+
+/* Search Input & Perfectly Centered Icon */
+.iscore-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.iscore-search-input {
+    width: 100%;
+    height: 44px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    padding: 0 2.5rem 0 3rem;
+    font-size: 0.875rem;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+html[dir="rtl"] .iscore-search-input {
+    padding: 0 3rem 0 2.5rem;
+}
+
+html.dark .iscore-search-input {
+    background: #0f172a;
+    border-color: #334155;
+    color: #f1f5f9;
+}
+
+.iscore-search-input:focus {
+    border-color: #0d9488;
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+.iscore-search-icon {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin: auto 0;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: #94a3b8;
+    pointer-events: none;
+    z-index: 2;
+}
+
+html[dir="rtl"] .iscore-search-icon {
+    right: 0.85rem;
+}
+
+html[dir="ltr"] .iscore-search-icon {
+    left: 0.85rem;
+}
+
+html.dark .iscore-search-icon {
+    color: #64748b;
+}
+
+.iscore-kbd {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.7rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.35rem;
+    padding: 0.1rem 0.4rem;
+    color: #64748b;
+    background: #f1f5f9;
+    pointer-events: none;
+    font-family: ui-monospace, monospace;
+}
+
+html[dir="ltr"] .iscore-kbd { right: 0.75rem; }
+html[dir="rtl"] .iscore-kbd { left: 0.75rem; }
+
+html.dark .iscore-kbd {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+/* Dropdown Triggers */
+.iscore-drop-wrap {
+    user-select: none;
+}
+
+.iscore-drop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 44px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    padding: 0 0.85rem;
+    font-size: 0.825rem;
+    font-weight: 500;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+    white-space: nowrap;
+}
+
+html.dark .iscore-drop-btn {
+    background: #0f172a;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+.iscore-drop-btn:hover {
+    border-color: #0d9488;
+    color: #0d9488;
+}
+
+html.dark .iscore-drop-btn:hover {
+    border-color: #2dd4bf;
+    color: #2dd4bf;
+}
+
+/* Modern Tactile Filter Pills */
+.iscore-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 9999px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.iscore-filter-pill:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+    border-color: #94a3b8;
+}
+
+.iscore-pill-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: #94a3b8;
+    transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.iscore-filter-pill.is-active {
+    background: #f0fdf4;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.iscore-filter-pill.is-active .iscore-pill-dot {
+    background: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
+}
+
+html.dark .iscore-filter-pill {
+    background: #1e293b;
+    border-color: #334155;
+    color: #94a3b8;
+}
+
+html.dark .iscore-filter-pill:hover {
+    background: #334155;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+
+html.dark .iscore-filter-pill.is-active {
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+    border-color: rgba(34, 197, 94, 0.3);
+}
+
+html.dark .iscore-filter-pill.is-active .iscore-pill-dot {
+    background: #4ade80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+}
+
+/* Active Filter Chips */
+.iscore-fchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.725rem;
+    font-weight: 500;
+}
+
+html.dark .iscore-fchip {
+    background: #334155;
+    color: #cbd5e1;
+}
+
+.iscore-fchip button {
+    background: #cbd5e1;
+    color: #475569;
+    border-radius: 9999px;
+    width: 1rem;
+    height: 1rem;
+    line-height: 1rem;
+    text-align: center;
+    cursor: pointer;
+    padding: 0;
+    font-size: 0.75rem;
+    border: none;
+}
+
+html.dark .iscore-fchip button {
+    background: #475569;
+    color: #f1f5f9;
+}
+
+/* Text Selection Rules */
+.iscore-code,
+.iscore-name-ar,
+.iscore-name-en,
+.iscore-meta {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+}
+
+.iscore-badge,
+.iscore-tag,
+.iscore-note-icon,
+.iscore-filter-pill,
+.iscore-fchip {
+    user-select: none !important;
+    -webkit-user-select: none !important;
+}
+
+/* DPID Code Badge - Selectable Text */
+.iscore-code {
+    display: inline-flex;
+    align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #0f766e;
+    background: #f0fdfa;
+    border: 1px solid #ccfbf1;
+    border-radius: 0.5rem;
+    padding: 0.25rem 0.55rem;
+    letter-spacing: 0.025em;
+    direction: ltr;
+}
+
+html.dark .iscore-code {
+    background: rgba(13, 148, 136, 0.15);
+    border-color: rgba(13, 148, 136, 0.3);
+    color: #2dd4bf;
+}
+
+/* Entity Typography & Note Alignment */
+.iscore-name-ar {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.4;
+    text-align: start !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+html.dark .iscore-name-ar {
+    color: #f8fafc;
+}
+
+.iscore-name-en {
+    font-size: 0.775rem;
+    color: #64748b;
+    margin-top: 0.15rem;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    text-align: start !important;
+    direction: ltr;
+}
+
+html.dark .iscore-name-en {
+    color: #94a3b8;
+}
+
+.iscore-meta {
+    font-size: 0.725rem;
+    color: #64748b;
+    margin-top: 0.2rem;
+    text-align: start !important;
+}
+
+html.dark .iscore-meta {
+    color: #94a3b8;
+}
+
+/* Comment / Note: Clean inline layout directly under the entity name, perfectly aligned to start */
+.iscore-note {
+    font-size: 0.75rem;
+    color: #b45309;
+    margin-top: 0.35rem;
+    line-height: 1.4;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    text-align: start !important;
+}
+
+.iscore-note-icon {
+    flex-shrink: 0;
+    margin-top: 0.05rem;
+    font-weight: bold;
+}
+
+.iscore-note-muted {
+    color: #64748b;
+}
+
+html.dark .iscore-note {
+    color: #fbbf24;
+}
+
+html.dark .iscore-note-muted {
+    color: #94a3b8;
+}
+
+/* Badges & Tags */
+.iscore-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.675rem;
+    font-weight: 700;
+    border-radius: 0.375rem;
+    padding: 0.1rem 0.45rem;
+    vertical-align: middle;
+}
+
+.iscore-badge-hist {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+html.dark .iscore-badge-hist {
+    background: #334155;
+    color: #94a3b8;
+}
+
+.iscore-badge-unv {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+html.dark .iscore-badge-unv {
+    background: rgba(234, 88, 12, 0.2);
+    color: #fdba74;
+}
+
+.iscore-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.725rem;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.25rem 0.6rem;
+    white-space: nowrap;
+}
+
+html.dark .iscore-tag {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+/* Highlighting Search Marks */
+.iscore-mark {
+    background-color: #fef08a;
+    color: #0f172a;
+    padding: 0 0.15rem;
+    border-radius: 0.2rem;
+    font-weight: 600;
+}
+
+html.dark .iscore-mark {
+    background-color: #854d0e;
+    color: #fef08a;
+}
+
+/* Table Architecture with Rounded Header */
+#iscore-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.iscore-thead-tr {
+    background: #f1f5f9;
+}
+
+html.dark .iscore-thead-tr {
+    background: #1e293b;
+}
+
+#iscore-table th {
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.65rem 1rem;
+    border: none;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+html.dark #iscore-table th {
+    background: #1e293b;
+    color: #94a3b8;
+}
+
+/* Rounded Header Corners matching Search Bar */
+#iscore-table th:first-child {
+    border-start-start-radius: 0.75rem;
+    border-end-start-radius: 0.75rem;
+}
+
+#iscore-table th:last-child {
+    border-start-end-radius: 0.75rem;
+    border-end-end-radius: 0.75rem;
+}
+
+/* Column Alignment: Matching between th and td */
+.iscore-th-code,
+td.iscore-tc-code {
+    width: 135px;
+    text-align: start !important;
+}
+
+.iscore-th-ent,
+td.iscore-tc-ent {
+    text-align: start !important;
+}
+
+.iscore-th-cat,
+td.iscore-tc-cat {
+    width: 170px;
+    text-align: end !important;
+}
+
+#iscore-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top !important;
+}
+
+html.dark #iscore-table td {
+    border-color: #1e293b;
+}
+
+#iscore-table tr.iscore-row:hover td {
+    background: #f8fafc;
+}
+
+html.dark #iscore-table tr.iscore-row:hover td {
+    background: rgba(30, 41, 59, 0.5);
+}
+
+/* Mobile responsive card mode (< 768px) */
+@media (max-width: 767px) {
+    #iscore-table,
+    #iscore-table tbody,
+    #iscore-table tr,
+    #iscore-table td {
+        display: block;
+        width: 100%;
+    }
+
+    #iscore-table thead {
+        display: none;
+    }
+
+    #iscore-table tbody {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    #iscore-table tr.iscore-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.35rem 0.65rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.65rem 0.75rem;
+    }
+
+    html.dark #iscore-table tr.iscore-row {
+        background: #1e293b;
+        border-color: #334155;
+    }
+
+    #iscore-table td {
+        padding: 0 !important;
+        border: 0 !important;
+    }
+
+    td.iscore-tc-code {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        justify-content: flex-end;
+        align-items: flex-start;
+        width: auto !important;
+    }
+
+    td.iscore-tc-ent {
+        grid-column: 1;
+        grid-row: 1;
+        word-break: break-word;
+    }
+
+    td.iscore-tc-cat {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding-top: 0.25rem !important;
+        text-align: start !important;
+        width: auto !important;
+    }
+}
+
+/* Scrollable Container with Custom Modern Scrollbar */
+.iscore-scroll-area {
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+    -webkit-overflow-scrolling: touch;
+}
+
+html.dark .iscore-scroll-area {
+    scrollbar-color: #475569 transparent;
+}
+
+.iscore-scroll-area::-webkit-scrollbar {
+    width: 6px;
+}
+
+.iscore-scroll-area::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.iscore-scroll-area::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 9999px;
+}
+
+.iscore-scroll-area::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+}
+
+html.dark .iscore-scroll-area::-webkit-scrollbar-thumb {
+    background-color: #475569;
+}
+
+html.dark .iscore-scroll-area::-webkit-scrollbar-thumb:hover {
+    background-color: #64748b;
+}
+
+/* Footer Disclaimer Card & Icon */
+.iscore-disclaimer-card {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1rem;
+    border-radius: 0.75rem;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+html.dark .iscore-disclaimer-card {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+
+.iscore-disclaimer-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: #0d9488;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+}
+
+html.dark .iscore-disclaimer-icon {
+    color: #2dd4bf;
+}
+
+.iscore-disclaimer-content {
+    flex: 1;
+    min-width: 0;
+}
