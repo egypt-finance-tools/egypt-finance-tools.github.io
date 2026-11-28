@@ -683,6 +683,24 @@ html.dark .iscore-kbd {
     user-select: none;
 }
 
+/* v2.9.5: let the selected category name use the full button width on
+   phones instead of cutting off at 160px. */
+.iscore-cat-val {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* v2.9.5: on phones the category/sort menus span the full toolbar width
+   instead of floating as a narrow box, so the menu never looks cut off. */
+@media (max-width: 639px) {
+    #iscore-cat-menu,
+    #iscore-sort-menu {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
 .iscore-drop-btn {
     display: inline-flex;
     align-items: center;
@@ -821,8 +839,8 @@ html.dark .iscore-fchip button {
 
 /* Text Selection Rules */
 .iscore-code,
-.iscore-name-ar,
-.iscore-name-en,
+.iscore-name-main,
+.iscore-name-sub,
 .iscore-meta {
     user-select: text !important;
     -webkit-user-select: text !important;
@@ -860,7 +878,7 @@ html.dark .iscore-code {
 }
 
 /* Entity Typography & Note Alignment */
-.iscore-name-ar {
+.iscore-name-main {
     font-size: 0.875rem;
     font-weight: 700;
     color: #0f172a;
@@ -872,20 +890,19 @@ html.dark .iscore-code {
     gap: 0.4rem;
 }
 
-html.dark .iscore-name-ar {
+html.dark .iscore-name-main {
     color: #f8fafc;
 }
 
-.iscore-name-en {
+.iscore-name-sub {
     font-size: 0.775rem;
     color: #64748b;
     margin-top: 0.15rem;
     font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
     text-align: start !important;
-    direction: ltr;
 }
 
-html.dark .iscore-name-en {
+html.dark .iscore-name-sub {
     color: #94a3b8;
 }
 
@@ -959,6 +976,16 @@ html.dark .iscore-badge-hist {
 html.dark .iscore-badge-unv {
     background: rgba(234, 88, 12, 0.2);
     color: #fdba74;
+}
+
+.iscore-badge-cancelled {
+    background: #ffe4e6;
+    color: #9f1239;
+}
+
+html.dark .iscore-badge-cancelled {
+    background: rgba(244, 63, 94, 0.2);
+    color: #fda4af;
 }
 
 .iscore-tag {
