@@ -55,6 +55,16 @@ function dateToISOString(d) {
     return `${y}-${m}-${day}`;
 }
 
+// Parse an ISO date (YYYY-MM-DD) to a local Date, or null if invalid.
+// Used when restoring a saved early-settlement state from history.
+function _esParseDate(iso) {
+    if (!iso || typeof iso !== 'string') return null;
+    const parts = iso.split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return Number.isNaN(d.getTime()) ? null : d;
+}
+
 /**
  * Configure settlement date input min/max constraints and default values based on loan period.
  * Under banking regulations, early settlement is prohibited before the first installment maturity (M1).
@@ -209,7 +219,7 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
         settlementFeeInput.addEventListener('input', () => {
             if (typeof validateRateInput === 'function') validateRateInput(settlementFeeInput);
             const val = parseFloat(settlementFeeInput.value);
-            if (!isNaN(val) && val > 100) settlementFeeInput.parentElement.classList.add('error-state');
+            if (!isNaN(val) && (val > 100 || val < 0)) settlementFeeInput.parentElement.classList.add('error-state');
             else settlementFeeInput.parentElement.classList.remove('error-state');
         });
         settlementFeeInput.addEventListener('blur', () => {
@@ -317,7 +327,9 @@ function updateEarlySettlement(showError = false) {
         resultsPanel.classList.add('opacity-0', 'max-h-0');
         resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
         if (errorEl && showError) {
-            const errKey = result.error === 'pre_m1_prohibited' ? 'errorSettlementPreM1Prohibited' : 'errorSettlementDateOutOfRange';
+            const errKey = result.error === 'pre_m1_prohibited' ? 'errorSettlementPreM1Prohibited'
+                : result.error === 'invalid_fee' ? 'errorSettlementFeeInvalid'
+                : 'errorSettlementDateOutOfRange';
             errorEl.textContent = t(_esAppState.lang, errKey);
             errorEl.classList.remove('hidden');
         }

@@ -233,6 +233,7 @@ const txt = {
         errorLoanNotCalculated: "Please calculate loan details first.",
         errorSettlementDateOutOfRange: "Settlement date must be within the loan period.",
         errorSettlementPreM1Prohibited: "Early settlement is prohibited before the first installment maturity per bank regulations.",
+        errorSettlementFeeInvalid: "Early settlement fee must be between 0% and 100%.",
 
         // Offline & Compliance
         offlineMode: "Offline",
@@ -665,6 +666,7 @@ const txt = {
         errorLoanNotCalculated: "يرجى حساب تفاصيل القرض أولاً.",
         errorSettlementDateOutOfRange: "يجب أن يكون تاريخ السداد المبكر خلال فترة القرض.",
         errorSettlementPreM1Prohibited: "السداد المعجل قبل استحقاق القسط الأول محظور بموجب اللوائح المصرفية.",
+        errorSettlementFeeInvalid: "يجب أن تكون رسوم السداد المبكر بين 0٪ و 100٪.",
 
         // Offline & Compliance
         offlineMode: "غير متصل",

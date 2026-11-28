@@ -10,6 +10,7 @@ const PRE_CACHE = [
   './index.html',
   './manifest.json',
   './icon.png',
+  './icon-192.png',
   './icon.ico',
   './tailwind.css',
   './app.css',

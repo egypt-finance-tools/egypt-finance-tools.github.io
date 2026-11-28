@@ -21,6 +21,14 @@
             history = [];
         }
 
+        // A corrupt / tampered entry must not crash rendering: only an
+        // array of objects is valid history, anything else resets to [].
+        if (!Array.isArray(history)) {
+            console.warn('[History] Stored history is not an array, resetting');
+            history = [];
+        }
+        history = history.filter((item) => item && typeof item === 'object');
+
         let migrated = false;
         history.forEach((item, idx) => {
             if (!item.id) {
@@ -51,7 +59,15 @@
         if (history.length > MAX_HISTORY) {
             history.pop();
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch (e) {
+            console.warn('[History] Failed to save history (storage full?)', e);
+            if (typeof window.showToast === 'function' && typeof window.t === 'function') {
+                try { window.showToast(window.t(document.documentElement.lang || 'en', 'storageFull'), 'error'); } catch (_) { /* toast is best-effort */ }
+            }
+            return false;
+        }
         return true;
     }
 
@@ -68,7 +84,12 @@
         } else if (!isNaN(targetIndex)) {
             history.splice(targetIndex, 1);
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        } catch (e) {
+            console.warn('[History] Failed to save history after delete', e);
+            return loadHistory();
+        }
         return history;
     }
 
@@ -81,7 +102,15 @@
         const historyList = document.getElementById('history-list');
         if (!historyList) return;
 
-        const escapeFn = (typeof escapeHtml === 'function') ? escapeHtml : (s) => String(s || '');
+        // Fallback escaper is the real one (same as js/ui.js escapeHtml),
+        // never an identity function — unescaped history rendering would
+        // be an XSS hole if ui.js failed to load.
+        const escapeFn = (typeof escapeHtml === 'function') ? escapeHtml : (s) => String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
         const formatFn = (typeof fmt === 'function') ? fmt : (n) => Number(n).toFixed(2);
         const transFn = (typeof t === 'function') ? t : (l, k) => k;
 

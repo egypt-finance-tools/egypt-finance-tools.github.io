@@ -43,8 +43,11 @@
                 if (typeof window.haptic === 'function') window.haptic('medium');
                 if (!deferredPrompt) return;
                 deferredPrompt.prompt();
-                await deferredPrompt.userChoice;
-                markAppInstalled();
+                const choice = await deferredPrompt.userChoice;
+                // Only remember the install if the user accepted. Dismissing
+                // must NOT set pwaInstalled, or the buttons hide forever.
+                if (choice && choice.outcome === 'accepted') markAppInstalled();
+                else deferredPrompt = null;
             });
         }
 
@@ -60,8 +63,9 @@
                 // 1. If we have a deferred prompt, use it directly
                 if (deferredPrompt) {
                     deferredPrompt.prompt();
-                    await deferredPrompt.userChoice;
-                    markAppInstalled();
+                    const choice = await deferredPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') markAppInstalled();
+                    else deferredPrompt = null;
                     return;
                 }
 

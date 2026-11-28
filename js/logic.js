@@ -69,6 +69,9 @@ function safeParseFloat(v) {
 }
 
 // Days360 calculation (US/NASD method 30/360)
+// NASD rules: a 31st counts as 30; a date that is the last day of
+// February also counts as 30. A 31st / Feb-end as the end date counts
+// as 30 only when the (adjusted) start date is 30.
 function days360(d1, d2) {
     let d1y = d1.getFullYear();
     let d1m = d1.getMonth();
@@ -77,8 +80,13 @@ function days360(d1, d2) {
     let d2m = d2.getMonth();
     let d2d = d2.getDate();
 
-    if (d1d === 31) d1d = 30;
+    const isLastDayOfFeb = (y, m, d) => m === 1 && d === new Date(y, 2, 0).getDate();
+    const d1FebEnd = isLastDayOfFeb(d1y, d1m, d1d);
+    const d2FebEnd = isLastDayOfFeb(d2y, d2m, d2d);
+
+    if (d1d === 31 || d1FebEnd) d1d = 30;
     if (d2d === 31 && d1d === 30) d2d = 30;
+    else if (d2FebEnd && d1FebEnd) d2d = 30;
 
     return (d2y - d1y) * 360 + (d2m - d1m) * 30 + (d2d - d1d);
 }
@@ -321,9 +329,15 @@ function calculateLoan(inputs, activeKey, freq) {
             }
         }
         else if (activeKey === 'rate') {
-            if (P > 0 && M > 0 && N > 0 && M * N >= P) {
-                // Handle 0% rate case: total payments exactly equals principal
-                if (M * N === P) {
+            // Allow the 0% tolerance here too: a rounded installment can
+            // make M * N fall just short of P (99,999.96 vs 100,000).
+            const zeroRateTolerance = Math.max(1, 0.01 * N);
+            if (P > 0 && M > 0 && N > 0 && M * N + zeroRateTolerance >= P) {
+                // Handle 0% rate case: total payments (nearly) equal principal.
+                // Use a tolerance, not exact float equality: a rounded
+                // installment such as 8,333.33 x 12 = 99,999.96 for a
+                // 100,000 loan is a valid ~0% loan, not an error.
+                if (Math.abs(M * N - P) <= zeroRateTolerance) {
                     resR = 0;
                     resM = M; // Installment stays as entered
                     targetM = M;
@@ -376,19 +390,26 @@ function calculatePeriodStampDutyInt({ currentDate, prevDate, openingBalInt, sta
         quarterHighestPrincipalInt[currentQuarter] = openingBalInt;
     }
 
-    // Check if a quarter-end falls within this installment period
-    const prevQuarter = getQuarterKey(prevDate);
-    const quarterEnd = getQuarterEndDate(prevDate);
+    // Charge EVERY quarter-end in (prevDate, currentDate], not just the
+    // first one. A long first period can span two quarter-ends
+    // (e.g. booking 1 Dec -> M1 5 Apr crosses both 31 Dec and 31 Mar).
+    const nextQuarterEnd = (qe) => getQuarterEndDate(new Date(qe.getFullYear(), qe.getMonth() + 1, 1));
+    let quarterEnd = getQuarterEndDate(prevDate);
+    while (quarterEnd <= prevDate) quarterEnd = nextQuarterEnd(quarterEnd);
 
-    // If the previous period's quarter-end is on or before current date, and we haven't processed it
-    if (!processedQuarters.has(prevQuarter) && quarterEnd <= currentDate) {
-        const highestPrincipalInt = quarterHighestPrincipalInt[prevQuarter] || openingBalInt;
-        const stampChargeInt = roundInt(highestPrincipalInt * (stampRate / 100) / 4);
-        processedQuarters.add(prevQuarter);
-        return { stampChargeInt, hasStamp: true };
+    let totalStampChargeInt = 0;
+    let guard = 0;
+    while (quarterEnd <= currentDate && guard++ < 100) {
+        const quarterKey = getQuarterKey(quarterEnd);
+        if (!processedQuarters.has(quarterKey)) {
+            const highestPrincipalInt = quarterHighestPrincipalInt[quarterKey] || openingBalInt;
+            totalStampChargeInt += roundInt(highestPrincipalInt * (stampRate / 100) / 4);
+            processedQuarters.add(quarterKey);
+        }
+        quarterEnd = nextQuarterEnd(quarterEnd);
     }
 
-    return { stampChargeInt: 0, hasStamp: false };
+    return { stampChargeInt: totalStampChargeInt, hasStamp: totalStampChargeInt > 0 };
 }
 
 /**
@@ -592,6 +613,19 @@ function calculateEarlySettlement(schedule, settlementDate, feePercentage, annua
     if (!schedule || schedule.length === 0 || !settlementDate) {
         return { valid: false };
     }
+
+    // Validate fee: a settlement fee is a percentage of the balance, so
+    // it must be within 0-100. Reject (do not silently clamp) negative
+    // fees — which would reduce the total — and fees over 100%.
+    const feePct = safeParseFloat(feePercentage);
+    if (!isFinite(feePct) || feePct < 0 || feePct > 100) {
+        return { valid: false, error: 'invalid_fee', message: 'Early settlement fee must be between 0% and 100%.' };
+    }
+    if (!isFinite(safeParseFloat(annualRate)) || safeParseFloat(annualRate) < 0) {
+        return { valid: false, error: 'invalid_rate', message: 'Annual rate must be 0% or more.' };
+    }
+    feePercentage = feePct;
+    annualRate = safeParseFloat(annualRate);
 
     const toDateNum = (d) => {
         return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();

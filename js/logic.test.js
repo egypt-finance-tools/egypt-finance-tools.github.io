@@ -295,6 +295,95 @@ function testCalculatePeriodStampDutyInt() {
     TestRunner.assertEqual(resFallback.stampChargeInt, 4000, 'Falls back to openingBalInt when highest principal map is empty');
 }
 
+function testDays360FebEnd() {
+    console.log('Testing days360() - February-end (NASD 30/360)...');
+
+    // Regression #2: Feb-end counts as 30, not 28/29
+    TestRunner.assertEqual(days360(new Date(2026, 1, 28), new Date(2026, 2, 30)), 30, 'days360: Feb 28 2026 to Mar 30 2026 = 30 days');
+    TestRunner.assertEqual(days360(new Date(2024, 1, 29), new Date(2024, 2, 30)), 30, 'days360: Feb 29 2024 (leap) to Mar 30 2024 = 30 days');
+    TestRunner.assertEqual(days360(new Date(2026, 1, 28), new Date(2026, 3, 30)), 60, 'days360: Feb 28 2026 to Apr 30 2026 = 60 days');
+    TestRunner.assertEqual(days360(new Date(2026, 1, 28), new Date(2026, 2, 31)), 30, 'days360: Feb 28 2026 to Mar 31 2026 = 30 days');
+    // Feb-end as end date only counts as 30 when start was also Feb-end
+    TestRunner.assertEqual(days360(new Date(2026, 0, 31), new Date(2026, 1, 28)), 28, 'days360: Jan 31 2026 to Feb 28 2026 = 28 days');
+}
+
+function testStampDutyLongFirstPeriod() {
+    console.log('Testing calculatePeriodStampDutyInt() - long first period spanning two quarter-ends...');
+
+    // Regression #1: booking 1 Dec 2026 -> M1 5 Apr 2027 crosses 31 Dec (2026-Q4)
+    // and 31 Mar (2027-Q1). P = 500,000 = 50,000,000 piastres, stamp 0.2%:
+    // per quarter 50,000,000 * 0.002 / 4 = 25,000 piastres, x2 quarters = 50,000.
+    const processed = new Set();
+    const res = calculatePeriodStampDutyInt({
+        currentDate: new Date(2027, 3, 5),
+        prevDate: new Date(2026, 11, 1),
+        openingBalInt: 50000000,
+        stampRate: 0.2,
+        quarterHighestPrincipalInt: {},
+        processedQuarters: processed
+    });
+    TestRunner.assertTrue(res.hasStamp, 'Long first period hasStamp is true');
+    TestRunner.assertEqual(res.stampChargeInt, 50000, 'Long first period charges both quarter-ends (50,000 piastres = 500.00)');
+    TestRunner.assertTrue(processed.has('2026-Q4'), '2026-Q4 is marked processed');
+    TestRunner.assertTrue(processed.has('2027-Q1'), '2027-Q1 is marked processed');
+
+    // Same period again must not double-charge
+    const resAgain = calculatePeriodStampDutyInt({
+        currentDate: new Date(2027, 3, 5),
+        prevDate: new Date(2026, 11, 1),
+        openingBalInt: 50000000,
+        stampRate: 0.2,
+        quarterHighestPrincipalInt: {},
+        processedQuarters: processed
+    });
+    TestRunner.assertEqual(resAgain.stampChargeInt, 0, 'Already-processed quarters are not charged twice');
+
+    // Schedule-level: quarterly loan booked 1 Dec 2026, M1 5 Apr 2027
+    const sched = generateSchedule(
+        { P: 500000, R: 10, N: 4, M: 130000 },
+        { bookingDate: new Date(2026, 11, 1), m1_Date: new Date(2027, 3, 5), isAdvanced: true },
+        0.2, 3
+    );
+    TestRunner.assertTrue(sched.totalStamp >= 500, 'Schedule total stamp includes both crossed quarters (>= 500)');
+}
+
+function testCalculateLoanRateZeroTolerance() {
+    console.log('Testing calculateLoan() rate - rounded 0% installment...');
+
+    // Regression #4: 100,000 / 12, rounded installment 8,333.33 (total 99,999.96)
+    const res = calculateLoan({ amount: '100000', period: '12', installment: '8333.33' }, 'rate');
+    TestRunner.assertTrue(res.valid, 'Rounded 0% installment is valid');
+    TestRunner.assertEqual(res.R, 0, 'Rounded 0% installment solves to rate 0');
+
+    // A genuinely positive rate must not be mistaken for 0%
+    const resPos = calculateLoan({ amount: '100000', period: '12', installment: '8400' }, 'rate');
+    TestRunner.assertTrue(resPos.valid, 'Positive-rate loan is valid');
+    TestRunner.assertTrue(resPos.R > 0, 'Positive-rate loan solves to rate > 0');
+}
+
+function testEarlySettlementFeeValidation() {
+    console.log('Testing calculateEarlySettlement() - fee bounds...');
+
+    const loanData = { P: 100000, R: 12, N: 12, M: 8884.88 };
+    const dates = { bookingDate: new Date(2024, 0, 15), m1_Date: new Date(2024, 2, 5), isAdvanced: false };
+    const { schedule } = generateSchedule(loanData, dates, 0);
+    const settlementDate = new Date(2024, 8, 10);
+
+    // Regression #3: negative fee must be rejected, not reduce the total
+    const resNeg = calculateEarlySettlement(schedule, settlementDate, -5, 12, 0);
+    TestRunner.assertFalse(resNeg.valid, 'Negative settlement fee is invalid');
+    TestRunner.assertEqual(resNeg.error, 'invalid_fee', 'Negative fee error is invalid_fee');
+
+    // Fee over 100% must be rejected
+    const resOver = calculateEarlySettlement(schedule, settlementDate, 150, 12, 0);
+    TestRunner.assertFalse(resOver.valid, 'Settlement fee over 100% is invalid');
+    TestRunner.assertEqual(resOver.error, 'invalid_fee', 'Over-100% fee error is invalid_fee');
+
+    // Boundary fees are accepted
+    TestRunner.assertTrue(calculateEarlySettlement(schedule, settlementDate, 0, 12, 0).valid, 'Settlement fee 0% is valid');
+    TestRunner.assertTrue(calculateEarlySettlement(schedule, settlementDate, 100, 12, 0).valid, 'Settlement fee 100% is valid');
+}
+
 function testDays360() {
     console.log('Testing days360()...');
 
@@ -1100,6 +1189,10 @@ function runAllTests() {
 
     // Date tests
     testDays360();
+    testDays360FebEnd();
+    testStampDutyLongFirstPeriod();
+    testCalculateLoanRateZeroTolerance();
+    testEarlySettlementFeeValidation();
     testGetQuarterKey();
     testDateIsValid();
 

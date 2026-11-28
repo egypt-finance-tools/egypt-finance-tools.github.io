@@ -132,12 +132,15 @@
         if (typeof initOfflineIndicator === 'function') initOfflineIndicator();
         if (typeof BackHandler !== 'undefined' && BackHandler.init) BackHandler.init();
 
-        // 2.3 Prevent pinch-to-zoom (even if browser ignores viewport meta)
+        // 2.3 Prevent pinch-to-zoom on phones only (even if the browser
+        // ignores the viewport meta). Desktop zoom stays enabled - see
+        // the conditional viewport meta in index.html.
+        const isZoomLockedDevice = () => window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
         document.addEventListener('touchmove', (e) => {
-            if (e.touches.length > 1) e.preventDefault();
+            if (e.touches.length > 1 && isZoomLockedDevice()) e.preventDefault();
         }, { passive: false });
-        document.addEventListener('gesturestart', (e) => e.preventDefault());
-        document.addEventListener('gesturechange', (e) => e.preventDefault());
+        document.addEventListener('gesturestart', (e) => { if (isZoomLockedDevice()) e.preventDefault(); });
+        document.addEventListener('gesturechange', (e) => { if (isZoomLockedDevice()) e.preventDefault(); });
 
         // 2.5 Set About modal version from centralized constant
         const versionDisplay = document.getElementById('app-version-display');

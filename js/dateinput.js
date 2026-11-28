@@ -650,10 +650,3 @@ function initDateInput(displayInput, nativeInput) {
     if (typeof autoFitInputText === 'function') autoFitInputText(displayInput);
 }
 
-/* --- Legacy wrapper for backwards compatibility --- */
-
-function validateAndFormatDate(e, nativeInput) {
-    // This is now a thin wrapper - actual logic is in handleDateInputMask
-    const input = e.target;
-    handleDateInputMask(input, nativeInput, (msg) => showToast(msg, 'error'));
-}

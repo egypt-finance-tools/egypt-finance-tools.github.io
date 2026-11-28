@@ -53,8 +53,26 @@
             }
         })();
     </script>
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta id="meta-viewport" name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+    <script>
+        // Conditional pinch-zoom: locked on phones (user choice, to preserve
+        // the phone layout), enabled on desktop. Mirrors the check in
+        // js/app.js which also gates the touchmove/gesture zoom blockers.
+        (function () {
+            function applyViewport() {
+                var meta = document.getElementById('meta-viewport');
+                if (!meta) return;
+                var isPhone = window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 900;
+                meta.setAttribute('content', isPhone
+                    ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+                    : 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover');
+            }
+            applyViewport();
+            window.addEventListener('resize', applyViewport);
+            window.addEventListener('orientationchange', applyViewport);
+        })();
+    </script>
     <meta name="description"
         content="Loan Calculator PWA for accurate financial planning. Calculate installments, interest, and generate amortization schedules.">
     <title>Loan Calculator</title>
@@ -1991,7 +2009,7 @@
                             </svg>
                         </a>
 
-                        <a href="https://t.me/accayman7" target="_blank"
+                        <a href="https://t.me/accayman7" target="_blank" rel="noopener noreferrer"
                             class="bg-gray-100 dark:bg-gray-800 p-2.5 rounded-full text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
