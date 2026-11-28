@@ -551,23 +551,18 @@
             if (document.querySelector('.tutorial-tooltip')) return;
 
             const isRTL = document.documentElement.dir === 'rtl';
-            const solverSelector = document.getElementById('ux-solver-selector');
-            const isSolverActive = document.documentElement.getAttribute('data-ux-solver') === 'true' && solverSelector && solverSelector.offsetParent !== null;
 
+            // v2.9.3: the top solver selector was removed, so the tooltip
+            // always attaches to the radio buttons beside the fields.
             let attachTo = null;
             let arrowClass = 'from-radio';
 
-            if (isSolverActive) {
-                attachTo = solverSelector;
-                arrowClass = 'from-top';
-            } else {
-                const firstRadio = document.querySelector('input[name="calc-target"][value="amount"]');
-                if (!firstRadio) return;
-                const radioContainer = firstRadio.closest('.input-group');
-                if (!radioContainer) return;
-                attachTo = radioContainer;
-                arrowClass = isRTL ? 'from-radio rtl-arrow' : 'from-radio';
-            }
+            const firstRadio = document.querySelector('input[name="calc-target"][value="amount"]');
+            if (!firstRadio) return;
+            const radioContainer = firstRadio.closest('.input-group');
+            if (!radioContainer) return;
+            attachTo = radioContainer;
+            arrowClass = isRTL ? 'from-radio rtl-arrow' : 'from-radio';
 
             // Create tooltip element
             const tooltip = document.createElement('div');
@@ -582,9 +577,7 @@
             contentDiv.appendChild(infoIcon.firstElementChild);
 
             const textSpan = document.createElement('span');
-            textSpan.textContent = isSolverActive 
-                ? (t(AppState.lang, 'tutorialTooltipSolver') || t(AppState.lang, 'tutorialTooltip'))
-                : t(AppState.lang, 'tutorialTooltip');
+            textSpan.textContent = t(AppState.lang, 'tutorialTooltip');
             contentDiv.appendChild(textSpan);
 
             const dismissBtn = document.createElement('button');
@@ -596,30 +589,19 @@
             tooltip.appendChild(contentDiv);
             tooltip.appendChild(dismissBtn);
 
-            if (isSolverActive) {
-                // Position below modern solver selector centered
-                attachTo.style.position = 'relative';
-                tooltip.style.position = 'absolute';
-                tooltip.style.top = 'calc(100% + 10px)';
-                tooltip.style.left = '50%';
-                tooltip.style.transform = 'translateX(-50%)';
-                tooltip.style.zIndex = '50';
-                attachTo.appendChild(tooltip);
-            } else {
-                // Position next to classic radio button
-                attachTo.style.position = 'relative';
-                attachTo.style.overflow = 'visible';
-                tooltip.style.top = '50%';
-                tooltip.style.transform = 'translateY(-50%)';
+            // Position next to the radio buttons
+            attachTo.style.position = 'relative';
+            attachTo.style.overflow = 'visible';
+            tooltip.style.top = '50%';
+            tooltip.style.transform = 'translateY(-50%)';
 
-                if (isRTL) {
-                    tooltip.style.right = '48px';
-                    tooltip.style.left = 'auto';
-                } else {
-                    tooltip.style.left = '48px';
-                }
-                attachTo.appendChild(tooltip);
+            if (isRTL) {
+                tooltip.style.right = '48px';
+                tooltip.style.left = 'auto';
+            } else {
+                tooltip.style.left = '48px';
             }
+            attachTo.appendChild(tooltip);
 
             // Dismiss handler
             const dismissTooltip = () => {
@@ -640,12 +622,7 @@
                 dismissBtn.addEventListener('click', dismissTooltip);
             }
 
-            // Dismiss on any solver button click or radio button click
-            if (solverSelector) {
-                solverSelector.querySelectorAll('.ux-solver-btn').forEach(btn => {
-                    btn.addEventListener('click', dismissTooltip, { once: true });
-                });
-            }
+            // Dismiss on any radio button click
             document.querySelectorAll('input[name="calc-target"]').forEach(radio => {
                 radio.addEventListener('change', dismissTooltip, { once: true });
             });
@@ -1171,6 +1148,18 @@
                 if (input.value.trim() !== '') {
                     validateInput(key);
                     if (key === 'rate' && typeof formatRateInputBlur === 'function') formatRateInputBlur(input);
+                } else if (key !== AppState.activeKey) {
+                    // v2.9.3: a field left empty becomes the field to calculate
+                    // (the early "just clear it" behaviour, with the radio now
+                    // showing the choice explicitly). Done on blur, not on
+                    // input, so clearing a field to retype a new value does
+                    // not flip the target mid-edit.
+                    const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                        radio.dispatchEvent(new Event('change', { bubbles: true }));
+                        if (typeof window.triggerLiveRecalculate === 'function') window.triggerLiveRecalculate();
+                    }
                 }
             });
         });

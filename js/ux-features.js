@@ -1,90 +1,29 @@
 /**
- * js/ux-features.js - Modular UX Enhancements & Rollback Controller
- * Every feature is independently toggleable via window.UX_FEATURES.
- * Settings are persisted in localStorage ('loan_calc_ux_features').
+ * js/ux-features.js - UX Enhancements (always on since v2.9.3)
+ * The toggles panel ("UI Customization Controls") and the top solver
+ * selector were removed in v2.9.3: the modern theme, live calculation,
+ * quick tenor chips and mobile summary bar are now simply part of the
+ * app, and the radio buttons beside each field are the single solver
+ * control. The data-ux-* attributes below gate ux-modern.css and are
+ * set unconditionally.
  */
 
 (function () {
     'use strict';
 
-    // Default configuration (all modern enhancements active by default)
-    const DEFAULT_UX_FEATURES = {
-        modernTheme: true,         // Feature 1: Executive slate/navy palette & de-AI-ification
-        liveCalculation: true,     // Feature 2: Debounced reactive calculation on input
-        quickTenorChips: true,     // Feature 3: Quick tenor stepper pills
-        mobileBottomBar: true,     // Feature 4: Persistent floating summary pill on mobile
-        solverSelector: true       // Feature 5: Sleek top-level solver selector
-    };
-
-    // Load persisted user preferences or fallback to defaults
-    function loadSavedFeatures() {
-        try {
-            const saved = localStorage.getItem('loan_calc_ux_features');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                delete parsed.segmentedNavigation;
-                return Object.assign({}, DEFAULT_UX_FEATURES, parsed);
-            }
-        } catch (e) {
-            console.warn('[UX] Failed to parse saved UX preferences', e);
-        }
-        return Object.assign({}, DEFAULT_UX_FEATURES);
-    }
-
-    const currentFeatures = loadSavedFeatures();
-    window.UX_FEATURES = currentFeatures;
-
-    // Save preferences
-    function saveFeatures() {
-        try {
-            localStorage.setItem('loan_calc_ux_features', JSON.stringify(window.UX_FEATURES));
-        } catch (e) {
-            console.warn('[UX] Failed to save UX preferences', e);
-        }
-    }
-
-    // UX Manager API
+    // UX Manager API (kept minimal: apply + re-localize only)
     const UXManager = {
-        get: function (featureName) {
-            return !!window.UX_FEATURES[featureName];
-        },
-        set: function (featureName, value) {
-            window.UX_FEATURES[featureName] = !!value;
-            saveFeatures();
-            this.applyAll();
-        },
-        resetAllToOriginal: function () {
-            Object.keys(DEFAULT_UX_FEATURES).forEach(k => {
-                window.UX_FEATURES[k] = false;
-            });
-            saveFeatures();
-            this.applyAll();
-        },
-        resetAllToModern: function () {
-            Object.keys(DEFAULT_UX_FEATURES).forEach(k => {
-                window.UX_FEATURES[k] = true;
-            });
-            saveFeatures();
-            this.applyAll();
-        },
         applyAll: function () {
             applyFeatureModernTheme();
             applyFeatureLiveCalculation();
-            applyFeatureSolverSelector();
             applyFeatureQuickTenorChips();
             applyFeatureMobileBottomBar();
             cleanupSegmentedNav();
-            updatePreferencesPanelUI();
         },
         reLocalize: function () {
             // Update localized labels without removing pre-rendered containers to prevent layout shift
-            updateSolverSelectorLabels();
             applyFeatureQuickTenorChips();
             updateMobileBottomBarLabels();
-
-            const prefs = document.getElementById('ux-prefs-panel');
-            if (prefs) prefs.remove();
-            injectPreferencesPanel();
         }
     };
     window.UXManager = UXManager;
@@ -93,21 +32,13 @@
        FEATURE 1: MODERN THEME & DE-AI-IFICATION
        ------------------------------------------------------------------------- */
     function applyFeatureModernTheme() {
-        const isModern = window.UX_FEATURES.modernTheme;
-        if (isModern) {
-            document.documentElement.setAttribute('data-ux-modern', 'true');
-        } else {
-            document.documentElement.removeAttribute('data-ux-modern');
-        }
+        // Always on since v2.9.3 (toggles removed)
+        document.documentElement.setAttribute('data-ux-modern', 'true');
     }
 
     function applyFeatureLiveCalculation() {
-        const isLive = window.UX_FEATURES.liveCalculation;
-        if (isLive) {
-            document.documentElement.setAttribute('data-ux-live', 'true');
-        } else {
-            document.documentElement.removeAttribute('data-ux-live');
-        }
+        // Always on since v2.9.3 (toggles removed)
+        document.documentElement.setAttribute('data-ux-live', 'true');
     }
 
     /* -------------------------------------------------------------------------
@@ -116,8 +47,6 @@
     let liveCalcDebounceTimer = null;
 
     function triggerLiveRecalculate() {
-        if (!window.UX_FEATURES.liveCalculation) return;
-
         clearTimeout(liveCalcDebounceTimer);
         liveCalcDebounceTimer = setTimeout(() => {
             const calcBtn = document.getElementById('calculate-button');
@@ -150,6 +79,10 @@
         }, 220);
     }
 
+    // Exposed so app.js can trigger a recalculation after the target
+    // field changes (e.g. a field left empty becomes the target on blur).
+    window.triggerLiveRecalculate = triggerLiveRecalculate;
+
     function setupLiveCalculationListeners() {
         const inputIds = [
             'loan-amount', 'interest-rate', 'loan-period', 'monthly-installment',
@@ -172,13 +105,8 @@
     }
 
     function applyFeatureQuickTenorChips() {
-        const isEnabled = window.UX_FEATURES.quickTenorChips;
+        // Always on since v2.9.3 (toggles removed)
         let container = document.getElementById('ux-tenor-chips-wrapper');
-
-        if (!isEnabled) {
-            if (container) container.style.display = 'none';
-            return;
-        }
 
         const periodGroup = document.getElementById('group-period');
         if (!periodGroup) return;
@@ -285,14 +213,8 @@
        FEATURE 4: MOBILE FLOATING BOTTOM SUMMARY BAR
        ------------------------------------------------------------------------- */
     function applyFeatureMobileBottomBar() {
-        const isEnabled = window.UX_FEATURES.mobileBottomBar;
+        // Always on since v2.9.3 (toggles removed)
         let bar = document.getElementById('ux-mobile-bottom-bar');
-
-        if (!isEnabled) {
-            document.documentElement.removeAttribute('data-ux-bottom-bar');
-            if (bar) bar.style.display = 'none';
-            return;
-        }
 
         document.documentElement.setAttribute('data-ux-bottom-bar', 'true');
 
@@ -376,122 +298,8 @@
         }
     }
 
-    /* -------------------------------------------------------------------------
-       FEATURE 5: MODERN TARGET SOLVER SELECTOR
-       ------------------------------------------------------------------------- */
-    function getSolverLabels() {
-        const isQ = isQuarterlyBasis();
-        const isAr = document.documentElement.lang === 'ar';
-
-        return {
-            installment: isQ ? (isAr ? 'القسط الربع سنوي' : 'Quarterly Inst.') : (isAr ? 'القسط الشهري' : 'Installment'),
-            amount: isAr ? 'مبلغ القرض' : 'Loan Amount',
-            rate: isAr ? 'سعر الفائدة' : 'Interest Rate',
-            period: isQ ? (isAr ? 'المدة (أرباع)' : 'Period (qtrs)') : (isAr ? 'المدة (شهور)' : 'Period (mos)')
-        };
-    }
-
-    function updateSolverSelectorLabels() {
-        const selector = document.getElementById('ux-solver-selector');
-        if (!selector) return;
-
-        const isAr = document.documentElement.lang === 'ar';
-        const labelEl = selector.querySelector('.ux-solver-label');
-        if (labelEl) {
-            labelEl.textContent = isAr ? 'المطلوب حسابه:' : 'Solve For:';
-        }
-
-        const labels = getSolverLabels();
-        selector.querySelectorAll('.ux-solver-btn').forEach(btn => {
-            const k = btn.dataset.target;
-            if (labels[k]) {
-                btn.textContent = labels[k];
-            }
-        });
-    }
-
-    function applyFeatureSolverSelector() {
-        const isEnabled = window.UX_FEATURES.solverSelector;
-        let selector = document.getElementById('ux-solver-selector');
-
-        if (!isEnabled) {
-            document.documentElement.removeAttribute('data-ux-solver');
-            if (selector) selector.style.display = 'none';
-            return;
-        }
-
-        document.documentElement.setAttribute('data-ux-solver', 'true');
-
-        if (!selector) {
-            const formCard = document.querySelector('#input-section > .bg-white');
-            if (!formCard) return;
-
-            const isAr = document.documentElement.lang === 'ar';
-            const labelText = isAr ? 'المطلوب حسابه:' : 'Solve For:';
-            const labels = getSolverLabels();
-
-            selector = document.createElement('div');
-            selector.id = 'ux-solver-selector';
-            selector.className = 'ux-solver-container';
-
-            const targets = [
-                { key: 'installment', text: labels.installment },
-                { key: 'amount', text: labels.amount },
-                { key: 'rate', text: labels.rate },
-                { key: 'period', text: labels.period }
-            ];
-
-            let buttonsHtml = '';
-            targets.forEach(t => {
-                buttonsHtml += `<button type="button" class="ux-solver-btn" data-target="${t.key}">${t.text}</button>`;
-            });
-
-            selector.innerHTML = `
-                <div class="ux-solver-header">
-                    <span class="ux-solver-label">${labelText}</span>
-                </div>
-                <div class="ux-solver-grid">${buttonsHtml}</div>
-            `;
-
-            // Insert above loan inputs
-            const firstInput = document.getElementById('group-amount')?.parentElement;
-            if (firstInput && firstInput.parentElement) {
-                firstInput.parentElement.insertBefore(selector, firstInput);
-            }
-        } else {
-            selector.style.display = 'block';
-            updateSolverSelectorLabels();
-        }
-
-        // Wire button clicks (ensures pre-rendered buttons in index.html are bound)
-        selector.querySelectorAll('.ux-solver-btn').forEach(btn => {
-            if (!btn._uxBound) {
-                btn._uxBound = true;
-                btn.addEventListener('click', () => {
-                    const targetKey = btn.dataset.target;
-                    const radio = document.querySelector(`input[name="calc-target"][value="${targetKey}"]`);
-                    if (radio) {
-                        radio.checked = true;
-                        radio.dispatchEvent(new Event('change', { bubbles: true }));
-                        syncSolverSelectorActive();
-                        triggerLiveRecalculate();
-                    }
-                });
-            }
-        });
-
-        syncSolverSelectorActive();
-    }
-
-    function syncSolverSelectorActive() {
-        const activeRadio = document.querySelector('input[name="calc-target"]:checked');
-        const activeKey = activeRadio ? activeRadio.value : 'installment';
-
-        const buttons = document.querySelectorAll('.ux-solver-btn');
-        buttons.forEach(btn => {
-            btn.classList.toggle('is-active', btn.dataset.target === activeKey);
-        });
-    }
+    /* v2.9.3: top solver selector removed - the radio buttons beside
+       each field are the single solver control. */
 
     /* -------------------------------------------------------------------------
        SEGMENTED WORKFLOW NAVIGATION (DISABLED)
@@ -507,102 +315,8 @@
         if (ssCard) ssCard.classList.remove('ux-segmented-hidden');
     }
 
-    /* -------------------------------------------------------------------------
-       UX PREFERENCES IN ABOUT MODAL (FOR INSTANT IN-APP REVERT / PREVIEW)
-       ------------------------------------------------------------------------- */
-    function injectPreferencesPanel() {
-        const aboutBody = document.querySelector('#about-modal .overflow-y-auto');
-        if (!aboutBody) return;
-
-        let panel = document.getElementById('ux-prefs-panel');
-        if (!panel) {
-            panel = document.createElement('div');
-            panel.id = 'ux-prefs-panel';
-            panel.className = 'ux-prefs-card';
-            aboutBody.appendChild(panel);
-        }
-
-        const isAr = (document.documentElement.lang || localStorage.getItem('language') || 'en') === 'ar';
-        const panelTitle = isAr ? 'خيارات تخصيص الواجهة' : 'UI Customization Controls';
-        const resetText = isAr ? 'استعادة الشكل الأصلي' : 'Revert to Original';
-        const modernText = isAr ? 'تفعيل جميع التحسينات' : 'Enable All Modern Enhancements';
-
-        const featureLabels = {
-            modernTheme: isAr ? 'المظهر العصري (تصميم هادئ وبدون تشتيت)' : 'Modern Executive Theme',
-            liveCalculation: isAr ? 'الحساب التلقائي المباشر أثناء الكتابة' : 'Live Recalculation on Typing',
-            quickTenorChips: isAr ? 'أزرار سريعة لاختيار المدة بالشهور' : 'Quick Tenor Stepper Pills',
-            mobileBottomBar: isAr ? 'شريط الملخص العائم للهواتف' : 'Mobile Sticky Summary Bar',
-            solverSelector: isAr ? 'محدد المطلوب حسابه (بديل أزرار الراديو)' : 'Top Solver Selector'
-        };
-
-        let itemsHtml = '';
-        Object.keys(DEFAULT_UX_FEATURES).forEach(key => {
-            const label = featureLabels[key] || key;
-            const isOn = !!window.UX_FEATURES[key];
-            itemsHtml += `
-                <div class="ux-prefs-item">
-                    <span>${label}</span>
-                    <button type="button" class="ux-prefs-toggle ${isOn ? 'is-on' : ''}" dir="ltr" data-feature="${key}" role="switch" aria-checked="${isOn}" aria-label="${label}">
-                        <span class="ux-prefs-toggle-thumb"></span>
-                    </button>
-                </div>
-            `;
-        });
-
-        panel.innerHTML = `
-            <div class="ux-prefs-header">
-                <span class="ux-prefs-title">
-                    <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    ${panelTitle}
-                </span>
-                <button type="button" id="ux-revert-all-btn" class="ux-prefs-reset">${resetText}</button>
-            </div>
-            <div>${itemsHtml}</div>
-            <div class="mt-2 pt-2 border-t border-gray-200 dark:border-gray-800 flex justify-end">
-                <button type="button" id="ux-modern-all-btn" class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">${modernText}</button>
-            </div>
-        `;
-
-        // Wire toggle switches
-        panel.querySelectorAll('.ux-prefs-toggle').forEach(tgl => {
-            tgl.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const fKey = tgl.dataset.feature;
-                const nextVal = !window.UX_FEATURES[fKey];
-                UXManager.set(fKey, nextVal);
-            });
-        });
-
-        // Wire revert buttons
-        const revertBtn = panel.querySelector('#ux-revert-all-btn');
-        if (revertBtn) {
-            revertBtn.addEventListener('click', () => {
-                UXManager.resetAllToOriginal();
-            });
-        }
-
-        const modernAllBtn = panel.querySelector('#ux-modern-all-btn');
-        if (modernAllBtn) {
-            modernAllBtn.addEventListener('click', () => {
-                UXManager.resetAllToModern();
-            });
-        }
-    }
-
-    function updatePreferencesPanelUI() {
-        const panel = document.getElementById('ux-prefs-panel');
-        if (!panel) return;
-
-        panel.querySelectorAll('.ux-prefs-toggle').forEach(tgl => {
-            const fKey = tgl.dataset.feature;
-            const isOn = !!window.UX_FEATURES[fKey];
-            tgl.classList.toggle('is-on', isOn);
-            tgl.setAttribute('aria-checked', isOn ? 'true' : 'false');
-        });
-    }
+    /* v2.9.3: UI Customization Controls panel removed - all modern
+       enhancements are now always on (see file header). */
 
     /* -------------------------------------------------------------------------
        BOOTSTRAP & MUTATION MONITORING
@@ -610,7 +324,6 @@
     function initUX() {
         UXManager.applyAll();
         setupLiveCalculationListeners();
-        injectPreferencesPanel();
 
         // Listen for core calculation updates to sync bottom bar
         const origCalcBtn = document.getElementById('calculate-button');
@@ -619,13 +332,6 @@
                 setTimeout(updateMobileBottomBarValues, 80);
             });
         }
-
-        // Listen for radio button target switches to sync solver selector
-        document.querySelectorAll('input[name="calc-target"]').forEach(radio => {
-            radio.addEventListener('change', () => {
-                syncSolverSelectorActive();
-            });
-        });
 
         // Listen for period input changes to sync active tenor chip
         const periodInput = document.getElementById('loan-period');
@@ -639,7 +345,6 @@
         const freqSelect = document.getElementById('installment-freq');
         if (freqSelect) {
             freqSelect.addEventListener('change', () => {
-                updateSolverSelectorLabels();
                 applyFeatureQuickTenorChips();
                 updateMobileBottomBarLabels();
             });
@@ -651,7 +356,6 @@
             if (btn) {
                 btn.addEventListener('click', () => {
                     setTimeout(() => {
-                        updateSolverSelectorLabels();
                         applyFeatureQuickTenorChips();
                         updateMobileBottomBarLabels();
                     }, 60);

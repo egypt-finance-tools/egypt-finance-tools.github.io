@@ -35,22 +35,14 @@
             document.documentElement.classList.toggle('landscape', isLandscape);
             document.documentElement.classList.toggle('portrait', !isLandscape);
 
-            // Pre-paint UX Modern Features initialization to eliminate FOUC (Flash of Unstyled Content)
-            try {
-                const savedUX = localStorage.getItem('loan_calc_ux_features');
-                const feats = savedUX ? JSON.parse(savedUX) : {};
-                if (feats.modernTheme !== false) document.documentElement.setAttribute('data-ux-modern', 'true');
-                if (feats.liveCalculation !== false) document.documentElement.setAttribute('data-ux-live', 'true');
-                if (feats.quickTenorChips !== false) document.documentElement.setAttribute('data-ux-tenors', 'true');
-                if (feats.mobileBottomBar !== false) document.documentElement.setAttribute('data-ux-mobile-pill', 'true');
-                if (feats.solverSelector !== false) document.documentElement.setAttribute('data-ux-solver', 'true');
-            } catch (e) {
-                document.documentElement.setAttribute('data-ux-modern', 'true');
-                document.documentElement.setAttribute('data-ux-live', 'true');
-                document.documentElement.setAttribute('data-ux-tenors', 'true');
-                document.documentElement.setAttribute('data-ux-mobile-pill', 'true');
-                document.documentElement.setAttribute('data-ux-solver', 'true');
-            }
+            // Pre-paint UX Modern Features initialization to eliminate FOUC.
+            // v2.9.3: the toggles panel was removed - all modern enhancements
+            // (theme, live calculation, tenor chips, mobile summary bar) are
+            // now always on, so the attributes are set unconditionally.
+            document.documentElement.setAttribute('data-ux-modern', 'true');
+            document.documentElement.setAttribute('data-ux-live', 'true');
+            document.documentElement.setAttribute('data-ux-tenors', 'true');
+            document.documentElement.setAttribute('data-ux-mobile-pill', 'true');
         })();
     </script>
     <meta id="meta-viewport" name="viewport"
@@ -616,18 +608,8 @@
                             </div>
                         </div>
 
-                        <!-- Modern Solver Target Selector (Pre-rendered to eliminate layout shift) -->
-                        <div id="ux-solver-selector" class="ux-solver-container">
-                            <div class="ux-solver-header">
-                                <span class="ux-solver-label" id="ux-solver-heading-label" data-lang-key="solverHeading">Solve For:</span>
-                            </div>
-                            <div class="ux-solver-grid">
-                                <button type="button" class="ux-solver-btn is-active" data-target="installment" id="ux-solver-btn-inst" data-lang-key="solverBtnInst">Installment</button>
-                                <button type="button" class="ux-solver-btn" data-target="amount" id="ux-solver-btn-amt" data-lang-key="solverBtnAmt">Loan Amount</button>
-                                <button type="button" class="ux-solver-btn" data-target="rate" id="ux-solver-btn-rate" data-lang-key="solverBtnRate">Interest Rate</button>
-                                <button type="button" class="ux-solver-btn" data-target="period" id="ux-solver-btn-period" data-lang-key="solverBtnPeriod">Period</button>
-                            </div>
-                        </div>
+                        <!-- v2.9.3: top solver selector removed - the radio buttons
+                             beside each field are the single solver control. -->
 
                         <div>
                             <label class="field-label" for="loan-amount">
