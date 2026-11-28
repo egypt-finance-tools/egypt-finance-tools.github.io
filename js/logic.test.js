@@ -1112,11 +1112,14 @@ function testEvaluateTdLoanCandidate() {
     TestRunner.assertTrue(resCd.availableCdInterest > 0, 'availableCdInterest > 0 when CD accrual dates fall before M1');
 
     // Test 5: Custom maxAllowedLoan and collateral limit check
+    // Over-cap candidates are rejected (valid:false), not returned as
+    // valid solutions with a flag — see the TD-limit fix.
     const collateralParams = { ...defaultParams, maxAllowedLoan: 400000 };
     const resExceed = evaluateTdLoanCandidate(500000, collateralParams);
-    TestRunner.assertTrue(resExceed !== null && resExceed.valid, 'Candidate evaluates with custom maxAllowedLoan');
+    TestRunner.assertTrue(resExceed !== null && !resExceed.valid, 'Over-cap candidate returns valid:false, not a valid solution');
     TestRunner.assertEqual(resExceed.maxAllowedLoan, 400000, 'Custom maxAllowedLoan is respected');
     TestRunner.assertTrue(resExceed.exceedsCollateralLimit, 'exceedsCollateralLimit is true when grossLoan > maxAllowedLoan');
+    TestRunner.assertTrue(resExceed.grossLoan > 400000, 'Over-cap grossLoan is reported');
 }
 
 function testSolveTdLoanMultiCollateral() {
@@ -1167,6 +1170,78 @@ function testSolveTdLoanMultiCollateral() {
     const resMixed = solveTdLoan(colMixed, 20, 22, 36, dates, 0.2, 1, 20, 1);
     TestRunner.assertTrue(resMixed.valid, 'Mixed redemption produces valid solution');
     TestRunner.assertEqual(resMixed.maxAllowedLoan, 1250000, 'Combined max loan is 800k + 450k = 1,250,000');
+}
+
+function testSolveRateNewton() {
+    console.log('Testing solveRateNewton() - derivative + residual check...');
+
+    // Derivative check: coded df must match the numeric derivative of
+    // f(i) = M * (1 - (1+i)^-N) / i - P at i = 0.01, P = 100000, N = 12.
+    // f'(i) = (M / i) * (N * (1+i)^(-N-1) - (1 - (1+i)^-N) / i)
+    const P = 100000, N = 12, M = 8791.59, i0 = 0.01;
+    const f = (i) => M * (1 - Math.pow(1 + i, -N)) / i - P;
+    const h = 0.000001;
+    const numericDf = (f(i0 + h) - f(i0 - h)) / (2 * h);
+    const analyticDf = (M / i0) * (N * Math.pow(1 + i0, -N - 1) - (1 - Math.pow(1 + i0, -N)) / i0);
+    TestRunner.assertApproxEqual(analyticDf, numericDf, Math.abs(numericDf) * 0.001, 'Newton derivative matches numeric derivative (within 0.1%)');
+
+    // Accuracy sweep: for known rates, Newton must recover the rate.
+    const cases = [
+        { P: 100000, N: 12, rate: 10, freq: 1 },
+        { P: 100000, N: 60, rate: 8, freq: 1 },
+        { P: 500000, N: 24, rate: 22, freq: 1 },
+        { P: 500000, N: 8, rate: 22, freq: 3 },
+        { P: 10000, N: 12, rate: 150, freq: 1 },
+        { P: 100000, N: 600, rate: 5, freq: 1 }
+    ];
+    cases.forEach((c) => {
+        const i = c.rate / 100 * (c.freq / 12);
+        const inst = c.P * i * Math.pow(1 + i, c.N) / (Math.pow(1 + i, c.N) - 1);
+        const solved = solveRateNewton(c.P, c.N, inst, c.freq);
+        TestRunner.assertTrue(solved !== null, `Newton converges for rate ${c.rate}% N=${c.N} freq=${c.freq}`);
+        if (solved !== null) {
+            TestRunner.assertApproxEqual(solved, c.rate, 0.05, `Newton recovers rate ${c.rate}% (got ${solved})`);
+        }
+    });
+
+    // calculateLoan solve-for-rate must agree with bisection fallback
+    // even where Newton is the first solver tried.
+    const rRes = calculateLoan({ amount: '100000', period: '12', installment: '8791.59' }, 'rate');
+    TestRunner.assertTrue(rRes.valid, 'Rate solve via Newton is valid');
+    TestRunner.assertApproxEqual(rRes.R, 10, 0.1, 'Rate solve via Newton ≈ 10%');
+}
+
+function testTdLoanCollateralLimit() {
+    console.log('Testing solveTdLoan() - collateral limit...');
+
+    const bookingDate = new Date(2026, 0, 15);
+    const m1_Date = new Date(2026, 1, 15);
+    const dates = { bookingDate, m1_Date, isAdvanced: true };
+
+    // TD 1,000,000 @ 20%, loan 10%, 36 months: the first candidate the
+    // solver tries has gross ~1,021,213, above the 90% cap (900,000).
+    // That candidate must NOT be returned as valid. The solver must
+    // step down to a cap-compliant solution instead.
+    const res = solveTdLoan(1000000, 20, 10, 36, dates, 0, 0);
+    TestRunner.assertTrue(res.valid, 'TD loan still solves after stepping down to the cap');
+    TestRunner.assertFalse(res.exceedsCollateralLimit, 'Returned TD loan does not exceed the limit');
+    TestRunner.assertEqual(res.maxAllowedLoan, 900000, 'Max allowed loan is 900,000');
+    TestRunner.assertTrue(res.grossLoan <= 900000, 'Returned grossLoan is within the 900,000 cap (was 1,021,213 before the fix)');
+    TestRunner.assertEqual(res.grossLoan, 900000, 'Solver steps down to exactly the cap when that is the largest compliant loan');
+
+    // Redemption cap: collateral 1,000,000 with redemption 500,000 caps
+    // the loan at 500,000, not 900,000.
+    const resRed = solveTdLoan([{ amount: 1000000, redemption: 500000, rate: 20 }], 20, 10, 36, dates, 0, 0);
+    TestRunner.assertTrue(resRed.valid, 'Redemption-capped TD loan still solves');
+    TestRunner.assertEqual(resRed.maxAllowedLoan, 500000, 'Redemption cap is 500,000');
+    TestRunner.assertTrue(resRed.grossLoan <= 500000, 'Returned grossLoan is within the redemption cap');
+    TestRunner.assertFalse(resRed.exceedsCollateralLimit, 'Redemption-capped loan does not exceed the limit');
+
+    // A case that fits under the cap must still solve (standard case).
+    const resOk = solveTdLoan(1000000, 20, 22, 36, dates, 0.2, 1);
+    TestRunner.assertTrue(resOk.valid, 'Under-cap TD loan still solves');
+    TestRunner.assertFalse(resOk.exceedsCollateralLimit, 'Under-cap TD loan does not exceed the limit');
+    TestRunner.assertTrue(resOk.grossLoan <= 900000, 'Under-cap grossLoan is within the limit');
 }
 
 function runAllTests() {
@@ -1240,6 +1315,10 @@ function runAllTests() {
 
     // Quarterly Rate Solving & Pre-M1 Settlement test
     testQuarterlyRateSolvingAndEarlySettlementPreM1();
+
+    // Newton solver & TD collateral-limit tests
+    testSolveRateNewton();
+    testTdLoanCollateralLimit();
 
     console.log('\n=== Test Results ===');
 

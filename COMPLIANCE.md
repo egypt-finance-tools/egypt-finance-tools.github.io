@@ -1,6 +1,6 @@
 # Loan Calculator — Compliance Statement
 
-**Version:** 2.9.1  
+**Version:** 2.9.2  
 **Document Date:** 2026-11-28  
 **Application Type:** Progressive Web Application (PWA)
 
@@ -142,7 +142,7 @@ This application is designed to satisfy common compliance requirements:
 | Network logging | ✅ None (no network calls) |
 | Calculation Transparency | ✅ Explicit assumptions & tooltips |
 | Regulatory Safeguards | ✅ 90% LTV & +2% rate spread warnings |
-| Automated Test Suite | ✅ 332 / 332 passing unit test assertions (js/logic.test.js, run in Node) |
+| Automated Test Suite | ✅ 360 / 360 passing unit test assertions (js/logic.test.js, run in Node) |
 
 ---
 

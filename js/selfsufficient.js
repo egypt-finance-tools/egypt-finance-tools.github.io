@@ -1224,23 +1224,10 @@ function updateSelfSufficient(showError = false) {
         cd1FirstDate, cd2FirstDate
     );
 
-    if (!solution.valid) {
-        _ssLastSolution = null;
-        _ssLastInputs = null;
-        if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
-        }
-        const holdRow = document.getElementById('ss-hold-amount-row');
-        if (holdRow) holdRow.classList.add('hidden');
-        if (showError && ssError) {
-            ssError.textContent = t(getSsLang(), 'ssErrorNoSolution');
-            ssError.classList.remove('hidden');
-        }
-        return;
-    }
-
+    // Check the collateral limit FIRST: solveTdLoan now returns
+    // valid:false (with exceedsCollateralLimit:true) when the only
+    // self-sufficient solution exceeds 90% of collateral. The specific
+    // 90%-limit message must win over the generic "no solution" one.
     if (solution.exceedsCollateralLimit) {
         _ssLastSolution = null;
         _ssLastInputs = null;
@@ -1257,6 +1244,23 @@ function updateSelfSufficient(showError = false) {
                 .replace('{max}', fmt(solution.maxAllowedLoan))
                 .replace('{gross}', fmt(solution.grossLoan));
             ssError.textContent = msg;
+            ssError.classList.remove('hidden');
+        }
+        return;
+    }
+
+    if (!solution.valid) {
+        _ssLastSolution = null;
+        _ssLastInputs = null;
+        if (ssResults) {
+            ssResults.classList.add('opacity-0');
+            ssResults.classList.remove('opacity-100');
+            ssResults.style.maxHeight = '0';
+        }
+        const holdRow = document.getElementById('ss-hold-amount-row');
+        if (holdRow) holdRow.classList.add('hidden');
+        if (showError && ssError) {
+            ssError.textContent = t(getSsLang(), 'ssErrorNoSolution');
             ssError.classList.remove('hidden');
         }
         return;

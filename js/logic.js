@@ -199,19 +199,30 @@ function quarterEndInRange(startDate, endDate) {
  */
 function solveRateNewton(P, N, M, freq = 1) {
     const annualMultiplier = (12 / (freq || 1)) * 100;
+    // Residual of the annuity equation at a candidate periodic rate i:
+    // f(i) = M * (1 - (1+i)^-N) / i - P. A converged solution has f(i) ~ 0.
+    const residual = (i) => M * (1 - Math.pow(1 + i, -N)) / i - P;
     let i = 0.01;
     for (let j = 0; j < 20; j++) {
         if (i <= 0.0000001) i = 0.0000001;
-        let f = M * (1 - Math.pow(1 + i, -N)) / i - P;
-        let df = (M / i) * (N * Math.pow(1 + i, -N - 1) / (1 + i) - (1 - Math.pow(1 + i, -N)) / i);
+        let f = residual(i);
+        // df/di = (M / i) * (N * (1+i)^(-N-1) - (1 - (1+i)^-N) / i)
+        // (derivative of M * (1 - (1+i)^-N) / i). The first term is
+        // N * (1+i)^(-N-1) — NOT divided by (1+i) again.
+        let df = (M / i) * (N * Math.pow(1 + i, -N - 1) - (1 - Math.pow(1 + i, -N)) / i);
         if (!Number.isFinite(f) || !Number.isFinite(df) || df === 0) break;
         let newI = i - f / df;
         if (Math.abs(newI - i) < 0.0000001) {
+            // Only accept if the residual is actually small; otherwise
+            // return null so the caller falls back to bisection.
+            if (Math.abs(residual(newI)) > Math.max(0.1, P * 0.0001)) return null;
             let res = newI * annualMultiplier;
             return (Number.isFinite(res) && res > 0) ? res : null;
         }
         i = newI;
     }
+    // Post-loop residual check: never return an unconverged rate silently.
+    if (!Number.isFinite(i) || i <= 0 || Math.abs(residual(i)) > Math.max(0.1, P * 0.0001)) return null;
     let res = i * annualMultiplier;
     return (Number.isFinite(res) && res > 0) ? res : null;
 }
@@ -774,6 +785,17 @@ function evaluateTdLoanCandidate(td2, params) {
     const netLoan = grossLoan * feeFactor;
     if (Math.floor(netLoan / 1000) * 1000 < td2) return null;
 
+    // Collateral cap: a candidate whose gross loan exceeds the maximum
+    // allowed loan (90% of collateral / redemption, capped at 100M) is
+    // NOT a valid solution, even if the TD income would cover it.
+    // Return a valid:false object (not null) so the caller can tell a
+    // cap failure apart from "TD income does not cover the loan" and
+    // report the specific 90%-limit error.
+    const maxAllowedLoan = round2((params && params.maxAllowedLoan !== undefined) ? Math.min(params.maxAllowedLoan, 100000000) : Math.min(0.90 * td1, 100000000));
+    if (grossLoan > maxAllowedLoan + 0.01) {
+        return { valid: false, exceedsCollateralLimit: true, grossLoan, maxAllowedLoan, td2 };
+    }
+
     const loanCalc = calculateLoan({ amount: String(grossLoan), rate: String(loanRate), period: String(N) }, 'installment', freq);
     if (!loanCalc.valid) return null;
 
@@ -842,8 +864,8 @@ function evaluateTdLoanCandidate(td2, params) {
             availableCdInterest: availableCdInterest,
             netLeftover: round2(netLoan - buffer - effectiveTd2),
             totalCollateral: td1,
-            maxAllowedLoan: round2((params && params.maxAllowedLoan !== undefined) ? Math.min(params.maxAllowedLoan, 100000000) : Math.min(0.90 * td1, 100000000)),
-            exceedsCollateralLimit: grossLoan > (((params && params.maxAllowedLoan !== undefined) ? Math.min(params.maxAllowedLoan, 100000000) : Math.min(0.90 * td1, 100000000)) + 0.01)
+            maxAllowedLoan: maxAllowedLoan,
+            exceedsCollateralLimit: false
         };
     }
 
@@ -947,11 +969,24 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
     };
 
     // --- Step 3: Iterate td2 downward until conditions are met ---
+    // Remember the first over-cap candidate so that, if no candidate
+    // fits under the collateral limit, we can report the specific
+    // 90%-limit failure instead of a generic "no solution".
+    let exceedsResult = null;
     for (; td2 >= 1000; td2 -= 1000) {
         const result = evaluateTdLoanCandidate(td2, candidateParams);
         if (result && result.valid) return result;
+        if (result && result.exceedsCollateralLimit && !exceedsResult) exceedsResult = result;
     }
 
+    if (exceedsResult) {
+        return {
+            valid: false,
+            exceedsCollateralLimit: true,
+            grossLoan: exceedsResult.grossLoan,
+            maxAllowedLoan: exceedsResult.maxAllowedLoan
+        };
+    }
     return { valid: false };
 }
 
