@@ -124,16 +124,31 @@ html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
 }
 
 /* Unify M3 Switch Track Active Colors to Modern Primary */
+/* v2.9.4: the fill was unified to blue but the accent border-colors
+   (purple / amber / green) and checkmark colors were left behind, so
+   each checked switch showed a blue fill with a differently-colored
+   border and check. Unify those too: the border matches the fill (so
+   it disappears against it) and the check matches the primary blue. */
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
     background-color: #2563eb !important;
+    border-color: #2563eb !important;
 }
 
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
     background-color: #3b82f6 !important;
+    border-color: #3b82f6 !important;
+}
+
+html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
+    color: #2563eb !important;
+}
+
+html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
+    color: #60a5fa !important;
 }
 
 /* Unify Secondary Sub-card Calculate Buttons & Settlement Summary Cards */
@@ -311,6 +326,13 @@ html.dark .ux-tenor-chip:hover {
 @media (max-width: 1023px) {
     html[data-ux-bottom-bar="true"] .ux-mobile-bottom-bar {
         display: flex;
+    }
+
+    /* v2.9.4: the floating install button sits at bottom-right, directly
+       on top of the summary bar (and its Details button). Lift it above
+       the bar on mobile so both stay reachable. */
+    html[data-ux-bottom-bar="true"] #install-button {
+        bottom: 4.5rem;
     }
 }
 
