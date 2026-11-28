@@ -364,6 +364,12 @@ function updateLangUI(lang) {
         }
     });
 
+    // v2.9.6: placeholders with data-lang-placeholder (e.g. the i-Score
+    // search box) were never translated, so they stayed Arabic in EN mode.
+    document.querySelectorAll('[data-lang-placeholder]').forEach(e => {
+        e.placeholder = t(lang, e.dataset.langPlaceholder);
+    });
+
     const inputIds = ['loan-amount', 'interest-rate', 'loan-period', 'monthly-installment', 'early-settlement-fee', 'admin-fees', 'stamp-rate', 'td-rate', 'td-amount', 'td2-rate', 'ss-loan-rate', 'ss-loan-period', 'ss-admin-fees', 'ss-stamp-rate'];
     inputIds.forEach(id => {
         const el = document.getElementById(id);
@@ -846,6 +852,23 @@ function initSwipeToClose() {
         const container = modal.querySelector('.modal-container');
         if (!container) return;
 
+        // v2.9.6: resolve the real scroll area. The old code grabbed the
+        // first .overflow-y-auto; the i-Score modal's list had no such class
+        // (it scrolls via .iscore-scroll-area), so the guard fell back to
+        // the container itself — whose scrollTop is always 0 — and every
+        // downward swipe dragged the whole sheet down and dismissed it,
+        // even mid-list. Dropdown menus also carry .overflow-y-auto, so
+        // they are skipped explicitly.
+        const getScrollable = () => {
+            const dedicated = container.querySelector('.iscore-scroll-area');
+            if (dedicated) return dedicated;
+            const candidates = container.querySelectorAll('.overflow-y-auto');
+            for (const el of candidates) {
+                if (!el.closest('[role="listbox"]')) return el;
+            }
+            return container;
+        };
+
         let startY = 0;
         let startX = 0;
         let currentY = 0;
@@ -853,7 +876,7 @@ function initSwipeToClose() {
 
         container.addEventListener('touchstart', (e) => {
             if (window.innerWidth >= 768) return;
-            const scrollable = container.querySelector('.overflow-y-auto') || container;
+            const scrollable = getScrollable();
             if (scrollable && scrollable.scrollTop > 0) return;
 
             startY = e.touches[0].clientY;
@@ -865,7 +888,7 @@ function initSwipeToClose() {
 
         container.addEventListener('touchmove', (e) => {
             if (window.innerWidth >= 768) return;
-            const scrollable = container.querySelector('.overflow-y-auto') || container;
+            const scrollable = getScrollable();
             if (scrollable && scrollable.scrollTop > 0 && !isDragging) return;
 
             currentY = e.touches[0].clientY;

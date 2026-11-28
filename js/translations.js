@@ -157,8 +157,8 @@ const txt = {
         themeSystem: "System Default",
 
         aboutBtn: "About App",
-        iscoreDirBtn: "i-Score Directory",
-        iscoreDirTitle: "i-Score Entity Directory",
+        iscoreDirBtn: "i-Score Members Directory",
+        iscoreDirTitle: "i-Score Members Directory",
         iscoreDirSubtitle: "Official & Historical DPID Codes in Egypt",
         iscoreSearchPlaceholder: "Search by code or entity name...",
         iscoreAllEntities: "All Entities",
@@ -591,8 +591,8 @@ const txt = {
         themeSystem: "وضع النظام",
 
         aboutBtn: "عن التطبيق",
-        iscoreDirBtn: "دليل أكواد i-Score",
-        iscoreDirTitle: "دليل أكواد الجهات الائتمانية — i-Score",
+        iscoreDirBtn: "دليل أعضاء i-Score",
+        iscoreDirTitle: "دليل أعضاء i-Score",
         iscoreDirSubtitle: "أكواد الجهات الائتمانية (DPID) بالقطاع المصرفي وغير المصرفي",
         iscoreSearchPlaceholder: "ابحث بالكود أو اسم الجهة...",
         iscoreAllEntities: "كل الجهات",

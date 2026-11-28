@@ -336,6 +336,24 @@ html.dark .ux-tenor-chip:hover {
     }
 }
 
+/* v2.9.6: full app title on phones — shrink the chrome around it instead
+   of abbreviating the title (the "LoanCalc" short form read as an
+   incomplete title). Smaller icon buttons + tighter gaps free the room. */
+@media (max-width: 639px) {
+    nav .btn-icon {
+        width: 2rem;
+        height: 2rem;
+        min-width: 2rem;
+        min-height: 2rem;
+    }
+}
+
+@media (max-width: 359px) {
+    [data-lang-key="appTitle"] {
+        font-size: 0.9375rem;
+    }
+}
+
 /* Strict Desktop Guard: Ensure mobile summary bar NEVER appears on desktop (>= 1024px) */
 @media (min-width: 1024px) {
     .ux-mobile-bottom-bar {

@@ -2509,7 +2509,7 @@
             });
         }
 
-        // i-Score Entity Directory Modal
+        // i-Score Members Directory Modal
         const iscoreModal = document.getElementById('iscore-modal');
         const iscoreBtn = document.getElementById('iscore-dir-btn');
         const iscoreCloseBtn = document.getElementById('close-iscore');

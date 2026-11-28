@@ -225,7 +225,21 @@
 
         const container = modal.querySelector('.modal-container');
         if (!container) return;
-        const scrollable = container.querySelector('.overflow-y-auto') || container;
+        // v2.9.6: resolve the real scroll area lazily. The old code grabbed
+        // the first .overflow-y-auto at attach time; the i-Score modal's list
+        // had no such class (it scrolls via .iscore-scroll-area), so the
+        // guard fell back to the container itself — whose scrollTop is always
+        // 0 — and every downward swipe dismissed the modal, even mid-list.
+        // Dropdown menus also carry .overflow-y-auto, so they are skipped.
+        const getScrollable = () => {
+            const dedicated = container.querySelector('.iscore-scroll-area');
+            if (dedicated) return dedicated;
+            const candidates = container.querySelectorAll('.overflow-y-auto');
+            for (const el of candidates) {
+                if (!el.closest('[role="listbox"]')) return el;
+            }
+            return container;
+        };
 
         let startY = 0;
         let startX = 0;
@@ -234,7 +248,7 @@
         const onTouchStart = (e) => {
             if (e.touches.length !== 1) return;
             // Only trigger pull-down if at top of scroll
-            if (scrollable && scrollable.scrollTop > 0) return;
+            if (getScrollable().scrollTop > 0) return;
 
             startY = e.touches[0].clientY;
             startX = e.touches[0].clientX;
@@ -243,7 +257,7 @@
 
         const onTouchEnd = (e) => {
             if (!isTrackingSwipe) return;
-            if (scrollable && scrollable.scrollTop > 0) {
+            if (getScrollable().scrollTop > 0) {
                 isTrackingSwipe = false;
                 return;
             }

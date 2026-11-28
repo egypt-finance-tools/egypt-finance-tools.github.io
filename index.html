@@ -217,15 +217,15 @@
         dir="ltr">
         <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             <div class="flex justify-between min-h-16 h-16 items-center">
-                <div class="flex items-center gap-3 min-w-0">
+                <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                     <img src="./icon.png" alt="Logo" class="w-8 h-8 rounded-lg shadow-sm flex-shrink-0">
-                    <span class="font-bold text-gray-900 dark:text-white whitespace-nowrap truncate text-base sm:text-lg md:text-2xl"><span class="sm:hidden">LoanCalc</span><span class="hidden sm:block truncate" data-lang-key="appTitle">Loan Calculator</span></span>
+                    <span class="font-bold text-gray-900 dark:text-white whitespace-nowrap truncate text-base sm:text-lg md:text-2xl" data-lang-key="appTitle">Loan Calculator</span>
                     <!-- Offline Status Badge -->
                     <span id="offline-badge"
                         class="hidden px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 rounded text-xs font-medium flex-shrink-0"
                         data-lang-key="offlineMode">Offline</span>
                 </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
 
                     <button id="iscore-dir-btn" class="btn-icon" title="i-Score Directory" data-lang-title="iscoreDirBtn"
                         aria-label="i-Score Directory" data-lang-aria-label="iscoreDirBtn">
@@ -1717,7 +1717,7 @@
         </div>
     </main>
 
-    <!-- i-Score Entity Directory (DPID Lookup) Modal -->
+    <!-- i-Score Members Directory (DPID Lookup) Modal -->
     <div id="iscore-modal" role="dialog" aria-modal="true" aria-labelledby="iscore-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
         <div class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out"></div>
@@ -1728,7 +1728,7 @@
             </div>
 
             <!-- Pinned Header: Title, CSV Export, Close Button -->
-            <div class="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between flex-shrink-0 bg-white dark:bg-gray-800 z-10">
+            <div class="px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between flex-shrink-0 bg-white dark:bg-gray-800 z-10">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center flex-shrink-0">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1744,7 +1744,7 @@
                     </div>
                     <div class="truncate">
                         <p id="iscore-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight truncate" data-lang-key="iscoreDirTitle">
-                            دليل أكواد الجهات الائتمانية — i-Score
+                            دليل أعضاء i-Score
                         </p>
                         <p class="text-xs text-gray-500 dark:text-gray-400 hidden sm:block leading-none mt-0.5" data-lang-key="iscoreDirSubtitle">
                             أكواد الجهات الائتمانية (DPID) بالقطاع المصرفي وغير المصرفي
@@ -1768,7 +1768,7 @@
             </div>
 
             <!-- Sticky Search & Filter Toolbar -->
-            <div class="px-4 sm:px-6 py-2.5 bg-slate-50 dark:bg-slate-900/60 border-b border-gray-200 dark:border-gray-700/80 flex-shrink-0 space-y-2">
+            <div class="px-4 sm:px-6 py-2.5 bg-slate-50 dark:bg-slate-900/60 flex-shrink-0 space-y-2">
                 <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
                     <!-- Search Input -->
                     <div class="iscore-search-wrap">
@@ -1821,7 +1821,7 @@
                 </div>
 
                 <!-- Toggles & Stats Bar -->
-                <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs pt-0.5">
+                <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs pt-2">
                     <div class="flex items-center gap-2">
                         <button type="button" id="iscore-toggle-hist" class="iscore-filter-pill" aria-pressed="false">
                             <span class="iscore-pill-dot" aria-hidden="true"></span>
@@ -1841,7 +1841,7 @@
             </div>
 
             <!-- Scrollable Content Table / Cards -->
-            <div class="iscore-scroll-area flex-1 px-4 sm:px-6 py-3">
+            <div class="iscore-scroll-area overflow-y-auto flex-1 px-4 sm:px-6 py-3">
                 <table id="iscore-table" class="w-full">
                     <thead>
                         <tr class="iscore-thead-tr">
