@@ -1,5 +1,5 @@
 /**
- * js/iscore-directory.js - i-Score Members Directory (DPID Codes Lookup)
+ * js/iscore-directory.js - i-Score Codes Directory (DPID Codes Lookup)
  * Comprehensive offline database of 1,081 Egyptian financial institutions, banks,
  * leasing companies, consumer finance, mortgage, microfinance and regulatory bodies.
  * 
@@ -1615,7 +1615,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'iscore-members-directory.csv';
+        a.download = 'iscore-entities-directory.csv';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

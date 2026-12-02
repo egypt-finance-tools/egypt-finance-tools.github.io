@@ -3561,6 +3561,14 @@ html, body, input, select, textarea, button, table {
 .dark .stepper-btn:active { background-color: #4b5563; }
 .input-group.active-target .stepper-btn { display: none; }
 
+/* v2.9.12: the stepper pair keeps one visual order in both languages —
+   − on the left, + on the right (like English). The flex direction
+   follows the page dir, so the orders swap in RTL to cancel the flip. */
+.stepper-btn[data-step^="-"] { order: 1; }
+.stepper-btn:not([data-step^="-"]) { order: 2; }
+[dir="rtl"] .stepper-btn[data-step^="-"] { order: 2; }
+[dir="rtl"] .stepper-btn:not([data-step^="-"]) { order: 1; }
+
 /* Stale-result banner in plain CSS. The Tailwind dark: variants used
    before (dark:bg-amber-900/30, dark:text-amber-200, ...) do not exist
    in the compiled tailwind.css, so dark mode showed a light cream box. */

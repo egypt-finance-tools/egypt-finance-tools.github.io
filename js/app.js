@@ -2616,7 +2616,7 @@
             });
         }
 
-        // i-Score Members Directory Modal
+        // i-Score Codes Directory Modal
         const iscoreModal = document.getElementById('iscore-modal');
         const iscoreBtn = document.getElementById('iscore-dir-btn');
         const iscoreCloseBtn = document.getElementById('close-iscore');
