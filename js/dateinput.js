@@ -341,6 +341,7 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
     // Check if all segments are complete
     if (segments.day.length !== 2 || segments.month.length !== 2 || segments.year.length !== 4) {
         input.classList.remove('text-red-500');
+        input._dateValid = true;
         return false;
     }
 
@@ -352,12 +353,14 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     if (!d || !m || !y || y < 1000) {
         input.classList.add('text-red-500');
+        input._dateValid = false;
         if (errorCallback && !silent) errorCallback(t(lang, 'errorInvalidDate'));
         return false;
     }
 
     if (!dateIsValid(d, m, y)) {
         input.classList.add('text-red-500');
+        input._dateValid = false;
         if (errorCallback && !silent) errorCallback(t(lang, 'errorDateDoesNotExist'));
         return false;
     }
@@ -366,6 +369,7 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     if (!dateIsWithinRange(iso)) {
         input.classList.add('text-red-500');
+        input._dateValid = false;
         if (errorCallback && !silent) errorCallback(t(lang, 'errorDateOutOfRange'));
         return false;
     }
@@ -373,12 +377,14 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
     // Also respect the input-specific min/max (e.g. first installment >= booking date)
     if (nativeInput.min && iso < nativeInput.min) {
         input.classList.add('text-red-500');
+        input._dateValid = false;
         const errKey = nativeInput.dataset.minErrorKey || 'errorFirstInstBeforeBooking';
         if (errorCallback && !silent) errorCallback(t(lang, errKey));
         return false;
     }
     if (nativeInput.max && iso > nativeInput.max) {
         input.classList.add('text-red-500');
+        input._dateValid = false;
         const errKey = nativeInput.dataset.maxErrorKey || 'errorDateOutOfRange';
         if (errorCallback && !silent) errorCallback(t(lang, errKey));
         return false;
@@ -386,6 +392,7 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     // Valid! Sync to native input
     input.classList.remove('text-red-500');
+    input._dateValid = true;
     input.dataset.iso = iso;
     nativeInput.value = iso;
     nativeInput.dispatchEvent(new Event('change'));

@@ -662,7 +662,7 @@ function calculateSettlementStampInt(schedule, settlementDate, principalBalanceI
  * @param {number} [stampRate=0] - Quarterly stamp rate percentage
  * @returns {Object} Settlement breakdown with totals
  */
-function calculateEarlySettlement(schedule, settlementDate, feePercentage, annualRate, stampRate = 0, loanStartDate = null) {
+function calculateEarlySettlement(schedule, settlementDate, feePercentage, annualRate, stampRate = 0, loanStartDate = null, freq = 1) {
     if (!schedule || schedule.length === 0 || !settlementDate) {
         return { valid: false };
     }
@@ -745,7 +745,9 @@ function calculateEarlySettlement(schedule, settlementDate, feePercentage, annua
         }
     } else {
         const dailyRate = annualRate / 100 / 360;
-        const startDateForAccrual = start || (schedule[0]?.rawDate ? addMonthsClamped(schedule[0].rawDate, -(schedule.freq || 1)) : new Date(settlementDate.getFullYear(), settlementDate.getMonth(), 1));
+        // v2.9.19 (F2): freq is a parameter now — the old schedule.freq
+        // read always fell back to 1 because nobody ever set that property.
+        const startDateForAccrual = start || (schedule[0]?.rawDate ? addMonthsClamped(schedule[0].rawDate, -freq) : new Date(settlementDate.getFullYear(), settlementDate.getMonth(), 1));
         daysElapsed = Math.max(0, days360(startDateForAccrual, settlementDate));
         accruedInterestInt = roundInt(principalBalanceInt * dailyRate * daysElapsed);
     }
@@ -1018,7 +1020,40 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
     // Remember the first over-cap candidate so that, if no candidate
     // fits under the collateral limit, we can report the specific
     // 90%-limit failure instead of a generic "no solution".
+    // v2.9.19 (F20): the loop used to step down by 1000 from the analytic
+    // estimate with NO bound — but for a huge TD the estimate can sit
+    // ~80M above the 100M cap, so it ran ~80,000 full schedules (up to
+    // 600 rows + a stamp walk each) that all fail the same cap check.
+    // Any td2 whose gross loan exceeds the cap is invalid by definition,
+    // so start at the largest td2 that fits under the cap instead.
+    // grossLoan = ceil(td2 / feeFactor), so that is
+    // floor(maxAllowedLoan * feeFactor / 1000) * 1000.
+    // (A binary search was tried and reverted: validity is NOT
+    // monotonic from td2=1000 up — for very small td2 the candidate is
+    // invalid because the buffer eats the net loan, so the valid region
+    // is a band, not a half-line. The linear scan from the top is what
+    // finds the first valid td2, and the clamp is what bounds the cost.)
     let exceedsResult = null;
+    const capTd2 = Math.floor((maxAllowedLoan * feeFactor) / 1000) * 1000;
+    if (td2 > capTd2) {
+        // The estimate is over the cap: record it once for the specific
+        // 90%-limit error (the loop used to meet it first), then start
+        // the search at the cap.
+        const overCap = evaluateTdLoanCandidate(td2, candidateParams);
+        if (overCap && overCap.exceedsCollateralLimit) exceedsResult = overCap;
+        td2 = capTd2;
+    }
+    if (td2 < 1000) {
+        if (exceedsResult) {
+            return {
+                valid: false,
+                exceedsCollateralLimit: true,
+                grossLoan: exceedsResult.grossLoan,
+                maxAllowedLoan: exceedsResult.maxAllowedLoan
+            };
+        }
+        return { valid: false };
+    }
     for (; td2 >= 1000; td2 -= 1000) {
         const result = evaluateTdLoanCandidate(td2, candidateParams);
         if (result && result.valid) return result;

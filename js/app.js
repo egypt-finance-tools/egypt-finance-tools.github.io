@@ -29,7 +29,10 @@
         loanType: 'unsecured',
         lang: localStorage.getItem('language') || (navigator.language.startsWith('ar') ? 'ar' : 'en'),
         theme: localStorage.getItem('theme') || 'system',
-        lastRes: {},
+        lastRes: null,
+        // v2.9.19 (F3): stale is a boolean state, not just a CSS class.
+        // markResultStale() sets it; clearResultStale() clears it.
+        isStale: false,
         schedule: []
     };
 
@@ -96,6 +99,35 @@
     let inputGroups = {};
     let errorLabels = {};
     let dateInputs = {};
+
+    // v2.9.19 (F5): frequency-change state lives here (app state), not
+    // on the DOM node as an expando and not in scattered closures.
+    // lastFreq: the frequency before the current change (for conversion).
+    // savedFirstInstDate: the monthly first-installment date, saved when
+    // switching to quarterly so it can be restored on the way back.
+    // savedPeriodMonths: the period in months before a monthly->quarterly
+    // conversion, so switching back restores it EXACTLY (10 months used
+    // to become 3 quarters = 9 months, and back to 9 — lossy).
+    // skipConversion: set by callers that restore a saved frequency
+    // (loan type, history) and must not convert the already-saved period.
+    const _freqState = {
+        lastFreq: 1,
+        savedFirstInstDate: { native: '', display: '' },
+        savedPeriodMonths: null,
+        skipConversion: false
+    };
+
+    // v2.9.19 (F4): one function owns the solve-for target. It sets the
+    // state, checks the radio (the visible truth), and refreshes the
+    // fields — so the three reconciliations that used to re-read the
+    // radio in updateInputState, appCalculate and the pill handler are
+    // gone. Callers change the target only through this.
+    function setActiveKey(key) {
+        AppState.activeKey = key;
+        const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
+        if (radio) radio.checked = true;
+        if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+    }
     let themeOptionsCache = null;
     let langOptionsCache = null;
 
@@ -201,10 +233,7 @@
 
         // 6. INITIALIZE RADIO STATE
         const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
-        if (checkedRadio) {
-            AppState.activeKey = checkedRadio.value;
-        }
-        if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        setActiveKey(checkedRadio ? checkedRadio.value : AppState.activeKey);
         // v2.9.11: the hero label must reflect the restored target from
         // the first paint (its data-lang-key covers the default only).
         if (typeof updateSummaryHero === 'function') updateSummaryHero();
@@ -226,7 +255,9 @@
         updateLoanEndDateHint();
 
         // 8. Initialize Gestures
-        if (typeof initSwipeToClose === 'function') initSwipeToClose();
+        // v2.9.19 (F7): initSwipeToClose() is deleted — modals.js owns
+        // swipe-to-dismiss now (one system, lifecycle-aware, with the
+        // drag-follow visual ported into it).
 
         // 9. Handle Shared Data
         handleSharedData();
@@ -328,13 +359,16 @@
             const curBasis = typeof CollateralManager !== 'undefined' && CollateralManager.getAccrualBasis ? CollateralManager.getAccrualBasis() : 'monthly';
             const targetFreq = curBasis === 'quarterly' ? '3' : '1';
             if (freqSel && freqSel.value !== targetFreq) {
-                if (options.skipConversion) freqSel._skipPeriodConversion = true;
-                freqSel.value = targetFreq;
-                freqSel.dispatchEvent(new Event('change'));
-                if (options.skipConversion) freqSel._skipPeriodConversion = false;
+                // v2.9.19 (F5): go through setFrequency; no expando, no
+                // hand-dispatched 'change'.
+                _freqState.skipConversion = !!options.skipConversion;
+                setFrequency(targetFreq, { convertPeriod: !options.skipConversion });
+                _freqState.skipConversion = false;
             }
 
-            if (adminFeesInput) {
+            // v2.9.19 (F19): only set the default when the field is empty —
+            // switching loan type used to discard anything the user typed.
+            if (adminFeesInput && adminFeesInput.value.trim() === '') {
                 adminFeesInput.value = '1';
             }
             renderCollaterals();
@@ -459,12 +493,13 @@
             }
 
             if (freqSel && freqSel.value !== '1') {
-                if (options.skipConversion) freqSel._skipPeriodConversion = true;
-                freqSel.value = '1';
-                freqSel.dispatchEvent(new Event('change'));
-                if (options.skipConversion) freqSel._skipPeriodConversion = false;
+                // v2.9.19 (F5): go through setFrequency.
+                _freqState.skipConversion = !!options.skipConversion;
+                setFrequency('1', { convertPeriod: !options.skipConversion });
+                _freqState.skipConversion = false;
             }
-            if (adminFeesInput) {
+            // v2.9.19 (F19): only set the default when the field is empty.
+            if (adminFeesInput && adminFeesInput.value.trim() === '') {
                 adminFeesInput.value = '3';
             }
             const wAmount = document.getElementById('warning-loan-amount');
@@ -1135,10 +1170,9 @@
         // --- SOLVE-FOR PILL LISTENER ---
         document.querySelectorAll('input[name="calc-target"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
-                AppState.activeKey = e.target.value;
+                setActiveKey(e.target.value);
                 // Clear errors on mode switch
                 Object.values(errorLabels).forEach(el => el.classList.add('hidden'));
-                if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
                 // v2.9.9: switching the target never recalculates — the shown
                 // result belongs to the old target, so mark it stale.
                 markResultStale();
@@ -1417,143 +1451,167 @@
         }
     }
 
+    // v2.9.19 (F5): one function owns a frequency change — the select,
+    // the labels, the collateral basis, the first-installment date, the
+    // period conversion and the recalc. The select's 'change' listener,
+    // setLoanType and history restore all go through this; nobody sets
+    // the expando flag or dispatches 'change' by hand any more.
+    function setFrequency(freq, options = {}) {
+        const freqSelect = document.getElementById('installment-freq');
+        if (!freqSelect) return;
+        const f = (freq === 3 || freq === '3') ? 3 : 1;
+        const prevFreq = _freqState.lastFreq;
+        const convertPeriod = options.convertPeriod !== false && !_freqState.skipConversion;
+        freqSelect.value = String(f);
+
+        // v2.9.16 (#9): two-way sync — the frequency also drives the
+        // collateral accrual basis, so the cashflow math never compares
+        // a monthly CD return against a quarterly installment (or vice
+        // versa). Both sides are guarded, so this cannot loop.
+        if (typeof window.CollateralManager !== 'undefined' && typeof window.CollateralManager.getAccrualBasis === 'function' && typeof window.CollateralManager.setAccrualBasis === 'function') {
+            const wantBasis = f === 3 ? 'quarterly' : 'monthly';
+            if (window.CollateralManager.getAccrualBasis() !== wantBasis) {
+                window.CollateralManager.setAccrualBasis(wantBasis);
+            }
+        }
+
+        // Convert the period value when switching units. The conversion
+        // is exact on the way back: the months value is saved before
+        // converting to quarters, and restored (if the quarters were not
+        // edited meanwhile) instead of multiplying back lossily.
+        if (convertPeriod && prevFreq !== f && formInputs.period && formInputs.period.value.trim() !== '') {
+            const pVal = safeParseFloat(formInputs.period.value);
+            if (!isNaN(pVal) && pVal > 0) {
+                if (prevFreq === 1 && f === 3) {
+                    _freqState.savedPeriodMonths = pVal;
+                    formInputs.period.value = String(Math.max(1, Math.round(pVal / 3)));
+                } else if (prevFreq === 3 && f === 1) {
+                    const saved = _freqState.savedPeriodMonths;
+                    if (saved != null && Math.round(saved / 3) === Math.round(pVal)) {
+                        formInputs.period.value = String(Math.round(saved));
+                    } else {
+                        formInputs.period.value = String(Math.round(pVal * 3));
+                    }
+                    _freqState.savedPeriodMonths = null;
+                }
+            }
+        }
+        _freqState.lastFreq = f;
+
+        if (f === 3) {
+            // Save the current monthly date before overwriting it.
+            _freqState.savedFirstInstDate.native = dateInputs.firstNative?.value || '';
+            _freqState.savedFirstInstDate.display = dateInputs.firstDisplay?.value || '';
+            _syncQuarterlyDate();
+        } else {
+            // Restore the saved monthly date.
+            if (dateInputs.firstNative) dateInputs.firstNative.value = _freqState.savedFirstInstDate.native;
+            if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = _freqState.savedFirstInstDate.display;
+        }
+        _updateFreqLabels();
+        _updateFreqBadgeText();
+
+        // Update summary card labels immediately.
+        const stdInstLabel = document.querySelector('#std-installments-view [data-lang-key="monthlyInstallmentLabel"]');
+        if (stdInstLabel) {
+            stdInstLabel.textContent = f === 3
+                ? t(AppState.lang, 'quarterlyInstallmentLabel')
+                : t(AppState.lang, 'monthlyInstallmentLabel');
+        }
+        const regInstLabel = document.querySelector('[data-lang-key="regularInstLabel"]');
+        if (regInstLabel) {
+            regInstLabel.textContent = f === 3
+                ? t(AppState.lang, 'quarterlyInstallmentLabel')
+                : t(AppState.lang, 'regularInstLabel');
+        }
+
+        validateInput('period', false);
+        if (convertPeriod && coreInputsFilled()) {
+            appCalculate();
+        }
+    }
+
+    // Quarterly first-installment date, from the booking date.
+    function _syncQuarterlyDate() {
+        let bookingDate = new Date();
+        if (dateInputs.startNative && dateInputs.startNative.value) {
+            const p = dateInputs.startNative.value.split('-');
+            bookingDate = new Date(p[0], p[1] - 1, p[2]);
+        }
+        const qDate = getNextQuarterlyDate(bookingDate);
+        const y = qDate.getFullYear();
+        const m = String(qDate.getMonth() + 1).padStart(2, '0');
+        const d = String(qDate.getDate()).padStart(2, '0');
+        if (dateInputs.firstNative) dateInputs.firstNative.value = `${y}-${m}-${d}`;
+        if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = `${d}/${m}/${y}`;
+    }
+
+    function _updateFreqLabels() {
+        const freqSelect = document.getElementById('installment-freq');
+        const f = parseInt(freqSelect?.value) || 1;
+        const periodLabels = document.querySelectorAll('[data-lang-key="loanPeriodLabel"]');
+        const instLabels = document.querySelectorAll('[data-lang-key="monthlyInstallmentLabel"]');
+        periodLabels.forEach(periodLabel => {
+            const base = t(AppState.lang, 'loanPeriodBase');
+            const unit = f === 3
+                ? t(AppState.lang, 'quartersUnitSuffix')
+                : t(AppState.lang, 'monthsUnitSuffix');
+            periodLabel.textContent = base + unit;
+        });
+        instLabels.forEach(instLabel => {
+            instLabel.textContent = f === 3
+                ? t(AppState.lang, 'quarterlyInstallmentLabel')
+                : t(AppState.lang, 'monthlyInstallmentLabel');
+        });
+    }
+
+    function _updateFreqBadgeText() {
+        const freqSelect = document.getElementById('installment-freq');
+        const freqTriggerText = document.getElementById('freq-trigger-text');
+        const val = freqSelect?.value || '1';
+        if (freqTriggerText) {
+            const isQ = val === '3';
+            const key = isQ ? 'freqQuarterly' : 'freqMonthly';
+            freqTriggerText.textContent = t(AppState.lang, key);
+            freqTriggerText.setAttribute('data-lang-key', key);
+        }
+    }
+
     function setupFrequencyListeners() {
         const freqSelect = document.getElementById('installment-freq');
         const freqTriggerText = document.getElementById('freq-trigger-text');
         if (freqSelect) {
-            let _savedFirstInstDate = { native: '', display: '' }; // saved monthly date
-            let _lastFreq = parseInt(freqSelect.value) || 1;
+            _freqState.lastFreq = parseInt(freqSelect.value) || 1;
 
-            const updateFreqLabels = () => {
-                const f = parseInt(freqSelect.value) || 1;
-                const periodLabels = document.querySelectorAll('[data-lang-key="loanPeriodLabel"]');
-                const instLabels = document.querySelectorAll('[data-lang-key="monthlyInstallmentLabel"]');
-                
-                periodLabels.forEach(periodLabel => {
-                    const base = t(AppState.lang, 'loanPeriodBase');
-                    const unit = f === 3
-                        ? t(AppState.lang, 'quartersUnitSuffix')
-                        : t(AppState.lang, 'monthsUnitSuffix');
-                    periodLabel.textContent = base + unit;
-                });
-
-                instLabels.forEach(instLabel => {
-                    instLabel.textContent = f === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'monthlyInstallmentLabel');
-                });
-            };
-
-            const updateFreqBadgeText = () => {
-                const val = freqSelect.value;
-                if (freqTriggerText) {
-                    const isQ = val === '3';
-                    const key = isQ ? 'freqQuarterly' : 'freqMonthly';
-                    freqTriggerText.textContent = t(AppState.lang, key);
-                    freqTriggerText.setAttribute('data-lang-key', key);
-                }
-            };
-
-            const syncQuarterlyDate = () => {
-                // Calculate the quarterly first installment date from the booking date
-                let bookingDate = new Date();
-                if (dateInputs.startNative && dateInputs.startNative.value) {
-                    const p = dateInputs.startNative.value.split('-');
-                    bookingDate = new Date(p[0], p[1] - 1, p[2]);
-                }
-                const qDate = getNextQuarterlyDate(bookingDate);
-                const y = qDate.getFullYear();
-                const m = String(qDate.getMonth() + 1).padStart(2, '0');
-                const d = String(qDate.getDate()).padStart(2, '0');
-                if (dateInputs.firstNative) dateInputs.firstNative.value = `${y}-${m}-${d}`;
-                if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = `${d}/${m}/${y}`;
-            };
-
+            // v2.9.19 (F5): the handler is a thin wrapper — all of the
+            // work lives in setFrequency().
             freqSelect.addEventListener('change', () => {
-                const f = parseInt(freqSelect.value) || 1;
-
-                // v2.9.16 (#9): two-way sync — the frequency select also
-                // drives the collateral accrual basis, so the cashflow
-                // math never compares a monthly CD return against a
-                // quarterly installment (or vice versa). Both sides are
-                // guarded (basis only re-dispatches when the freq
-                // actually differs), so this cannot loop.
-                if (typeof window.CollateralManager !== 'undefined' && typeof window.CollateralManager.getAccrualBasis === 'function' && typeof window.CollateralManager.setAccrualBasis === 'function') {
-                    const wantBasis = f === 3 ? 'quarterly' : 'monthly';
-                    if (window.CollateralManager.getAccrualBasis() !== wantBasis) {
-                        window.CollateralManager.setAccrualBasis(wantBasis);
-                    }
-                }
-
-                // Convert existing period value proportionally when switching between Monthly (1) and Quarterly (3)
-                if (!freqSelect._skipPeriodConversion && _lastFreq !== f && formInputs.period && formInputs.period.value.trim() !== '') {
-                    const pVal = safeParseFloat(formInputs.period.value);
-                    if (!isNaN(pVal) && pVal > 0) {
-                        if (_lastFreq === 1 && f === 3) {
-                            formInputs.period.value = String(Math.max(1, Math.round(pVal / 3)));
-                        } else if (_lastFreq === 3 && f === 1) {
-                            formInputs.period.value = String(Math.round(pVal * 3));
-                        }
-                    }
-                }
-                _lastFreq = f;
-
-                if (f === 3) {
-                    // Save current monthly date before overwriting
-                    _savedFirstInstDate.native = dateInputs.firstNative?.value || '';
-                    _savedFirstInstDate.display = dateInputs.firstDisplay?.value || '';
-                    syncQuarterlyDate();
-                } else {
-                    // Restore the saved monthly date
-                    if (dateInputs.firstNative) dateInputs.firstNative.value = _savedFirstInstDate.native;
-                    if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = _savedFirstInstDate.display;
-                }
-                updateFreqLabels();
-                updateFreqBadgeText();
-
-                // Update summary card labels immediately
-                const stdInstLabel = document.querySelector('#std-installments-view [data-lang-key="monthlyInstallmentLabel"]');
-                if (stdInstLabel) {
-                    stdInstLabel.textContent = f === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'monthlyInstallmentLabel');
-                }
-                const regInstLabel = document.querySelector('[data-lang-key="regularInstLabel"]');
-                if (regInstLabel) {
-                    regInstLabel.textContent = f === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'regularInstLabel');
-                }
-
-                validateInput('period', false);
-                if (!freqSelect._skipPeriodConversion && coreInputsFilled()) {
-                    appCalculate();
-                }
+                setFrequency(parseInt(freqSelect.value) || 1);
             });
 
             // When booking date changes while quarterly, update the quarterly date
             if (dateInputs.startNative) {
                 dateInputs.startNative.addEventListener('change', () => {
-                    if (parseInt(freqSelect.value) === 3) syncQuarterlyDate();
+                    if (parseInt(freqSelect.value) === 3) _syncQuarterlyDate();
                 });
             }
             if (dateInputs.startDisplay) {
                 dateInputs.startDisplay.addEventListener('change', () => {
                     if (parseInt(freqSelect.value) === 3) {
                         // Small delay to let the native input sync first
-                        setTimeout(syncQuarterlyDate, 50);
+                        setTimeout(_syncQuarterlyDate, 50);
                     }
                 });
             }
 
             // Set initial labels
-            updateFreqLabels();
-            updateFreqBadgeText();
+            _updateFreqLabels();
+            _updateFreqBadgeText();
 
             // Refresh labels when language or UI updates wipe out the dynamic text
             window.addEventListener('languageUpdated', () => {
-                updateFreqLabels();
-                updateFreqBadgeText();
+                _updateFreqLabels();
+                _updateFreqBadgeText();
             });
         }
     }
@@ -1624,7 +1682,7 @@
         if (copySummaryBtn) {
             copySummaryBtn.addEventListener('click', () => {
                 if (typeof haptic !== 'undefined') haptic('light');
-                if (!AppState.lastRes.P) {
+                if (!AppState.lastRes || !AppState.lastRes.P) {
                     showToast(t(AppState.lang, 'noCalcToShare'), "error");
                     return;
                 }
@@ -1796,20 +1854,14 @@
         if (tutorialTooltip) {
             const textSpan = tutorialTooltip.querySelector('span');
             const btnEl = tutorialTooltip.querySelector('.tutorial-tooltip-btn');
-            if (textSpan) textSpan.textContent = t(l, 'tutorialTooltip');
+            // v2.9.19 (F18): the tooltip was created with the
+            // 'tutorialTooltipSolver' key — setLang used the stale
+            // 'tutorialTooltip' key, so the text could be wrong. And the
+            // hardcoded 48px left/right overwrote the centred
+            // below-group positioning from showFirstTimeTutorial, so the
+            // positioning is left alone now.
+            if (textSpan) textSpan.textContent = t(l, 'tutorialTooltipSolver');
             if (btnEl) btnEl.textContent = t(l, 'gotIt');
-
-            // Update direction/position
-            const isRTL = l === 'ar';
-            if (isRTL) {
-                tutorialTooltip.style.right = '48px';
-                tutorialTooltip.style.left = 'auto';
-                tutorialTooltip.classList.add('rtl-arrow');
-            } else {
-                tutorialTooltip.style.left = '48px';
-                tutorialTooltip.style.right = 'auto';
-                tutorialTooltip.classList.remove('rtl-arrow');
-            }
         }
 
         // REFRESH DYNAMIC VALUES
@@ -1826,9 +1878,9 @@
         if (typeof window.refreshSelfSufficientLang === 'function') {
             window.refreshSelfSufficientLang(l);
         }
-        if (AppState.lastRes.P) {
+        if (AppState.lastRes && AppState.lastRes.P) {
             const freq = AppState.lastRes.freq || 1;
-            document.getElementById('summary-period').textContent = AppState.lastRes.N;
+            setText('summary-period', AppState.lastRes.N);
 
             const isAdvancedMode = document.getElementById('advanced-toggle')?.checked || false;
             if (typeof showScheduleUI === 'function') showScheduleUI(AppState.schedule, AppState.lang, false, isAdvancedMode);
@@ -1978,13 +2030,12 @@
     // inputs) but no warning banner pops up mid-keystroke; the banner
     // only appears once the field is committed (change) or the target
     // is switched — a committed choice, not typing.
-    // v2.9.14: the guard must test for a REAL result. AppState.lastRes
-    // starts as {} (and reset puts it back to {}), and {} is truthy —
-    // so the old `if (!AppState.lastRes)` guard never fired and the
-    // banner could appear before any calculation had ever run. A real
-    // result always carries P (see appCalculate), so that is the test.
+    // v2.9.19 (F1): the "no result" sentinel is now null (it used to be
+    // {}, which is truthy — the v2.9.14 guard had to test for a real
+    // result via typeof lastRes.P. With null, the plain falsy test works.
     function markResultStale(showBanner = true) {
-        if (!AppState.lastRes || typeof AppState.lastRes.P === 'undefined') return;
+        if (!AppState.lastRes) return;
+        AppState.isStale = true;
         const summary = document.getElementById('summary-section');
         if (summary) summary.classList.add('result-stale');
         const bar = document.getElementById('ux-mobile-bottom-bar');
@@ -1995,6 +2046,7 @@
     }
 
     function clearResultStale() {
+        AppState.isStale = false;
         const banner = document.getElementById('stale-result-card');
         if (banner) banner.classList.add('hidden');
         const summary = document.getElementById('summary-section');
@@ -2016,7 +2068,7 @@
         const key = AppState.activeKey || 'installment';
         labelEl.textContent = t(AppState.lang, HERO_LABEL_KEYS[key] || 'monthlyInstallmentLabel');
         const res = AppState.lastRes;
-        if (!res || typeof res.P === 'undefined' || res.targetKey !== key) { valueEl.textContent = '-'; return; }
+        if (!res || res.targetKey !== key) { valueEl.textContent = '-'; return; }
         if (key === 'amount') valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.P) : res.P;
         else if (key === 'rate') valueEl.textContent = Number(res.R).toFixed(2) + '%';
         else if (key === 'period') valueEl.textContent = String(res.N);
@@ -2038,8 +2090,7 @@
         // never solve for the wrong field.
         const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
         if (checkedRadio && checkedRadio.value !== AppState.activeKey) {
-            AppState.activeKey = checkedRadio.value;
-            if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+            setActiveKey(checkedRadio.value);
         }
         // v2.9.15: an empty field is not an error to shake about — say
         // plainly WHICH fields are missing and keep the old result
@@ -2102,14 +2153,18 @@
         // Check both the native value (for arrow-key nav) AND the display field's red-state
         // (which persists when the typed value failed validation but nativeInput kept its last good value).
         if (isAdvanced) {
+            // v2.9.19 (F6): validity is a boolean on the input
+            // (dateInputs.firstDisplay._dateValid, set by the date
+            // validator), not the 'text-red-500' presentation class.
             const firstDateInvalid =
-                dateInputs.firstDisplay.classList.contains('text-red-500') ||
+                dateInputs.firstDisplay._dateValid === false ||
                 (dateInputs.firstNative.value && dateInputs.startNative.value &&
                     dateInputs.firstNative.value < dateInputs.startNative.value);
             if (firstDateInvalid) {
                 showToast(t(AppState.lang, 'errorFirstInstBeforeBooking'), 'error');
                 if (typeof haptic !== 'undefined') haptic('error');
                 dateInputs.firstDisplay.classList.add('text-red-500');
+                dateInputs.firstDisplay._dateValid = false;
                 return;
             }
         }
@@ -2160,11 +2215,10 @@
 
             const schedResult = generateSchedule({ P, R, N, M }, { bookingDate, m1_Date, isAdvanced }, stampRate, freq);
 
+            // v2.9.19 (F2): the schedule is just the array of rows.
+            // Metadata (startDate, freq) lives in lastRes, which already
+            // carries it — no more properties bolted onto the array.
             AppState.schedule = schedResult.schedule;
-            if (AppState.schedule && AppState.schedule.length > 0) {
-                AppState.schedule.startDate = bookingDate;
-                AppState.schedule.endDate = schedResult.schedule[schedResult.schedule.length - 1].rawDate;
-            }
             const totalActualInterest = schedResult.totalActualInterest;
             const totalStamp = schedResult.totalStamp || 0;
             const finalTotalPayment = P + totalActualInterest;
@@ -2345,10 +2399,10 @@
                 // (e.g. when secured loan details or extra options pushed calculate button down).
                 // NOTE: Do not auto-scroll during silent live keystroke calculation or while user is actively typing.
                 const isUserTyping = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
-                if (!window.__UX_SILENT_CALC && !isUserTyping) {
+                if (!isUserTyping) {
                     setTimeout(() => {
                         const stillTyping = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'SELECT');
-                        if (stillTyping || window.__UX_SILENT_CALC) return;
+                        if (stillTyping) return;
                         const rect = summarySection.getBoundingClientRect();
                         // Navbar height is 64px (h-16). If rect.top < 68, the summary header is obscured or scrolled off top.
                         // If rect.top > 140, the summary header is pushed down below comfortable view.
@@ -2407,7 +2461,8 @@
      * Clears main loan calculation state, summary display, chart, and schedule UI.
      */
     function clearMainCalculationResults() {
-        AppState.lastRes = {};
+        // v2.9.19 (F1): the "no result" sentinel is null, not {}.
+        AppState.lastRes = null;
         AppState.schedule = [];
 
         ['summary-rate', 'summary-principal', 'total-interest', 'total-sum', 'summary-period', 'summary-first-date', 'summary-end-date'].forEach(id => {
@@ -2495,6 +2550,7 @@
         }
         if (dateInputs.firstDisplay) {
             dateInputs.firstDisplay.classList.remove('text-red-500');
+            dateInputs.firstDisplay._dateValid = true;
         }
 
         const advToggle = document.getElementById('advanced-toggle');
@@ -2583,10 +2639,9 @@
                     // Restore frequency BEFORE dates (affects date logic) without converting already-saved period
                     const freqSel = document.getElementById('installment-freq');
                     if (freqSel) {
-                        freqSel._skipPeriodConversion = true;
-                        freqSel.value = item.values.freq || '1';
-                        freqSel.dispatchEvent(new Event('change'));
-                        freqSel._skipPeriodConversion = false;
+                        // v2.9.19 (F5): restore the saved frequency without
+                        // converting the already-saved period.
+                        setFrequency(item.values.freq || '1', { convertPeriod: false });
                     }
                     if (item.values.startDate && dateInputs.startNative) {
                         dateInputs.startNative.value = item.values.startDate;
@@ -2643,7 +2698,7 @@
                     }
                 },
                 onSave: () => {
-                    if (!AppState.lastRes.P) return;
+                    if (!AppState.lastRes || !AppState.lastRes.P) return;
                     try {
                         const isAdvanced = document.getElementById('advanced-toggle')?.checked || false;
                         const entry = {

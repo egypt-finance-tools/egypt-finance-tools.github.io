@@ -207,7 +207,9 @@
     document.addEventListener('click', (e) => {
         const el = closestTip(e.target);
         if (!el) return;
-        e.preventDefault(); // e.g. avoid focusing a <label>'s input
+        // v2.9.19 (F10): only preventDefault for non-interactive elements.
+        // A real <button> or <a> carrying data-tooltip must still activate.
+        if (!el.matches('button, a[href], input, textarea, select')) e.preventDefault(); // e.g. avoid focusing a <label>'s input
         if (anchor === el && pinned) hide();
         else show(el, true);
     });
@@ -229,7 +231,9 @@
         if (e.key === 'Escape' && anchor) { hide(); return; }
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const el = closestTip(e.target);
-        if (!el || el.matches('input, textarea, select')) return;
+        // v2.9.19 (F10): a real <button> or <a> must keep its keyboard
+        // activation — Enter/Space belong to the control, not the tooltip.
+        if (!el || el.matches('input, textarea, select, button, a[href]')) return;
         e.preventDefault();
         if (anchor === el && pinned) hide();
         else show(el, true);

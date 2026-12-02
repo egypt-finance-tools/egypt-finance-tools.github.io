@@ -98,15 +98,20 @@
                 const scrollbarWidth = supportsScrollbarGutter ? 0 : Math.max(0, window.innerWidth - docEl.clientWidth);
 
                 if (scrollbarWidth > 0) {
+                    // v2.9.19 (F8): in RTL the scrollbar is on the LEFT,
+                    // so the compensation goes on paddingLeft — the old
+                    // code always used paddingRight and shifted content
+                    // the wrong way. (release() already clears both sides.)
+                    const padProp = document.documentElement.dir === 'rtl' ? 'paddingLeft' : 'paddingRight';
                     const pad = `${scrollbarWidth}px`;
-                    document.body.style.paddingRight = pad;
+                    document.body.style[padProp] = pad;
                     const nav = document.querySelector('nav');
-                    if (nav) nav.style.paddingRight = pad;
+                    if (nav) nav.style[padProp] = pad;
                     const updateBanner = document.getElementById('update-banner');
-                    if (updateBanner) updateBanner.style.paddingRight = pad;
+                    if (updateBanner) updateBanner.style[padProp] = pad;
                     const messageBox = document.getElementById('message-box');
                     if (messageBox && !messageBox.classList.contains('hidden')) {
-                        messageBox.style.paddingRight = pad;
+                        messageBox.style[padProp] = pad;
                     }
                 }
             }
@@ -251,7 +256,9 @@
 
         let startY = 0;
         let startX = 0;
+        let currentY = 0;
         let isTrackingSwipe = false;
+        let isDragging = false;
 
         const onTouchStart = (e) => {
             if (e.touches.length !== 1) return;
@@ -260,13 +267,40 @@
 
             startY = e.touches[0].clientY;
             startX = e.touches[0].clientX;
+            currentY = startY;
             isTrackingSwipe = true;
+            isDragging = false;
+            container.style.transition = 'none';
+        };
+
+        // v2.9.19 (F7): drag-follow, ported from the deleted ui.js
+        // initSwipeToClose() — the sheet follows the finger while it is
+        // pulled down, instead of only vanishing on release.
+        const onTouchMove = (e) => {
+            if (!isTrackingSwipe) return;
+            if (window.innerWidth >= 768) return;
+            const scrollable = getScrollable();
+            if (scrollable && scrollable.scrollTop > 0 && !isDragging) return;
+
+            currentY = e.touches[0].clientY;
+            const currentX = e.touches[0].clientX;
+            const diff = currentY - startY;
+            const diffX = Math.abs(currentX - startX);
+
+            if (diff > 10 && diff > diffX * 1.2 && (!scrollable || scrollable.scrollTop <= 0)) {
+                if (e.cancelable) e.preventDefault();
+                isDragging = true;
+                container.style.transform = `translateY(${diff}px)`;
+            }
         };
 
         const onTouchEnd = (e) => {
             if (!isTrackingSwipe) return;
             if (getScrollable().scrollTop > 0) {
                 isTrackingSwipe = false;
+                isDragging = false;
+                container.style.transition = '';
+                container.style.transform = '';
                 return;
             }
             const endY = e.changedTouches[0]?.clientY || 0;
@@ -276,18 +310,32 @@
 
             // If pulled downward at least 120px and mostly vertical
             if (deltaY > 120 && deltaY > deltaX * 1.5) {
+                container.style.transition = 'transform 0.3s ease-out';
+                container.style.transform = 'translateY(100%)';
                 if (typeof window.haptic === 'function') window.haptic('light');
                 toggleModal(modal, false);
+                setTimeout(() => {
+                    container.style.transform = '';
+                    container.style.transition = '';
+                }, 300);
+            } else {
+                container.style.transition = 'transform 0.3s ease-out';
+                container.style.transform = '';
             }
             isTrackingSwipe = false;
+            isDragging = false;
         };
 
         container.addEventListener('touchstart', onTouchStart, { passive: true });
+        container.addEventListener('touchmove', onTouchMove, { passive: false });
         container.addEventListener('touchend', onTouchEnd, { passive: true });
 
         modal._swipeCleanup = () => {
             container.removeEventListener('touchstart', onTouchStart);
+            container.removeEventListener('touchmove', onTouchMove);
             container.removeEventListener('touchend', onTouchEnd);
+            container.style.transform = '';
+            container.style.transition = '';
             modal._swipeCleanup = null;
         };
     }

@@ -139,62 +139,20 @@ function initOfflineIndicator() {
  * 
  * Usage: haptic('success') or haptic() for default light tap
  * Check support: haptic.isSupported
- * Check tier: haptic.tier ('premium' | 'standard')
  */
 const haptic = (() => {
     const isSupported = 'vibrate' in navigator;
 
-    // Device capability detection heuristics
-    const detectTier = () => {
-        if (!isSupported) return 'none';
-
-        const ua = navigator.userAgent.toLowerCase();
-
-        // Premium tier: Devices with Linear Resonant Actuators (LRA)
-        // - iPhones (Taptic Engine since iPhone 7)
-        // - Samsung Galaxy S/Note/Z series (since S8)
-        // - Google Pixel (since Pixel 2)
-        // - OnePlus flagships
-        const premiumPatterns = [
-            /iphone/,                           // All iPhones have Taptic Engine
-            /ipad/,                             // iPads too
-            /galaxy\s*(s[89]|s1\d|s2\d|note|z)/,// Samsung flagships
-            /pixel\s*[2-9]/,                    // Google Pixel 2+
-            /oneplus/,                          // OnePlus devices
-            /huawei\s*(p[234]\d|mate)/,         // Huawei flagships
-            /xiaomi\s*(mi\s*1[0-9]|12|13|14)/,  // Xiaomi flagships
-        ];
-
-        for (const pattern of premiumPatterns) {
-            if (pattern.test(ua)) return 'premium';
-        }
-
-        // Check for high-end indicators
-        const hasHighMemory = navigator.deviceMemory && navigator.deviceMemory >= 6;
-        const hasManyCores = navigator.hardwareConcurrency && navigator.hardwareConcurrency >= 6;
-
-        if (hasHighMemory && hasManyCores) return 'premium';
-
-        return 'standard'; // Budget/mid-range devices with ERM motors
-    };
-
-    const tier = detectTier();
-
-    // Adaptive patterns based on device tier
-    const patterns = tier === 'premium' ? {
-        // Premium: Crisp, short patterns for LRA motors
+    // v2.9.19 (F11): the "premium tier" detection is gone — ~40 lines of
+    // UA regexes plus RAM/core guessing that rotted with every new phone
+    // model and misclassified budget phones as premium. One short pattern
+    // set is indistinguishable in practice.
+    const patterns = {
         light: 10,
         medium: 30,
         heavy: 50,
         success: [30, 50, 30],
         error: [50, 100, 50, 100]
-    } : {
-        // Standard: Longer patterns for ERM motors (need spin-up time)
-        light: 25,
-        medium: 50,
-        heavy: 80,
-        success: [50, 80, 50],
-        error: [80, 100, 80, 100]
     };
 
     // Main haptic function
@@ -205,8 +163,6 @@ const haptic = (() => {
 
     // Expose properties
     fn.isSupported = isSupported;
-    fn.tier = tier;
-    fn.patterns = patterns;
 
     return fn;
 })();
@@ -443,7 +399,6 @@ function updateLangUI(lang) {
  * @param {string} [type='normal'] - Toast type ('normal' or 'error')
  */
 function showToast(message, type = 'normal') {
-    if (window.__UX_SILENT_CALC) return;
     const msgBox = document.getElementById('message-box');
     if (!msgBox) return;
 
@@ -469,6 +424,11 @@ function showToast(message, type = 'normal') {
     } else if (type === 'success') {
         msgBox.style.backgroundColor = '#16a34a';
         msgBox.style.borderColor = '#22c55e';
+    } else if (type === 'info') {
+        // v2.9.19 (F9): 'info' finally has its own colour — callers
+        // passed it and got the grey 'normal' look.
+        msgBox.style.backgroundColor = '#2563eb';
+        msgBox.style.borderColor = '#60a5fa';
     } else {
         msgBox.style.backgroundColor = isDark ? '#374151' : '#1f2937';
         msgBox.style.borderColor = isDark ? '#4b5563' : '#374151';
@@ -479,11 +439,13 @@ function showToast(message, type = 'normal') {
 
     let colorClasses;
     if (type === 'error') {
-        colorClasses = 'toast-error bg-red-600 border-2 font-bold';
+        colorClasses = 'toast-error border-2 font-bold';
     } else if (type === 'success') {
-        colorClasses = 'toast-success bg-green-600 border';
+        colorClasses = 'toast-success border';
+    } else if (type === 'info') {
+        colorClasses = 'toast-info border';
     } else {
-        colorClasses = 'toast-normal bg-gray-800 dark:bg-gray-700 border border-gray-700 dark:border-gray-600';
+        colorClasses = 'toast-normal border border-gray-700 dark:border-gray-600';
     }
 
     // Start state: hidden above, fully transparent
@@ -868,93 +830,6 @@ function closeScheduleUI() {
     }
 }
 
-function initSwipeToClose() {
-    const modals = document.querySelectorAll('.modal');
-
-    modals.forEach(modal => {
-        const container = modal.querySelector('.modal-container');
-        if (!container) return;
-
-        // v2.9.6: resolve the real scroll area. The old code grabbed the
-        // first .overflow-y-auto; the i-Score modal's list had no such class
-        // (it scrolls via .iscore-scroll-area), so the guard fell back to
-        // the container itself — whose scrollTop is always 0 — and every
-        // downward swipe dragged the whole sheet down and dismissed it,
-        // even mid-list. Dropdown menus also carry .overflow-y-auto, so
-        // they are skipped explicitly.
-        const getScrollable = () => {
-            const dedicated = container.querySelector('.iscore-scroll-area');
-            if (dedicated) return dedicated;
-            const candidates = container.querySelectorAll('.overflow-y-auto');
-            for (const el of candidates) {
-                if (!el.closest('[role="listbox"]')) return el;
-            }
-            return container;
-        };
-
-        let startY = 0;
-        let startX = 0;
-        let currentY = 0;
-        let isDragging = false;
-
-        container.addEventListener('touchstart', (e) => {
-            if (window.innerWidth >= 768) return;
-            const scrollable = getScrollable();
-            if (scrollable && scrollable.scrollTop > 0) return;
-
-            startY = e.touches[0].clientY;
-            startX = e.touches[0].clientX;
-            isDragging = false;
-
-            container.style.transition = 'none';
-        }, { passive: true });
-
-        container.addEventListener('touchmove', (e) => {
-            if (window.innerWidth >= 768) return;
-            const scrollable = getScrollable();
-            if (scrollable && scrollable.scrollTop > 0 && !isDragging) return;
-
-            currentY = e.touches[0].clientY;
-            const currentX = e.touches[0].clientX;
-            const diff = currentY - startY;
-            const diffX = Math.abs(currentX - startX);
-
-            // Only drag to dismiss if at the very top and dragging downward
-            if (diff > 10 && diff > diffX * 1.2 && (!scrollable || scrollable.scrollTop <= 0)) {
-                if (e.cancelable) e.preventDefault();
-                isDragging = true;
-                container.style.transform = `translateY(${diff}px)`;
-            }
-        }, { passive: false });
-
-        container.addEventListener('touchend', (e) => {
-            if (window.innerWidth >= 768) return;
-            if (!isDragging) {
-                container.style.transition = '';
-                container.style.transform = '';
-                return;
-            }
-
-            const diff = currentY - startY;
-
-            if (diff > 120) {
-                container.style.transition = 'transform 0.3s ease-out';
-                container.style.transform = 'translateY(100%)';
-                if (typeof haptic !== 'undefined') haptic('light');
-                toggleModal(modal, false);
-
-                setTimeout(() => {
-                    container.style.transform = '';
-                    container.style.transition = '';
-                }, 300);
-            } else {
-                container.style.transition = 'transform 0.3s ease-out';
-                container.style.transform = '';
-            }
-            isDragging = false;
-        });
-    });
-}
 
 // Early localization pass: translates DOM immediately upon parsing rather than waiting for window.load
 // This completely eliminates the Flash of Untranslated Content (FOUC) and blank text in Arabic layout

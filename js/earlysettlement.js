@@ -328,7 +328,9 @@ function updateEarlySettlement(showError = false) {
         return;
     }
 
-    const result = calculateEarlySettlement(_esAppState.schedule, settlementDate, feePercentage, annualRate, stampRate, period ? period.startDate : null);
+    // v2.9.19 (F2): pass the frequency explicitly (lastRes carries it).
+    const freq = (_esAppState && _esAppState.lastRes && _esAppState.lastRes.freq) || 1;
+    const result = calculateEarlySettlement(_esAppState.schedule, settlementDate, feePercentage, annualRate, stampRate, period ? period.startDate : null, freq);
 
     if (!result.valid) {
         resultsPanel.classList.add('opacity-0', 'max-h-0');

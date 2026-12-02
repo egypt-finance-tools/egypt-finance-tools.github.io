@@ -2,8 +2,8 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.8  
-**Last Updated:** 2026-11-28
+**Version:** 2.9.19  
+**Last Updated:** 2026-12-02
 
 ---
 
@@ -24,9 +24,12 @@ stateDiagram-v2
     VALIDATING --> INPUT: Invalid input / warning shown
     VALIDATING --> VALID: All required active inputs filled
     
-    VALID --> CALCULATED: Auto-calculate or Calculate clicked
+    VALID --> CALCULATED: Calculate clicked (or Enter). There is NO
+    auto-calculate — results change only on Calculate/Enter (v2.9.9).
     
-    CALCULATED --> INPUT: User modifies any input
+    CALCULATED --> STALE: User modifies any input (typing dims the
+    summary quietly; the banner appears only on commit/change or a
+    target switch). STALE --> CALCULATED: Calculate clicked again.
     CALCULATED --> EXPORTED: Export action (PDF/Excel)
     CALCULATED --> SAVED: Save to history
     
@@ -137,13 +140,14 @@ The calculator uses an **Active-Field Target Selection** model:
                          ┌──────────┴──────────┐
                          │   Select ONE field  │
                          │    to CALCULATE     │
-                         │   (radio button)    │
+                         │ (Solve-for pills,   │
+                         │  one grouped control)│
                          └─────────────────────┘
 ```
 
-- **Target Field**: The selected radio button designates the target variable (`AppState.activeKey`).
+- **Target Field**: The selected pill designates the target variable (`AppState.activeKey`), set only through `setActiveKey()` (v2.9.19, F4). The pill group is the single control for this choice (v2.9.9).
 - **Target Styling**: Target input container becomes readonly, highlighted with an indigo active-target focus ring.
-- **Auto-Calculation Trigger**: Fires reliably whenever the other 3 active fields are filled with valid numeric values.
+- **Calculation Trigger**: Calculate clicked (or Enter) only. Switching the target never recalculates — the shown result belongs to the old target, so it is marked stale (v2.9.9, v2.9.11).
 
 ---
 

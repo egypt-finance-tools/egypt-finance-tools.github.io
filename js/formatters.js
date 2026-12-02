@@ -144,15 +144,10 @@ function validateRateInput(input) {
  * @param {string} lang - Current language code
  */
 function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
-    // v2.9.11: the checked radio is the user's visible selection. If it
-    // disagrees with the passed target (a tap that landed before the
-    // change handler was bound, or a programmatic check without a sync),
-    // the radio wins — the two can never stay diverged.
-    const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
-    if (checkedRadio && checkedRadio.value !== activeKey) {
-        activeKey = checkedRadio.value;
-        if (typeof AppState !== 'undefined') AppState.activeKey = activeKey;
-    }
+    // v2.9.19 (F4): the reconciliation that used to live here is gone.
+    // setActiveKey() in app.js is now the single owner of the target —
+    // it sets the state AND the radio before calling this, so the two
+    // can never diverge. This function just renders the given key.
     Object.keys(inputGroups).forEach(key => {
         if (!inputGroups[key]) return;
 

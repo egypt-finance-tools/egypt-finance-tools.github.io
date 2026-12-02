@@ -1205,6 +1205,11 @@ function updateSelfSufficient(showError = false) {
     const maxCd1Rate = Math.max(...validCd1s.map(c => c.rate));
 
     // 2. Build dates
+    // v2.9.19 (F14): self-sufficient is advanced-only BY DESIGN — the
+    // function forces the advanced toggle on (step 5 below), because the
+    // solver needs stamp rate / admin fees / the first-installment date.
+    // This used to be a silent `const isAdvanced = true;` with no
+    // explanation; the invariant is now stated here.
     const isAdvanced = true;
     let bookingDate = new Date();
     const ssBDNative = document.getElementById('ss-booking-date-native');
