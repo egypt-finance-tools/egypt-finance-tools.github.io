@@ -2665,47 +2665,20 @@
             });
         }
 
-        // What's New & App Guide Modal
+        // App Guide Modal (v2.9.13: the "What's New" tab and the
+        // auto-popup on version change are gone — the guide opens only
+        // when the user asks for it, from the About section).
         const whatsNewModal = document.getElementById('whats-new-modal');
         if (whatsNewModal) {
             const closeWhatsNewBtn = document.getElementById('close-whats-new');
             const whatsNewGotItBtn = document.getElementById('btn-whats-new-got-it');
             const openWhatsNewBtn = document.getElementById('open-whats-new-btn');
-            const tabBtnWhatsNew = document.getElementById('tab-btn-whats-new');
-            const tabBtnAppFeatures = document.getElementById('tab-btn-app-features');
-            const tabContentWhatsNew = document.getElementById('tab-content-whats-new');
-            const tabContentAppFeatures = document.getElementById('tab-content-app-features');
-
-            const switchWhatsNewTab = (tab) => {
-                if (typeof haptic !== 'undefined') haptic('light');
-                const modalBody = document.getElementById('whats-new-modal-body');
-                if (modalBody) modalBody.scrollTop = 0;
-                if (tab === 'whats-new') {
-                    if (tabBtnWhatsNew) tabBtnWhatsNew.className = 'py-2 px-3 text-xs font-bold rounded-lg transition-all text-center bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-300 shadow-xs';
-                    if (tabBtnAppFeatures) tabBtnAppFeatures.className = 'py-2 px-3 text-xs font-semibold rounded-lg transition-all text-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
-                    if (contentWhatsNew) contentWhatsNew.classList.remove('hidden');
-                    if (contentFeatures) contentFeatures.classList.add('hidden');
-                } else {
-                    if (tabBtnAppFeatures) tabBtnAppFeatures.className = 'py-2 px-3 text-xs font-bold rounded-lg transition-all text-center bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-300 shadow-xs';
-                    if (tabBtnWhatsNew) tabBtnWhatsNew.className = 'py-2 px-3 text-xs font-semibold rounded-lg transition-all text-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white';
-                    if (contentFeatures) contentFeatures.classList.remove('hidden');
-                    if (contentWhatsNew) contentWhatsNew.classList.add('hidden');
-                }
-            };
-
-            const contentWhatsNew = tabContentWhatsNew;
-            const contentFeatures = tabContentAppFeatures;
-
-            if (tabBtnWhatsNew) tabBtnWhatsNew.addEventListener('click', () => switchWhatsNewTab('whats-new'));
-            if (tabBtnAppFeatures) tabBtnAppFeatures.addEventListener('click', () => switchWhatsNewTab('app-features'));
 
             const dismissWhatsNew = () => {
                 if (typeof haptic !== 'undefined') haptic('light');
                 if (whatsNewModal && !whatsNewModal.classList.contains('pointer-events-none')) {
                     toggleModal(whatsNewModal, false);
                 }
-                const curVer = (typeof self !== 'undefined' && self.APP_VERSION) || '2.3.0';
-                localStorage.setItem('last_seen_version', curVer);
 
                 // Fail-safe: ensure scroll is restored after exit transition
                 setTimeout(() => {
@@ -2735,46 +2708,18 @@
                     if (aboutModal && !aboutModal.classList.contains('pointer-events-none')) {
                         toggleModal(aboutModal, false);
                     }
-                    switchWhatsNewTab('whats-new');
                     toggleModal(whatsNewModal, true);
                 });
             }
 
-            // Automatic Check on Launch:
-            const curVer = (typeof self !== 'undefined' && self.APP_VERSION) || '2.3.0';
-            const lastSeen = localStorage.getItem('last_seen_version');
-            if (!lastSeen) {
-                // Newcomer -> Show App Guide (tutorial tooltip will trigger after user dismisses guide)
-                switchWhatsNewTab('app-features');
-                setTimeout(() => {
-                    if (whatsNewModal.classList.contains('pointer-events-none')) {
-                        toggleModal(whatsNewModal, true);
-                    }
-                }, 750);
-            } else {
-                const lastParts = lastSeen.split('.').map(n => parseInt(n, 10) || 0);
-                const curParts = curVer.split('.').map(n => parseInt(n, 10) || 0);
-                const isMajorMinorChange = curParts[0] !== lastParts[0] || curParts[1] !== lastParts[1];
-
-                if (isMajorMinorChange) {
-                    // Major / Minor Update -> Show What's New (tutorial tooltip will trigger after user dismisses)
-                    switchWhatsNewTab('whats-new');
-                    setTimeout(() => {
-                        if (whatsNewModal.classList.contains('pointer-events-none')) {
-                            toggleModal(whatsNewModal, true);
-                        }
-                    }, 750);
-                } else {
-                    if (lastSeen !== curVer) {
-                        // Patch/Bugfix update only -> silently record new patch without popping up
-                        localStorage.setItem('last_seen_version', curVer);
-                    }
-                    // No modal is shown on launch -> safe to trigger tutorial tooltip for first-time calculator use
-                    setTimeout(() => {
-                        showFirstTimeTutorial(AppState.lang);
-                    }, 800);
-                }
-            }
+            // v2.9.13: no auto-popup on launch any more — the guide opens
+            // only when the user asks for it (from the About section).
+            // The first-time tutorial still triggers on its own (it has
+            // a once-per-version guard, and it never fires while a
+            // modal or picker is open).
+            setTimeout(() => {
+                showFirstTimeTutorial(AppState.lang);
+            }, 800);
         }
     }
 

@@ -1972,7 +1972,7 @@
                         <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                         </svg>
-                        <span data-lang-key="viewWhatsNewBtn">What's New & App Guide</span>
+                        <span data-lang-key="viewAppGuideBtn">App Guide</span>
                     </button>
 
                     <button id="force-update-btn"
@@ -2019,7 +2019,7 @@
         </div>
     </div>
 
-    <!-- What's New & App Guide Modal -->
+    <!-- App Guide Modal -->
     <div id="whats-new-modal" role="dialog" aria-modal="true" aria-labelledby="whats-new-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
         <div
@@ -2038,8 +2038,8 @@
                     <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                     </svg>
-                    <h3 id="whats-new-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" data-lang-key="whatsNewModalTitle">
-                        What's New & App Guide
+                    <h3 id="whats-new-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-white" data-lang-key="appGuideTitle">
+                        App Guide
                     </h3>
                 </div>
                 <button type="button" id="close-whats-new" class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400" aria-label="Close">
@@ -2047,71 +2047,11 @@
                 </button>
             </div>
 
-            <!-- Tab Switcher -->
-            <div class="px-5 pt-3 pb-2 flex-shrink-0">
-                <div class="grid grid-cols-2 p-1 bg-gray-100 dark:bg-gray-800/80 rounded-xl gap-1">
-                    <button type="button" id="tab-btn-whats-new" class="py-2 px-3 text-xs font-bold rounded-lg transition-all text-center bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-300 shadow-xs" data-lang-key="tabWhatsNew">
-                        What's New
-                    </button>
-                    <button type="button" id="tab-btn-app-features" class="py-2 px-3 text-xs font-semibold rounded-lg transition-all text-center text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-lang-key="tabAppFeatures">
-                        App Guide
-                    </button>
-                </div>
-            </div>
-
             <!-- Scrollable Body -->
             <div class="px-5 py-3 overflow-y-auto flex-1 space-y-3 text-left rtl:text-right" id="whats-new-modal-body">
                 
-                <!-- Tab 1: What's New (v2.6.0) -->
-                <div id="tab-content-whats-new" class="space-y-2.5">
-                    <!-- Item 1: Hybrid Mobile Date Picker -->
-                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="wnHybridPickerTitle">Hybrid Mobile Date Picker</h4>
-                            <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="wnHybridPickerDesc">Interactive calendar grid with month swipe gestures, one-tap switch to smooth 3D scroll wheels, and pull-down to dismiss.</p>
-                        </div>
-                    </div>
-
-                    <!-- Item 2: Rock-Solid Screen & Input Stability -->
-                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="wnZeroShiftTitle">Rock-Solid Screen & Input Stability</h4>
-                            <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="wnZeroShiftDesc">Zero layout shift when picking dates; non-blocking canvas auto-fitting keeps all loan amounts, rates, and summaries completely static.</p>
-                        </div>
-                    </div>
-
-                    <!-- Item 3: Smart Date Formatting & Masking -->
-                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-cyan-100 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="wnDateMaskTitle">Smart Date Formatting & Masking</h4>
-                            <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="wnDateMaskDesc">Instant DD/MM/YYYY auto-slashed input with strict validation, range clamps, and seamless Arabic/English RTL support.</p>
-                        </div>
-                    </div>
-
-                    <!-- Item 4: Self-Sufficient Mode -->
-                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="wnSsProgTitle">Self-Sufficient Loan Mode</h4>
-                            <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="wnSsProgDesc">Calculate how existing certificates can fund a new high-rate certificate that pays off all installments with monthly profit.</p>
-                        </div>
-                    </div>
-
-                    <!-- Item 5: Shareable Proposals -->
-                    <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg></div>
-                        <div class="space-y-0.5">
-                            <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="wnShareOfferTitle">Shareable Client Proposals</h4>
-                            <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="wnShareOfferDesc">Copy a ready-to-send proposal formatted for WhatsApp and Email with monthly surplus and net profit at maturity.</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tab 2: App Guide & Features -->
-                <div id="tab-content-app-features" class="space-y-2.5 hidden">
+                <!-- App Guide & Features -->
+                <div id="app-guide-content" class="space-y-2.5">
                     <!-- Feature 1 -->
                     <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
                         <div class="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg></div>
