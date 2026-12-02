@@ -71,21 +71,30 @@ function dateFindSlashes(value) {
  */
 function dateGetSegmentByCursor(pos, value) {
     const slashes = dateFindSlashes(value);
-    if (!slashes) return { start: !value ? 0 : 1, end: !value ? 0 : 3, type: 'day', maxLen: 2 };
+    // v2.9.17 (#21): the segment math assumed dateBuildValue's LRM
+    // layout (\u200E before every segment and slash). A plain
+    // DD/MM/YYYY value (e.g. set by syncQuarterlyDate) has no LRMs,
+    // so the day segment came out as {start:1, end:1} — one digit —
+    // and arrow-key / click navigation mis-segmented. Detect the
+    // layout from the value itself.
+    const hasLrm = !!value && value.charCodeAt(0) === 0x200E;
+    const lead = hasLrm ? 1 : 0; // chars before the day digits
+    const gap = hasLrm ? 2 : 1;  // chars between a slash and the next segment
+    if (!slashes) return { start: !value ? 0 : lead, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
 
     const { slash1, slash2 } = slashes;
 
     // Determine segment based on position relative to slashes
-    // Day: [LRM...DAY...LRM] /
+    // Day: [LRM...DAY...LRM] /   (or plain DD /)
     if (pos <= slash1) {
-        return { start: 1, end: slash1 - 1, type: 'day', maxLen: 2 };
+        return { start: lead, end: slash1 - lead, type: 'day', maxLen: 2 };
     }
-    // Month: / [LRM...MONTH...LRM] /
+    // Month: / [LRM...MONTH...LRM] /   (or plain /MM/)
     if (pos <= slash2) {
-        return { start: slash1 + 2, end: slash2 - 1, type: 'month', maxLen: 2 };
+        return { start: slash1 + gap, end: slash2 - lead, type: 'month', maxLen: 2 };
     }
-    // Year: / [LRM...YEAR]
-    return { start: slash2 + 2, end: value.length, type: 'year', maxLen: 4 };
+    // Year: / [LRM...YEAR]   (or plain /YYYY)
+    return { start: slash2 + gap, end: value.length, type: 'year', maxLen: 4 };
 }
 
 /**
@@ -93,13 +102,16 @@ function dateGetSegmentByCursor(pos, value) {
  */
 function dateGetSegmentByIndex(index, value) {
     const slashes = dateFindSlashes(value);
-    if (!slashes) return { start: !value ? 0 : 1, end: !value ? 0 : 3, type: 'day', maxLen: 2 };
+    const hasLrm = !!value && value.charCodeAt(0) === 0x200E;
+    const lead = hasLrm ? 1 : 0;
+    const gap = hasLrm ? 2 : 1;
+    if (!slashes) return { start: !value ? 0 : lead, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
 
     const { slash1, slash2 } = slashes;
 
-    if (index === 0) return { start: 1, end: slash1 - 1, type: 'day', maxLen: 2 };
-    if (index === 1) return { start: slash1 + 2, end: slash2 - 1, type: 'month', maxLen: 2 };
-    return { start: slash2 + 2, end: value.length, type: 'year', maxLen: 4 };
+    if (index === 0) return { start: lead, end: slash1 - lead, type: 'day', maxLen: 2 };
+    if (index === 1) return { start: slash1 + gap, end: slash2 - lead, type: 'month', maxLen: 2 };
+    return { start: slash2 + gap, end: value.length, type: 'year', maxLen: 4 };
 }
 
 /**

@@ -2130,15 +2130,20 @@
 
             let m1_Date;
             if (freq === 3) {
-                // Quarterly: ALWAYS use fixed dates (5th of Mar/Jun/Sep/Dec)
-                // Bank convention — quarterly installment dates are non-negotiable
+                // v2.9.17 (#16): the quarterly rule is the 5th of the
+                // fourth month after booking (see getNextQuarterlyDate's
+                // doc + tests) — NOT the Mar/Jun/Sep/Dec quarter months
+                // this comment used to claim. The old comment was wrong
+                // and contradicted the doc, the code and the tests.
                 m1_Date = getNextQuarterlyDate(bookingDate);
             } else if (isAdvanced && dateInputs.firstNative.value) {
                 const parts = dateInputs.firstNative.value.split('-');
                 m1_Date = new Date(parts[0], parts[1] - 1, parts[2]);
             } else {
-                m1_Date = new Date(bookingDate);
-                m1_Date.setMonth(m1_Date.getMonth() + 1);
+                // v2.9.17 (#17): addMonthsClamped, not raw setMonth —
+                // a 31 Jan booking must land on 28 Feb, not roll
+                // over to 3 Mar.
+                m1_Date = addMonthsClamped(bookingDate, 1);
             }
 
             // Get stamp rate if in advanced mode

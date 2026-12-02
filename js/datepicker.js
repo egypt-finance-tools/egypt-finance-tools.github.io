@@ -146,6 +146,27 @@
         return `${d}/${m}/${y}`;
     }
 
+    // v2.9.17 (#19): a LOCAL YYYY-MM-DD string. toISOString() is UTC,
+    // so a cell's data-date shifted a day west of UTC and the click
+    // handler read back the wrong date.
+    function formatLocalISO(date) {
+        const d = String(date.getDate()).padStart(2, '0');
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        return `${date.getFullYear()}-${m}-${d}`;
+    }
+
+    function parseLocalISO(iso) {
+        const parts = String(iso || '').split('-');
+        if (parts.length !== 3) return null;
+        const y = Number.parseInt(parts[0], 10);
+        const m = Number.parseInt(parts[1], 10) - 1;
+        const d = Number.parseInt(parts[2], 10);
+        if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return null;
+        const date = new Date(y, m, d);
+        if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) return null;
+        return date;
+    }
+
     function parseDDMMYYYYStrict(str) {
         if (!str || typeof str !== 'string') return null;
         // Strip LRM marks (\u200E) used by initDateInput for RTL rendering.
@@ -1131,6 +1152,10 @@
 
     let desktopModal = null;
     let desktopAbortController = null;
+    // v2.9.17 (#20): the one hidden native input initDateInput is bound
+    // to, reused across opens. Re-creating it per open stacked a fresh
+    // set of handlers on the shared display input (N opens = N sets).
+    let desktopDateTempNative = null;
     let desktopViewYear = 2026;
     let desktopViewMonth = 0;
     let desktopActiveCellDate = null;
@@ -1323,7 +1348,7 @@
             const dateLabel = `${dayNamesFull[cell.date.getDay()]}, ${cell.day} ${monthNames[cell.date.getMonth()]} ${cell.date.getFullYear()}`;
 
             gridHTML += `<div class="${classes.join(' ')}" 
-                data-date="${cell.date.toISOString()}"
+                data-date="${formatLocalISO(cell.date)}"
                 role="gridcell"
                 tabindex="${isActive ? '0' : '-1'}"
                 aria-label="${dateLabel}"
@@ -1591,7 +1616,7 @@
             const dayEl = e.target.closest('.desktop-calendar-day');
             if (!dayEl || dayEl.classList.contains('disabled')) return;
 
-            const clickedDate = new Date(dayEl.dataset.date);
+            const clickedDate = parseLocalISO(dayEl.dataset.date) || new Date(dayEl.dataset.date);
             selectedDate = clickedDate;
             desktopActiveCellDate = new Date(clickedDate);
             // Set value with LRM-decoration if initDateInput is active; also update dataset.iso
@@ -1621,7 +1646,7 @@
         gridContainer.addEventListener('dblclick', (e) => {
             const dayEl = e.target.closest('.desktop-calendar-day');
             if (!dayEl || dayEl.classList.contains('disabled')) return;
-            selectedDate = new Date(dayEl.dataset.date);
+            selectedDate = parseLocalISO(dayEl.dataset.date) || new Date(dayEl.dataset.date);
             closeDesktopCalendar(true);
         }, { signal });
 
@@ -1668,16 +1693,22 @@
                 }
             }
             if (monthDelta !== 0) {
-                const newDate = new Date(desktopActiveCellDate);
-                newDate.setMonth(newDate.getMonth() + monthDelta);
+                // v2.9.17 (#18): addMonthsClamped, not raw setMonth —
+                // Jan 31 + 1 month must land on Feb 28, not Mar 3.
+                const newDate = (typeof addMonthsClamped === 'function')
+                    ? addMonthsClamped(desktopActiveCellDate, monthDelta)
+                    : new Date(desktopActiveCellDate.getFullYear(), desktopActiveCellDate.getMonth() + monthDelta, Math.min(desktopActiveCellDate.getDate(), 28));
                 desktopActiveCellDate = newDate;
                 desktopViewYear = newDate.getFullYear();
                 desktopViewMonth = newDate.getMonth();
                 renderDesktopCalendar();
             }
             if (yearDelta !== 0) {
-                const newDate = new Date(desktopActiveCellDate);
-                newDate.setFullYear(newDate.getFullYear() + yearDelta);
+                // v2.9.17 (#18): same clamp for years — Feb 29 + 1 year
+                // must land on Feb 28, not Mar 1.
+                const newDate = (typeof addMonthsClamped === 'function')
+                    ? addMonthsClamped(desktopActiveCellDate, yearDelta * 12)
+                    : new Date(desktopActiveCellDate.getFullYear() + yearDelta, desktopActiveCellDate.getMonth(), Math.min(desktopActiveCellDate.getDate(), 28));
                 desktopActiveCellDate = newDate;
                 desktopViewYear = newDate.getFullYear();
                 desktopViewMonth = newDate.getMonth();
@@ -1688,9 +1719,17 @@
         // Use initDateInput if available for consistent date input behavior
         // Otherwise fall back to basic auto-slash formatting
         if (typeof initDateInput === 'function') {
-            // Create a hidden native input for sync
-            const tempNativeInput = document.createElement('input');
-            tempNativeInput.type = 'date';
+            // v2.9.17 (#20): bind initDateInput ONCE, on first open, and
+            // reuse the same hidden native input. Re-binding on every
+            // open stacked a fresh set of keydown/beforeinput handlers
+            // on the shared display input, each closing over a different
+            // temp input. The per-open constraints are re-applied below.
+            if (!desktopDateTempNative) {
+                desktopDateTempNative = document.createElement('input');
+                desktopDateTempNative.type = 'date';
+                initDateInput(inputField, desktopDateTempNative);
+            }
+            const tempNativeInput = desktopDateTempNative;
             // Use local date components (not toISOString) to avoid UTC off-by-one in non-UTC timezones
             if (minDate) {
                 tempNativeInput.min = `${minDate.getFullYear()}-${String(minDate.getMonth() + 1).padStart(2, '0')}-${String(minDate.getDate()).padStart(2, '0')}`;
@@ -1698,9 +1737,10 @@
             if (maxDate) {
                 tempNativeInput.max = `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, '0')}-${String(maxDate.getDate()).padStart(2, '0')}`;
             }
-            initDateInput(inputField, tempNativeInput);
 
-            // Sync changes back to calendar
+            // Sync changes back to calendar (re-attached per open; the
+            // signal aborts it on close so it never stacks on the
+            // reused temp input).
             tempNativeInput.addEventListener('change', () => {
                 if (tempNativeInput.value) {
                     const [y, m, d] = tempNativeInput.value.split('-').map(Number);
@@ -1714,7 +1754,7 @@
                         renderDesktopCalendar();
                     }
                 }
-            });
+            }, { signal });
         } else {
             // Fallback: auto-insert slashes and validate
             inputField.addEventListener('input', () => {

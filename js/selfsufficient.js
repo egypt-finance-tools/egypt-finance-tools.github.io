@@ -248,11 +248,19 @@ function _ssParseNativeDate(isoStr) {
  */
 /**
  * Derive the first installment date: 5th of second month after booking date.
+ * A quarterly loan instead uses the quarterly date (5th of the fourth
+ * month after booking) — the same helper the main app uses.
  * @param {Date} bookingDate
+ * @param {number} [freq=1] - Installment frequency in months (1=monthly, 3=quarterly)
  * @returns {Date}
  */
-function ssGetFirstInstallmentDate(bookingDate) {
+function ssGetFirstInstallmentDate(bookingDate, freq = 1) {
     if (!bookingDate) bookingDate = new Date();
+    // v2.9.17 (#12): a quarterly loan's first installment is the
+    // quarterly date, not the monthly one.
+    if (freq === 3 && typeof getNextQuarterlyDate === 'function') {
+        return getNextQuarterlyDate(bookingDate);
+    }
     return new Date(bookingDate.getFullYear(), bookingDate.getMonth() + 2, 5);
 }
 
@@ -267,7 +275,8 @@ function ssUpdateFirstInstDateDisplay(bookingDate) {
         const ssBDNative = document.getElementById('ss-booking-date-native');
         bookingDate = ssBDNative?.value ? _ssParseNativeDate(ssBDNative.value) : new Date();
     }
-    const m1 = ssGetFirstInstallmentDate(bookingDate);
+    const freq = parseInt(document.getElementById('installment-freq')?.value) || 1;
+    const m1 = ssGetFirstInstallmentDate(bookingDate, freq);
     const d = String(m1.getDate()).padStart(2, '0');
     const m = String(m1.getMonth() + 1).padStart(2, '0');
     const y = m1.getFullYear();
@@ -292,7 +301,7 @@ function ssCalculateLoanEndDate(bookingDate, loanPeriod, freq = 1) {
         ? loanPeriod
         : (parseInt(document.getElementById('ss-loan-period')?.value) || 0);
     if (!p || p <= 0) return null;
-    const m1 = ssGetFirstInstallmentDate(bookingDate);
+    const m1 = ssGetFirstInstallmentDate(bookingDate, freq);
     if (!m1) return null;
     const d = new Date(m1.getTime());
     d.setMonth(m1.getMonth() + (p - 1) * freq);
@@ -1202,11 +1211,13 @@ function updateSelfSufficient(showError = false) {
         bookingDate = new Date(parts[0], parts[1] - 1, parts[2]);
     }
 
-    const m1_Date = ssGetFirstInstallmentDate(bookingDate);
+    // v2.9.17 (#12): freq is read before m1_Date so a quarterly loan
+    // gets the quarterly first-installment date.
+    const freq = parseInt(document.getElementById('installment-freq')?.value) || 1;
+    const m1_Date = ssGetFirstInstallmentDate(bookingDate, freq);
 
     const stampRate = parseFloat(document.getElementById('ss-stamp-rate').value) || 0;
     const adminFees = parseFloat(document.getElementById('ss-admin-fees').value) || 0;
-    const freq = parseInt(document.getElementById('installment-freq')?.value) || 1;
 
     // 3. Call solver with multi-CD1 array
     if (typeof solveTdLoan !== 'function') {

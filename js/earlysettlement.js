@@ -37,8 +37,11 @@ function getLoanPeriod() {
 
     if (!startDate && schedule[0]?.rawDate) {
         const freq = _esAppState.lastRes?.freq || 1;
-        startDate = new Date(schedule[0].rawDate);
-        startDate.setMonth(startDate.getMonth() - freq);
+        // v2.9.17 (#23): addMonthsClamped, not raw setMonth — a 31 Mar
+        // first installment minus 1 month is 28 Feb, not 3 Mar.
+        startDate = (typeof addMonthsClamped === 'function')
+            ? addMonthsClamped(new Date(schedule[0].rawDate), -freq)
+            : new Date(schedule[0].rawDate.getFullYear(), schedule[0].rawDate.getMonth() - freq, Math.min(schedule[0].rawDate.getDate(), 28));
     }
 
     const firstInstallmentDate = schedule[0]?.rawDate || null;
@@ -171,7 +174,11 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
                 const period = getLoanPeriod();
                 const options = { launcher: settlementDatePickerBtn };
                 if (period) {
-                    options.minDate = period.startDate;
+                    // v2.9.17 (#22): the earliest settlement is the first
+                    // installment (M1), not the loan start — the picker
+                    // must not offer dates the calculator then rejects
+                    // as pre-M1.
+                    options.minDate = period.firstInstallmentDate;
                     const maxSettlementDate = new Date(period.endDate.getFullYear(), period.endDate.getMonth(), period.endDate.getDate() - 1);
                     options.maxDate = maxSettlementDate >= period.startDate ? maxSettlementDate : period.endDate;
                 }
