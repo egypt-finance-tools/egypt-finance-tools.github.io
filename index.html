@@ -1692,7 +1692,7 @@
                     data-lang-key="scheduleTitle">Amortization Schedule</h2>
                 <button type="button" id="close-schedule-btn"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1.5 sm:p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 w-8 h-8 flex items-center justify-center"
-                    aria-label="Close" data-lang-aria-label="closeBtn">
+                    data-lang-aria-label="closeBtn" data-lang-aria-label="closeBtn">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
                         </path>
@@ -1760,9 +1760,9 @@
                         </svg>
                     </div>
                     <div class="truncate">
-                        <p id="iscore-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight truncate" data-lang-key="iscoreDirTitle">
+                        <h3 id="iscore-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight truncate" data-lang-key="iscoreDirTitle">
                             دليل أكواد i-Score
-                        </p>
+                        </h3>
                         <p class="text-xs text-gray-500 dark:text-gray-400 hidden sm:block leading-none mt-0.5" data-lang-key="iscoreDirSubtitle">
                             أكواد الجهات الائتمانية (DPID) بالقطاع المصرفي وغير المصرفي
                         </p>
@@ -1776,7 +1776,7 @@
                         </svg>
                         <span class="hidden sm:inline" data-lang-key="iscoreExportCsv">تصدير CSV</span>
                     </button>
-                    <button type="button" aria-label="Close" class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400 flex items-center justify-center flex-shrink-0" id="close-iscore">
+                    <button type="button" data-lang-aria-label="closeBtn" class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400 flex items-center justify-center flex-shrink-0" id="close-iscore">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
                         </svg>
@@ -1799,7 +1799,7 @@
 
                     <!-- Category Custom Dropdown -->
                     <div class="iscore-drop-wrap relative" id="iscore-cat-wrap">
-                        <button type="button" class="iscore-drop-btn w-full sm:w-auto" id="iscore-cat-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="اختيار التصنيف">
+                        <button type="button" class="iscore-drop-btn w-full sm:w-auto" id="iscore-cat-btn" aria-haspopup="listbox" aria-expanded="false" data-lang-aria-label="iscoreCatLabel">
                             <svg class="w-4 h-4 text-teal-600 dark:text-teal-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-6l-2-2H5a2 2 0 0 0-2 2z"/>
                             </svg>
@@ -1813,7 +1813,7 @@
 
                     <!-- Sort Custom Dropdown -->
                     <div class="iscore-drop-wrap relative" id="iscore-sort-wrap">
-                        <button type="button" class="iscore-drop-btn w-full sm:w-auto" id="iscore-sort-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="ترتيب النتائج">
+                        <button type="button" class="iscore-drop-btn w-full sm:w-auto" id="iscore-sort-btn" aria-haspopup="listbox" aria-expanded="false" data-lang-aria-label="iscoreSortLabel">
                             <span class="text-slate-400 text-xs" data-lang-key="iscoreSortLabel">الترتيب:</span>
                             <span class="truncate" id="iscore-sort-val">الكود (DPID)</span>
                             <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1911,10 +1911,10 @@
             <!-- Pinned Header: Title & Close Button (Always on the right in both RTL and LTR) -->
             <div class="px-5 py-2 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between flex-shrink-0" dir="ltr">
                 <div class="w-8 flex-shrink-0"></div>
-                <p id="about-modal-title"
+                <h3 id="about-modal-title"
                     class="text-xl font-bold text-gray-800 dark:text-gray-100 text-center flex-1"
-                    data-lang-key="aboutTitle">About</p>
-                <button type="button" aria-label="Close"
+                    data-lang-key="aboutTitle">About</h3>
+                <button type="button" data-lang-aria-label="closeBtn"
                     class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400 flex items-center justify-center flex-shrink-0"
                     id="close-about">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2049,7 +2049,7 @@
                         App Guide
                     </h3>
                 </div>
-                <button type="button" id="close-whats-new" class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400" aria-label="Close">
+                <button type="button" id="close-whats-new" class="modal-close p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors text-gray-500 dark:text-gray-400" data-lang-aria-label="closeBtn">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
             </div>
@@ -2140,10 +2140,10 @@
             <div class="modal-content pt-2 pb-6 text-left px-6">
                 <div
                     class="relative flex items-center justify-center pb-3 mb-2 border-b border-gray-100 dark:border-gray-700">
-                    <p id="history-modal-title" class="text-xl font-bold text-gray-800 dark:text-gray-100"
+                    <h3 id="history-modal-title" class="text-xl font-bold text-gray-800 dark:text-gray-100"
                         data-lang-key="historyTitle">
-                        Calculation History</p>
-                    <button type="button" aria-label="Close"
+                        Calculation History</h3>
+                    <button type="button" data-lang-aria-label="closeBtn"
                         class="absolute right-0 top-1 modal-close cursor-pointer p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full"
                         id="close-history">
                         <svg class="fill-current text-gray-800 dark:text-gray-100" xmlns="http://www.w3.org/2000/svg"

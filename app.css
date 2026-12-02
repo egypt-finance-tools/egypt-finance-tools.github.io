@@ -43,6 +43,7 @@
     --cashflow-deficit-text: #dc2626;
     --cashflow-badge-bg: #fee2e2;
     --cashflow-badge-text: #991b1b;
+    --nav-height: 4rem; /* v2.9.23 (#50): the fixed navbar height, one source of truth */
 }
 
 html.dark,
@@ -559,6 +560,15 @@ html.dark .max-loan-chip:hover {
     outline-offset: 2px;
 }
 
+/* v2.9.23 (Stage 8): belt-and-braces — the hidden radio relies on
+   Tailwind's .sr-only; if Tailwind is ever regenerated without it, the
+   radios become visible again (the v2.9.11 bug). This keeps them hidden
+   regardless. */
+.solve-pill input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
 .solve-pill:has(input:checked) {
     background-color: #2563eb;
     border-color: #2563eb;
@@ -882,6 +892,12 @@ td:first-child {
 button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+/* v2.9.23 (#51): the global 0.5 opacity defeated the v2.9.10 disabled-
+   Save legibility fix (its explicit colours were still washed out).
+   The toolbar button keeps its legible colours at full opacity. */
+button.global-toolbar-btn:disabled {
+    opacity: 1;
 }
 
 /* ============================================= */
@@ -1228,7 +1244,7 @@ html[data-theme="dark"] #message-box.toast-success {
     }
 
     #summary-column {
-        top: 5rem !important; /* 80px: 64px fixed navbar + 16px comfortable clearance */
+        top: calc(var(--nav-height, 4rem) + 1rem) !important; /* 64px fixed navbar + 16px clearance */
     }
 }
 
@@ -1373,9 +1389,16 @@ html[lang="ar"] #lang-ar {
 
 .summary-grid {
     display: grid;
-    grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1fr);
+    /* v2.9.23 (#52): minmax(0, 1fr) — the old max-content minimum let a
+       long formatted number (Arabic, 9-digit amounts) force the column
+       wider than the card at 412px. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.75rem;
     align-items: start;
+}
+.summary-grid > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .summary-divider {
@@ -3241,11 +3264,10 @@ html.dark .donut-legend-item:hover {
     scroll-margin-top: calc(4.5rem + env(safe-area-inset-top, 0px));
 }
 
-@media (min-width: 1024px) {
-    #summary-column {
-        top: calc(4rem + 1rem); /* 80px: cleanly clears the 64px fixed navbar */
-    }
-}
+/* v2.9.23 (#50): the calc(4rem + 1rem) rule is deleted — the
+   top: 5rem !important rule above always won, so this was dead code
+   that looked authoritative. One --nav-height variable owns the
+   offset now (see :root). */
 
 /* Mobile bottom sheet drag handle */
 .modal-drag-handle {
@@ -3519,6 +3541,64 @@ html.dark .donut-legend-item:hover {
     }
 }
 
+/* [#SEC-PRINT] Print Media Queries — v2.9.23 (Stage 8, #56).
+   The TOC promised this section but only the Android native-print
+   host existed. A normal browser print (Ctrl+P / Share > Print)
+   hides the app chrome and prints the result + schedule on light
+   ink. The Android host block above still wins when
+   body.is-printing-android is set (export.js clears it on
+   afterprint and via a 2500ms fallback). */
+@media print {
+    /* App chrome — never print these. */
+    .ux-mobile-bottom-bar,
+    #install-button,
+    .back-to-top,
+    .global-toolbar,
+    #toast,
+    .modal,
+    #iscore-modal,
+    #about-modal,
+    #whats-new-modal,
+    #history-modal,
+    .desktop-calendar,
+    #desktop-cal,
+    .tooltip,
+    .stamp-tooltip,
+    #mobile-bottom-bar,
+    .ux-tenor-chips-container {
+        display: none !important;
+    }
+
+    /* Expand the schedule — it is a scrollable region on screen. */
+    #schedule-container,
+    .schedule-scroll,
+    #results-section,
+    #summary-column {
+        max-height: none !important;
+        overflow: visible !important;
+        position: static !important;
+        top: auto !important;
+    }
+
+    /* Light ink on paper. */
+    body {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+    .dark body, body.dark {
+        background: #ffffff !important;
+        color: #111827 !important;
+    }
+    * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+    }
+    main {
+        padding-top: 0 !important;
+    }
+    a { color: #111827 !important; text-decoration: none !important; }
+}
+
 /* ================= v2.9.10 ================= */
 
 /* Embedded fonts (Roboto + Noto Naskh Arabic, same files as the
@@ -3635,7 +3715,10 @@ html, body, input, select, textarea, button, table {
    bottom bar, so it cannot be confused with the bar's "Details" button. */
 .back-to-top {
     position: fixed;
-    bottom: 5.5rem;
+    /* v2.9.23 (#49): 9rem, above the install button (which occupies
+       ~72-120px from the bottom). The old 5.5rem overlapped it on
+       phones in LTR. */
+    bottom: 9rem;
     inset-inline-end: 1rem;
     z-index: 46;
     display: none;

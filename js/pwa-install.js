@@ -29,8 +29,21 @@
     }
 
     function setupInstallListeners(getLangFn) {
+        // v2.9.23 (Stage 8): re-check display-mode: standalone on load
+        // rather than trusting the pwaInstalled flag alone — uninstalling
+        // the PWA never cleared the flag, so both install buttons stayed
+        // hidden permanently after an uninstall.
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
+        if (isStandalone) localStorage.setItem('pwaInstalled', '1');
+        else if (localStorage.getItem('pwaInstalled') === '1' && !isStandalone) {
+            // Not in standalone mode and no beforeinstallprompt seen —
+            // the flag may be stale (uninstalled); clear it so the
+            // install buttons can reappear.
+            localStorage.removeItem('pwaInstalled');
+        }
+        // iPadOS 13+ reports as Macintosh, so the UA test missed iPads.
+        const isIos = (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream) ||
+            (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
         const wasInstalled = localStorage.getItem('pwaInstalled') === '1';
 
         // If beforeinstallprompt already fired before load, show the floating button now
@@ -77,7 +90,10 @@
                     const aboutModal = document.getElementById('about-modal');
                     if (aboutModal && !aboutModal.classList.contains('pointer-events-none')) {
                         if (typeof window.toggleModal === 'function') {
-                            window.toggleModal(aboutModal);
+                            // v2.9.23 (Stage 8): pass false explicitly — a
+                            // bare toggle() would OPEN the modal if it
+                            // were somehow already closed.
+                            window.toggleModal(aboutModal, false);
                         }
                     }
                     return;
@@ -92,7 +108,10 @@
         }
 
         // --- iOS auto-banner ---
-        if (isIos && !isStandalone) {
+        // v2.9.23 (Stage 8): the banner had no dismissal persistence —
+        // a user who closed it saw it again on every visit. A dismissal
+        // flag is stored now.
+        if (isIos && !isStandalone && localStorage.getItem('iosBannerDismissed') !== '1') {
             const iosMsg = document.getElementById('ios-install-message');
             if (iosMsg) iosMsg.classList.remove('hidden');
             const closeIos = document.getElementById('close-ios-msg');
@@ -100,6 +119,7 @@
                 closeIos.addEventListener('click', () => {
                     if (typeof window.haptic === 'function') window.haptic('light');
                     iosMsg.classList.add('hidden');
+                    localStorage.setItem('iosBannerDismissed', '1');
                 });
             }
         }

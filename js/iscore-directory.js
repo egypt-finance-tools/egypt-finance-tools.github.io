@@ -192,7 +192,7 @@
   {"code": "MF00021077", "ar": "جمعية التدريب المهنى والأسر المنتجة بالبحر الأحمر", "en": "ASSOCIATION OF VOCATIONAL TRAINING AND PRODUCTIVE FAMILIES IN THE RED SEA", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "note": "قرار إلغاء ترخيص الرقابة المالية رقم 258 لسنة 2025", "status": "cancelled"},
   {"code": "MF00021079", "ar": "جمعية الشباب لتنمية الموارد البشرية", "en": "YOUTH ASSOCIATION FOR HUMAN RESOURCES DEVELOPMENT", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "note": "قرار إلغاء ترخيص الرقابة المالية رقم 258 لسنة 2025", "status": "cancelled"},
   {"code": "MF00021080", "ar": "جمعية الامين الخيرية", "en": "AL-AMEEN CHARITY ASSOCIATION", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "note": "قرار إلغاء ترخيص الرقابة المالية رقم 258 لسنة 2025", "status": "cancelled"},
-  {"code": "MF00021081", "ar": "الجمعية النسائية لتحسن الصحة - نجع حمادى", "en": "WOMEN'S ASSOCIATION FOR THE IMPROVMENT OF HEALTH - NAG HAMMADI\n WOMEN'S ASSOCIATION FOR THE IMPROVMENT OF HEALTH - NAG HAMMADI", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "unv": true},
+  {"code": "MF00021081", "ar": "الجمعية النسائية لتحسن الصحة - نجع حمادى", "en": "WOMEN'S ASSOCIATION FOR THE IMPROVEMENT OF HEALTH - NAG HAMMADI", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "unv": true},
   {"code": "MF00021082", "ar": "جمعية تنمية المجتمع بفيديمين – مركز سنورس – الفيوم", "en": "SOCIETY DEVELOPMENT ASSOCIATION - FIDIMIN - SENNOURES - FAYOUM", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "alias": "قدمين بقدمين فديمين فيديمين", "unv": true},
   {"code": "MF00021083", "ar": "جمعية تنمية المجتمع المحلى بالماظة", "en": "COMMUNITY DEVELOPMENT ASSOCIATION IN ALMAZA", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "note": "قرار إلغاء ترخيص الرقابة المالية رقم 258 لسنة 2025", "status": "cancelled"},
   {"code": "MF00021084", "ar": "الجمعية الاسلامية بالشيخ محفوظ", "en": "THE ISLAMIC SOCIETY OF SHEIKH MAHFOUZ", "category": "جمعيات ومؤسسات أهلية (متناهي الصغر)", "unv": true},
@@ -1400,10 +1400,18 @@
         return c;
     }
 
+    // v2.9.23 (Stage 8): the category menu is rebuilt only when its
+    // content actually changes (counts, selection, or language). It
+    // used to be rebuilt on every keystroke, destroying focus if the
+    // menu was open.
+    let _lastCatMenuSig = null;
     function updateCategoryDropdown(c, all) {
         const catMenu = document.getElementById('iscore-cat-menu');
         const catVal = document.getElementById('iscore-cat-val');
         if (!catMenu || !catVal) return;
+        const sig = JSON.stringify([c, all, state.cat, curLang()]);
+        if (sig === _lastCatMenuSig) return;
+        _lastCatMenuSig = sig;
 
         const isAllSel = state.cat === 'الكل';
         let d = `<button type="button" class="dropdown-option ${isAllSel ? 'selected font-semibold' : ''}" data-cat="الكل" role="option" aria-selected="${isAllSel}">
@@ -1421,7 +1429,7 @@
             present.forEach(x => {
                 const n = c[x] || 0;
                 const isSel = state.cat === x;
-                d += `<button type="button" class="dropdown-option ${isSel ? 'selected font-semibold' : ''} ${n ? '' : 'opacity-40 pointer-events-none'}" data-cat="${esc(x)}" role="option" aria-selected="${isSel}">
+                d += `<button type="button" class="dropdown-option ${isSel ? 'selected font-semibold' : ''} ${n ? '' : 'opacity-40 pointer-events-none'}" data-cat="${esc(x)}" role="option" aria-selected="${isSel}" ${n ? '' : 'disabled'}>
                     <span class="truncate">${esc(catLabel(x))}</span>
                     <span class="iscore-menu-count">${n}</span>
                     <svg class="check-icon w-4 h-4 ms-auto text-teal-600 dark:text-teal-400 ${isSel ? '' : 'hidden'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -1467,19 +1475,29 @@
         const lang = curLang();
         let badge = '';
         let rowClass = '';
+        // v2.9.23 (Stage 8): badges render independently, not as an
+        // else-if chain — a record can be both cancelled and
+        // unverified, and the old chain silently dropped the second
+        // badge. (In the current data no record is both, so this is
+        // latent, not live — but a future data edit would have hit it.)
         if (r.cancelled) {
-            badge = `<span class="iscore-badge iscore-badge-cancelled select-none">${esc(tr('iscoreCancelledBadge'))}</span>`;
+            badge += `<span class="iscore-badge iscore-badge-cancelled select-none">${esc(tr('iscoreCancelledBadge'))}</span>`;
             rowClass = 'iscore-row-cancelled';
-        } else if (r.hist) {
-            badge = `<span class="iscore-badge iscore-badge-hist select-none">${esc(tr('iscoreHistoricalBadge'))}</span>`;
-            rowClass = 'iscore-row-hist';
-        } else if (r.unv) {
-            badge = `<span class="iscore-badge iscore-badge-unv select-none" title="${esc(tr('iscoreUnverifiedTitle'))}">${esc(tr('iscoreUnverifiedBadge'))}</span>`;
+        }
+        if (r.hist) {
+            badge += `<span class="iscore-badge iscore-badge-hist select-none">${esc(tr('iscoreHistoricalBadge'))}</span>`;
+            if (!rowClass) rowClass = 'iscore-row-hist';
+        }
+        if (r.unv) {
+            badge += `<span class="iscore-badge iscore-badge-unv select-none" title="${esc(tr('iscoreUnverifiedTitle'))}">${esc(tr('iscoreUnverifiedBadge'))}</span>`;
         }
         return `
             <tr class="iscore-row ${rowClass}">
                 <td class="iscore-tc-code">
-                    <span class="iscore-code select-text">${hl(r.code, raw)}</span>
+                    <button type="button" class="iscore-code-copy" data-copy-code="${esc(r.code)}" title="${esc(tr('iscoreCodeCopied'))}" aria-label="${esc(tr('iscoreCodeCopied'))}">
+                        <span class="iscore-code select-text">${hl(r.code, raw)}</span>
+                        <svg class="iscore-copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
                 </td>
                 <td class="iscore-tc-ent">
                     <div class="iscore-name-main select-text" lang="${lang === 'en' ? 'en' : 'ar'}">
@@ -1619,9 +1637,9 @@
             if (state.cat !== 'الكل') {
                 f += `<span class="iscore-fchip select-none">${esc(catShort(state.cat))}<button type="button" data-clear="cat" aria-label="${esc(tr('iscoreClearCatFilter'))}">×</button></span>`;
             }
-            if (!state.hideHist) {
-                f += `<span class="iscore-fchip select-none">${esc(tr('iscoreChipIncludingInactive'))}<button type="button" data-clear="inactive" aria-label="${esc(tr('iscoreClearInactive'))}">×</button></span>`;
-            }
+            // v2.9.23 (Stage 8): the "Including cancelled & historical"
+            // chip is removed — it duplicated the Hide pill (two controls
+            // for one state). The pill is the only toggle now.
             if (state.notesOnly) {
                 f += `<span class="iscore-fchip select-none">${esc(tr('iscoreChipNotesOnly'))}<button type="button" data-clear="notes" aria-label="${esc(tr('iscoreClearNotes'))}">×</button></span>`;
             }
@@ -1858,10 +1876,25 @@
 
     function copyCode(code) {
         if (!code) return;
+        // v2.9.23 (Stage 8): the row copy button wires here, and the
+        // toast is shown on success (the function used to copy silently
+        // and was never called from a row at all).
+        const done = () => {
+            if (typeof window.showToast === 'function') window.showToast(tr('iscoreCodeCopied'), 'success');
+        };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).catch(() => {});
+            navigator.clipboard.writeText(code).then(done).catch(() => {});
+        } else {
+            done();
         }
     }
+
+    // Delegated copy-button clicks (rows are re-rendered in chunks, so
+    // one listener on the tbody covers every row, present and future).
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('[data-copy-code]') : null;
+        if (btn) copyCode(btn.getAttribute('data-copy-code'));
+    });
 
     function onOpen() {
         render();

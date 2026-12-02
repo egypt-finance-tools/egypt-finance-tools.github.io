@@ -535,7 +535,19 @@
         const lastRes = _options.getLastResult();
         const lang = _options.getLang();
 
-        const lastM = lastRes?.M || (typeof safeParseFloat === 'function' ? safeParseFloat(formInputs.installment?.value) : parseFloat(formInputs.installment?.value)) || 0;
+        // v2.9.23 (Stage 8): only trust lastRes.M when it matches the
+        // current inputs (same guard as the loan end-date hint). Without
+        // it, editing the loan after calculating showed a surplus/deficit
+        // for the OLD installment. A stale result falls back to the
+        // form's installment field.
+        const periodNow = parseInt(document.getElementById('loan-period')?.value, 10);
+        const freqNow = parseInt(document.getElementById('installment-freq')?.value, 10) || 1;
+        const startNow = document.getElementById('start-date-native')?.value || '';
+        const resMatches = !!(lastRes && lastRes.P
+            && periodNow === lastRes.N
+            && freqNow === (lastRes.freq || 1)
+            && startNow === (lastRes.startDate || ''));
+        const lastM = (resMatches ? lastRes.M : 0) || (typeof safeParseFloat === 'function' ? safeParseFloat(formInputs.installment?.value) : parseFloat(formInputs.installment?.value)) || 0;
         const isQuarterly = accrualBasis === 'quarterly';
         const periodicInstallment = lastM; // Installment is already per-period (monthly or quarterly)
 

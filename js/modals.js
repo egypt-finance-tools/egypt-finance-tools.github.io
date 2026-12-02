@@ -357,6 +357,59 @@
         }
     }
 
+    // v2.9.23 (Stage 8): focus helpers — move focus into the modal on
+    // open (first focusable element, preferring the close button) and
+    // trap Tab inside it until close.
+    const FOCUSABLE_SEL = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    function focusableIn(modal) {
+        return Array.from(modal.querySelectorAll(FOCUSABLE_SEL)).filter(el => {
+            if (el.offsetParent === null && el.tagName !== 'BODY') return false;
+            const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+            return !cs || (cs.visibility !== 'hidden' && cs.display !== 'none');
+        });
+    }
+    function focusModal(modal) {
+        const els = focusableIn(modal);
+        // Prefer the close button (first in most modals), else the first
+        // focusable element, else the container itself.
+        const closeBtn = modal.querySelector('[data-close-modal], .modal-close, [aria-label="Close"]');
+        const target = (closeBtn && els.includes(closeBtn)) ? closeBtn : (els[0] || null);
+        if (target) {
+            try { target.focus({ preventScroll: true }); } catch (_) {}
+        } else {
+            const container = modal.querySelector('.modal-container');
+            if (container) {
+                if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
+                try { container.focus({ preventScroll: true }); } catch (_) {}
+            }
+        }
+    }
+    function attachFocusTrap(modal) {
+        if (modal._focusTrapHandler) return;
+        const handler = (e) => {
+            if (e.key !== 'Tab') return;
+            const els = focusableIn(modal);
+            if (!els.length) return;
+            const first = els[0];
+            const last = els[els.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus({ preventScroll: true });
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus({ preventScroll: true });
+            }
+        };
+        modal._focusTrapHandler = handler;
+        modal.addEventListener('keydown', handler);
+    }
+    function removeFocusTrap(modal) {
+        if (modal._focusTrapHandler) {
+            modal.removeEventListener('keydown', modal._focusTrapHandler);
+            modal._focusTrapHandler = null;
+        }
+    }
+
     function toggleModal(modal, forceOpen) {
         if (!modal) return;
         const currentlyClosed = modal.classList.contains('pointer-events-none');
@@ -402,6 +455,13 @@
 
             attachModalSwipeDismiss(modal);
 
+            // v2.9.23 (Stage 8): move focus INTO the modal on open and
+            // trap Tab inside it until close. toggleModal restored focus
+            // on close but never moved it in, so keyboard users could
+            // Tab out of an open modal into the background page.
+            focusModal(modal);
+            attachFocusTrap(modal);
+
             // Register with in-memory BackHandler
             BackHandler.push(modalId, () => toggleModal(modal, false));
         } else {
@@ -418,6 +478,7 @@
             }
 
             removeModalSwipeDismiss(modal);
+            removeFocusTrap(modal);
 
             // Unregister from in-memory BackHandler immediately
             BackHandler.pop(modalId);

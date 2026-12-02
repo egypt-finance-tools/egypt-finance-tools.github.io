@@ -711,16 +711,28 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
             tooltip.appendChild(labelSpan);
             tooltip.appendChild(valSpan);
 
-            // Position the tooltip dynamically
-            tooltip.style.left = `${rect.left + rect.width / 2}px`;
-            tooltip.style.top = `${rect.top - 8}px`;
+            // Position the tooltip dynamically, clamped to the viewport
+            // (v2.9.23, #54). The old code centred it on the cell with
+            // no clamping, so near the left/right edge or the top of the
+            // screen the bubble overflowed — the failure mode tooltip.js
+            // was written to fix. Flip below the cell when there is no
+            // room above.
+            document.body.appendChild(tooltip);
+            const tw = tooltip.offsetWidth || 0;
+            const th = tooltip.offsetHeight || 0;
+            let tipLeft = rect.left + rect.width / 2;
+            tipLeft = Math.max(8 + tw / 2, Math.min(window.innerWidth - 8 - tw / 2, tipLeft));
+            let tipTop = rect.top - 8;
+            let flipBelow = false;
+            if (tipTop - th < 8) { tipTop = rect.bottom + 8; flipBelow = true; }
+            tooltip.style.left = `${tipLeft}px`;
+            tooltip.style.top = `${tipTop}px`;
+            tooltip.classList.toggle('stamp-tooltip-below', flipBelow);
 
             // Add arrow pointer
             const arrow = document.createElement('div');
             arrow.className = 'stamp-tooltip-arrow';
             tooltip.appendChild(arrow);
-
-            document.body.appendChild(tooltip);
 
             // Trigger animation
             requestAnimationFrame(() => {

@@ -224,9 +224,16 @@
                         const updatedHistory = deleteHistoryItem(targetId, targetIndex);
 
                         // Animate card removal
+                        // v2.9.23 (Stage 8): slide toward the inline-end
+                        // (right in LTR, left in RTL) — the old
+                        // translateX(100%) was backwards in RTL. And
+                        // overflowX is restored after the animation
+                        // (it was set on the first delete and never
+                        // restored).
+                        const slideDir = document.documentElement.dir === 'rtl' ? '-100%' : '100%';
                         historyList.style.overflowX = 'hidden';
                         card.style.transition = 'all 0.25s ease-out';
-                        card.style.transform = 'translateX(100%)';
+                        card.style.transform = `translateX(${slideDir})`;
                         card.style.opacity = '0';
                         card.style.maxHeight = card.offsetHeight + 'px';
                         card.style.overflow = 'hidden';
@@ -239,6 +246,7 @@
 
                             setTimeout(() => {
                                 card.remove();
+                                historyList.style.overflowX = '';
                                 if (updatedHistory.length === 0) {
                                     doModal(historyModal, false);
                                 }

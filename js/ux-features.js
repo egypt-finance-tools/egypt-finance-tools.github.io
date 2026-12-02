@@ -398,13 +398,9 @@
         applyFeatureFieldSteppers();
         applyFeatureBackToTop();
 
-        // Listen for core calculation updates to sync bottom bar
-        const origCalcBtn = document.getElementById('calculate-button');
-        if (origCalcBtn) {
-            origCalcBtn.addEventListener('click', () => {
-                setTimeout(updateMobileBottomBarValues, 80);
-            });
-        }
+        // v2.9.23 (#55): the bottom bar is synced at the end of
+        // commitCalculation now (every recalculation path), so the
+        // guessed 80ms timeout on the Calculate button is removed.
 
         // Listen for period input changes to sync active tenor chip
         const periodInput = document.getElementById('loan-period');

@@ -112,10 +112,18 @@ function drawChart(principal, interest, lang, animate = true) {
     const pFrac = total > 0 ? P / total : 1;
     const iFrac = total > 0 ? I / total : 0;
 
-    const pPct = (pFrac * 100).toFixed(1) + '%';
-    const iPct = (iFrac * 100).toFixed(1) + '%';
-    const pAmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US').format(Math.round(P));
-    const iAmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US').format(Math.round(I));
+    // v2.9.23 (#15): keep cents — Math.round(P) dropped them, so the
+    // legend/centre disagreed with the summary by up to a pound. And
+    // the interest percentage is the complement of the principal
+    // percentage, so the two always sum to exactly 100.0 (each rounded
+    // independently they could sum to 99.9/100.1).
+    const fmtAmt = new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pPctNum = Math.round(pFrac * 1000) / 10;
+    const iPctNum = Math.round((100 - pPctNum) * 10) / 10;
+    const pPct = pPctNum.toFixed(1) + '%';
+    const iPct = iPctNum.toFixed(1) + '%';
+    const pAmt = fmtAmt.format(P);
+    const iAmt = fmtAmt.format(I);
 
     const pLabel = t(lang, 'chartLabelPrincipal') || (lang === 'ar' ? 'أصل القرض' : 'Principal');
     const iLabel = t(lang, 'chartLabelInterest') || (lang === 'ar' ? 'الفوائد الإجمالية' : 'Interest');

@@ -190,9 +190,12 @@ html.dark[data-ux-modern="true"] #settlement-total {
     grid-template-columns: repeat(5, 1fr) !important;
     gap: 0.35rem;
     margin-top: 0.5rem;
-    height: 3.65rem;
-    min-height: 3.65rem;
-    max-height: 3.65rem;
+    /* v2.9.23 (#53): no fixed heights — the old 3.65rem box (exactly 2
+       rows of 10 chips) overflowed on longer labels, larger fonts, or
+       text scaling, with no overflow rule. grid-auto-rows keeps the
+       1.65rem row height and the box grows naturally. */
+    grid-auto-rows: 1.65rem;
+    height: auto;
     box-sizing: border-box;
 }
 
@@ -265,6 +268,13 @@ html.dark .ux-tenor-chip:hover {
     animation: uxSlideUp 0.25s ease-out forwards;
 }
 
+/* v2.9.23 (Stage 8): respect reduced motion for the bottom-bar
+   slide-up, like the rest of this file's animations. */
+@media (prefers-reduced-motion: reduce) {
+    .ux-mobile-bottom-bar {
+        animation: none !important;
+    }
+}
 @keyframes uxSlideUp {
     from {
         transform: translateY(120%);
@@ -895,6 +905,36 @@ html.dark .iscore-code {
     background: #1a2b42;
     border-color: #24354e;
     color: #72bfb4;
+}
+
+/* v2.9.23 (Stage 8): the DPID code chip is a copy button — clicking it
+   copies the code. The button inherits the chip look; the copy icon
+   sits beside the code and the button shows a hover state. */
+.iscore-code-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+}
+.iscore-code-copy .iscore-copy-icon {
+    color: #64748b;
+    flex-shrink: 0;
+}
+.iscore-code-copy:hover .iscore-copy-icon,
+.iscore-code-copy:focus-visible .iscore-copy-icon {
+    color: #0a6a61;
+}
+html.dark .iscore-code-copy:hover .iscore-copy-icon,
+html.dark .iscore-code-copy:focus-visible .iscore-copy-icon {
+    color: #72bfb4;
+}
+.iscore-code-copy:focus-visible {
+    outline: 2px solid #0d9488;
+    outline-offset: 2px;
+    border-radius: 0.375rem;
 }
 
 /* Entity Typography & Note Alignment */

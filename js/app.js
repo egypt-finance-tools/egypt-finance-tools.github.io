@@ -71,7 +71,15 @@
     // v2.9.18 (#32): set an element's text only if it exists. The success
     // path used to dereference getElementById(...).textContent directly, so
     // a missing element threw and the whole calculation display died.
-    const setText = (id, value) => {
+// v2.9.23 (Stage 8): the hero period carries its unit — a bare number
+// is ambiguous (with quarterly frequency N is quarters, not months).
+function periodWithUnit(n, freq) {
+    if (n == null || n === '') return n;
+    const unit = (freq === 3) ? t(AppState.lang, 'quartersUnit') : t(AppState.lang, 'monthsUnit');
+    return `${n} ${unit}`;
+}
+
+function setText(id, value) {
         const el = document.getElementById(id);
         if (el) el.textContent = value;
     };
@@ -1863,7 +1871,7 @@
         }
         if (AppState.lastRes && AppState.lastRes.P) {
             const freq = AppState.lastRes.freq || 1;
-            setText('summary-period', AppState.lastRes.N);
+            setText('summary-period', periodWithUnit(AppState.lastRes.N, AppState.lastRes.freq || 1));
 
             const isAdvancedMode = document.getElementById('advanced-toggle')?.checked || false;
             if (typeof showScheduleUI === 'function') showScheduleUI(AppState.schedule, AppState.lang, false, isAdvancedMode);
@@ -2053,6 +2061,11 @@
     window.commitCalculation = function () {
         if (typeof coreInputsFilled === 'function' && coreInputsFilled()) appCalculate();
         else markResultStale();
+        // v2.9.23 (#55): sync the mobile bottom bar here, so tenor-chip
+        // and stepper recalculations (which call commitCalculation
+        // directly) update it too — it used to update only on the
+        // Calculate button, via a guessed 80ms timeout.
+        if (typeof updateMobileBottomBarValues === 'function') updateMobileBottomBarValues();
     };
 
     function appCalculate() {
@@ -2230,7 +2243,7 @@
             const chartEmptyState = document.getElementById('chart-empty-state');
             if (chartEmptyState) chartEmptyState.classList.add('hidden');
 
-            setText('summary-period', N);
+            setText('summary-period', periodWithUnit(N, freq));
 
             if (isAdvanced || freq === 3) {
                 setText('summary-first-inst', displayFmt(schedResult.m1_Payment));
