@@ -20,7 +20,6 @@ if (typeof t !== 'function') {
 // chart instance lives inside chart.js's IIFE and is reached via
 // ChartEngine.getInstance(); this null shadowed it, so app.js's destroy
 // never ran.
-let modalTimer = null;
 let toastTimer = null;
 // v2.9.18 (#27): the pending "hide the toast" timer. hideToast's 300ms
 // timeout used to be untracked, so it could hide a freshly shown toast.
@@ -28,6 +27,9 @@ let toastHideTimer = null;
 
 // Debug mode flag - set to true during development
 const DEBUG_MODE = false;
+// v2.9.22 (Stage 7): expose the dev switch on window so the t()
+// fallback can show a visible marker for a missing key in dev.
+window.DEBUG_MODE = DEBUG_MODE;
 
 // Flag to prevent double reloads
 let isReloading = false;
@@ -467,9 +469,9 @@ function showToast(message, type = 'normal') {
     const isRTL = document.documentElement.dir === 'rtl' || document.documentElement.getAttribute('dir') === 'rtl';
     const paddingProp = isRTL ? 'paddingLeft' : 'paddingRight';
     if (document.body.classList.contains('scroll-lock')) {
-        const isTouchOrMobile = window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-        const supportsScrollbarGutter = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('scrollbar-gutter', 'stable');
-        const scrollbarWidth = (isTouchOrMobile || supportsScrollbarGutter) ? 0 : Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        // v2.9.22 (Stage 7): one shared scrollbar-width computation
+        // (defined in modals.js); the inline copy had already drifted.
+        const scrollbarWidth = (typeof window.getScrollbarWidth === 'function') ? window.getScrollbarWidth() : 0;
         if (scrollbarWidth > 0) {
             msgBox.style[paddingProp] = `${scrollbarWidth}px`;
         }
@@ -542,7 +544,6 @@ function escapeHtml(str) {
         .replace(/'/g, '&#39;');
 }
 window.escapeHtml = escapeHtml;
-window.safeEscapeHtml = escapeHtml;
 
 // Note: renderHistoryList and HistoryManager are maintained in js/history.js
 

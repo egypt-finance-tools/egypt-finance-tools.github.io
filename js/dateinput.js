@@ -14,7 +14,6 @@
 const DATE_CONFIG = {
     MIN_DATE: "2000-01-01",
     MAX_DATE: "2099-12-31",
-    EMPTY_CHAR: '' // Empty character for unfilled positions
 };
 
 /* --- Date Helpers --- */

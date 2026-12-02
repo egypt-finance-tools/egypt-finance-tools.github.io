@@ -37,6 +37,18 @@
             return window.innerWidth < 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
         }
 
+        // v2.9.22 (Stage 7): one scrollbar-width computation, shared with
+        // ui.js (showToast inherits the modal's scrollbar padding). It
+        // was recomputed in three places and had already drifted once.
+        function getScrollbarWidth() {
+            if (isMobileOrTouch()) return 0;
+            const supportsScrollbarGutter = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('scrollbar-gutter', 'stable');
+            if (supportsScrollbarGutter) return 0;
+            return Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+        }
+        window.getScrollbarWidth = getScrollbarWidth;
+        window.isTouchOrMobile = isMobileOrTouch;
+
         function release() {
             const wasMobile = document.body.style.position === 'fixed';
             lockCount = 0;
@@ -94,8 +106,7 @@
             } else {
                 // Desktop: scrollbar-gutter: stable (via CSS media query) handles gutter preservation.
                 // For older browsers without scrollbar-gutter support, manually compensate padding.
-                const supportsScrollbarGutter = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('scrollbar-gutter', 'stable');
-                const scrollbarWidth = supportsScrollbarGutter ? 0 : Math.max(0, window.innerWidth - docEl.clientWidth);
+                const scrollbarWidth = getScrollbarWidth();
 
                 if (scrollbarWidth > 0) {
                     // v2.9.19 (F8): in RTL the scrollbar is on the LEFT,

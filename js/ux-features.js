@@ -18,7 +18,12 @@
             applyFeatureModernTheme();
             applyFeatureQuickTenorChips();
             applyFeatureMobileBottomBar();
-            cleanupSegmentedNav();
+            // v2.9.22 (Stage 7): field steppers and back-to-top are
+            // applied here too (they were only applied in initUX, so a
+            // future caller of applyAll() expecting "all UX" silently
+            // got a partial setup). Both are self-guarded.
+            applyFeatureFieldSteppers();
+            applyFeatureBackToTop();
         },
         reLocalize: function () {
             // Update localized labels without removing pre-rendered containers to prevent layout shift
@@ -380,16 +385,6 @@
     /* -------------------------------------------------------------------------
        SEGMENTED WORKFLOW NAVIGATION (DISABLED)
        ------------------------------------------------------------------------- */
-    function cleanupSegmentedNav() {
-        document.documentElement.removeAttribute('data-ux-nav');
-        const tabsBar = document.getElementById('ux-workflow-tabs-bar');
-        if (tabsBar) tabsBar.remove();
-
-        const esCard = document.getElementById('early-settlement-section')?.closest('.hover-card');
-        const ssCard = document.getElementById('self-sufficient-section')?.closest('.hover-card');
-        if (esCard) esCard.classList.remove('ux-segmented-hidden');
-        if (ssCard) ssCard.classList.remove('ux-segmented-hidden');
-    }
 
     /* v2.9.3: UI Customization Controls panel removed - all modern
        enhancements are now always on (see file header). */

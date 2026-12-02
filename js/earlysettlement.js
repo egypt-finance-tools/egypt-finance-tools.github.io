@@ -544,8 +544,6 @@ function setEarlySettlementState(state) {
     if (state.enabled && (state.fee || state.dateISO)) {
         updateEarlySettlement(false);
     } else if (!state.enabled) {
-        document.getElementById('early-settlement-result-box')?.classList.add('hidden');
-        document.getElementById('early-settlement-error')?.classList.add('hidden');
     }
 }
 

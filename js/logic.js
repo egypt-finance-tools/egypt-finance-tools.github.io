@@ -18,6 +18,23 @@ function round2(num) {
     return Math.round((num + Number.EPSILON) * 100) / 100;
 }
 
+// v2.9.22 (Stage 7): one annuity helper. The formula
+// P*i*(1+i)^N/((1+i)^N-1) was written out 4-5 times, each with its own
+// i===0 guard. annuityPayment(P, i, N) is the equal installment;
+// annuityFactor(i, N) is the per-pound factor (installment = P * factor).
+function annuityPayment(P, i, N) {
+    return i === 0 ? P / N : P * i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1);
+}
+function annuityFactor(i, N) {
+    return i === 0 ? 1 / N : i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1);
+}
+
+// v2.9.22 (Stage 7): one yyyymmdd numeric date key (was computed inline
+// in two places). Numeric comparison avoids timezone edge cases.
+function dateNum(d) {
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
 /**
  * Convert currency amount to piastres (integer)
  * @param {number} amount - Currency amount (e.g., 1000.50)
@@ -177,10 +194,10 @@ function countCdPaymentsBeforeM1(firstAccrualDate, m1Date) {
     if (!firstAccrualDate || !m1Date) return 0;
     let count = 0;
     // Use numeric comparison to avoid timezone edge cases
-    const m1Num = m1Date.getFullYear() * 10000 + (m1Date.getMonth() + 1) * 100 + m1Date.getDate();
+    const m1Num = dateNum(m1Date);
     while (true) {
         const d = addMonthsClamped(firstAccrualDate, count);
-        const dNum = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        const dNum = dateNum(d);
         if (dNum > m1Num) break;
         count++;
         if (count > 1200) break; // Guard against infinite loop
@@ -311,7 +328,7 @@ function calculateLoan(inputs, activeKey, freq) {
                 // v2.9.16 (#2): round like every other branch, so the
                 // displayed installment, the schedule and lastRes.M agree
                 // to the piastre.
-                resM = round2(i === 0 ? P / N : P * i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1));
+                resM = round2(annuityPayment(P, i, N));
                 valid = true;
             }
         }
@@ -326,7 +343,7 @@ function calculateLoan(inputs, activeKey, freq) {
                 if (resP <= 0) resP = 1;
 
                 // Re-derive the exact equal installment for the committed whole-pound principal
-                resM = i === 0 ? round2(resP / N) : round2(resP * i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1));
+                resM = round2(annuityPayment(resP, i, N));
                 targetM = M;
                 diffM = round2(resM - targetM);
                 valid = true;
@@ -355,7 +372,7 @@ function calculateLoan(inputs, activeKey, freq) {
                     if (resN <= 0) resN = 1;
                     if (resN <= MAX_MONTHS) {
                         valid = true;
-                        equalM = round2(P * i * Math.pow(1 + i, resN) / (Math.pow(1 + i, resN) - 1));
+                        equalM = round2(annuityPayment(P, i, resN));
                         isFractional = Math.abs(equalM - M) >= 0.01;
                     }
                     else valid = false;
@@ -681,7 +698,7 @@ function calculateEarlySettlement(schedule, settlementDate, feePercentage, annua
     annualRate = safeParseFloat(annualRate);
 
     const toDateNum = (d) => {
-        return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        return dateNum(d);
     };
 
     const settlementNum = toDateNum(settlementDate);
@@ -972,15 +989,15 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
     const i = loanRate / 100 * (freq / 12);  // Periodic loan rate
 
     // Annuity factor: installment = grossLoan × annuityFactor
-    const annuityFactor = i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1);
+    const annFac = annuityFactor(i, N);
 
     // --- Step 1: Analytic estimate (ignoring stamp) ---
     // Constraint: periodic TD income = periodic loan installment
-    // (td1 × monthlyTd1Rate + grossLoan × feeFactor × monthlyTd2Rate) × freq = grossLoan × annuityFactor
+    // (td1 × monthlyTd1Rate + grossLoan × feeFactor × monthlyTd2Rate) × freq = grossLoan × annFac
     // Rearranging: grossLoan = (td1 × monthlyTd1Rate × freq) / (annuityFactor - feeFactor × monthlyTd2Rate × freq)
     const periodicTd2Rate = monthlyTd2Rate * freq;
     const periodicTd1Rate = monthlyTd1Rate * freq;
-    const denominator = annuityFactor - feeFactor * periodicTd2Rate;
+    const denominator = annFac - feeFactor * periodicTd2Rate;
     if (denominator <= 0) {
         return { valid: false };
     }

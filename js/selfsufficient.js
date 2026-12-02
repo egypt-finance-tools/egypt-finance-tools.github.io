@@ -357,7 +357,6 @@ let ssCd1List = [
     { id: 1, amount: '', redemption: '', rate: '', dateISO: '', maturityISO: '' }
 ];
 let nextSsCd1Id = 2;
-let ssTd2RateManuallyEdited = false;
 let ssLoanRateManuallyEdited = false;
 
 function renderSsCd1List(newIdToAnimate = null) {
@@ -929,7 +928,6 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssTd2RateInput = document.getElementById('td2-rate');
     if (ssTd2RateInput) {
         ssTd2RateInput.addEventListener('input', () => {
-            ssTd2RateManuallyEdited = true;
         });
     }
     const ssLoanRateInput = document.getElementById('ss-loan-rate');
@@ -1454,7 +1452,6 @@ function resetSelfSufficient(keepExpanded = false) {
     if (ssAdminFeesInput) ssAdminFeesInput.value = '1';
     if (ssStampRateInput) ssStampRateInput.value = '0.2';
 
-    ssTd2RateManuallyEdited = false;
     ssLoanRateManuallyEdited = false;
 
     // Re-seed SS booking date with today
@@ -2120,7 +2117,6 @@ function setSelfSufficientState(state) {
 
     if (td2RateEl) {
         td2RateEl.value = state.td2Rate || '';
-        ssTd2RateManuallyEdited = !!state.td2Rate;
     }
     if (loanRateEl) {
         loanRateEl.value = state.loanRate || '';
@@ -2157,8 +2153,6 @@ function setSelfSufficientState(state) {
     if (state.enabled) {
         updateSelfSufficient(false);
     } else {
-        document.getElementById('ss-result-box')?.classList.add('hidden');
-        document.getElementById('ss-error-box')?.classList.add('hidden');
     }
 }
 

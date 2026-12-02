@@ -117,7 +117,6 @@
     window.markAppInstalled = markAppInstalled;
     window.PwaInstall = {
         setup: setupInstallListeners,
-        markInstalled: markAppInstalled,
-        getDeferredPrompt: () => deferredPrompt
+        markInstalled: markAppInstalled
     };
 })();

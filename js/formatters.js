@@ -198,11 +198,17 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
  * @param {number} [maxFontSize=13] - Maximum font size in px.
  * @param {number} [minFontSize=10.5] - Minimum font size floor in px.
  */
+// v2.9.22 (Stage 7): one pair of auto-fit constants. The JSDoc said
+// 10.5px, the code default said 10, and the event listener said 10.5 —
+// three sources that had already drifted. 10.5 is the canonical floor
+// (JSDoc + listener agree).
+const AUTOFIT_MIN = 10.5, AUTOFIT_MAX = 13;
+
 function autoFitInputText(input, maxFontSize = null, minFontSize = null) {
     if (!input || !(input instanceof HTMLElement)) return;
 
-    const max = maxFontSize !== null ? maxFontSize : (parseFloat(input.dataset?.autofitMax) || 13);
-    const min = minFontSize !== null ? minFontSize : (parseFloat(input.dataset?.autofitMin) || 10);
+    const max = maxFontSize !== null ? maxFontSize : (parseFloat(input.dataset?.autofitMax) || AUTOFIT_MAX);
+    const min = minFontSize !== null ? minFontSize : (parseFloat(input.dataset?.autofitMin) || AUTOFIT_MIN);
 
     const text = input.value || input.placeholder || '';
     if (!text) {
@@ -261,8 +267,8 @@ window.autoFitAllInputs = autoFitAllInputs;
 if (typeof document !== 'undefined') {
     document.addEventListener('input', (e) => {
         if (e.target && (e.target.classList.contains('autofit-input') || e.target.getAttribute('data-autofit') === 'true')) {
-            const max = parseFloat(e.target.dataset.autofitMax) || 13;
-            const min = parseFloat(e.target.dataset.autofitMin) || 10.5;
+            const max = parseFloat(e.target.dataset.autofitMax) || AUTOFIT_MAX;
+            const min = parseFloat(e.target.dataset.autofitMin) || AUTOFIT_MIN;
             autoFitInputText(e.target, max, min);
         }
     }, { passive: true });
@@ -288,13 +294,4 @@ if (typeof window !== 'undefined') {
     window.autoFitInputText = autoFitInputText;
     window.autoFitAllInputs = autoFitAllInputs;
 
-    window.Formatters = {
-        formatCurrency: formatCurrencyInput,
-        formatRateBlur: formatRateInputBlur,
-        validatePeriod: validatePeriodInput,
-        validateRate: validateRateInput,
-        updateState: updateInputState,
-        autoFit: autoFitInputText,
-        autoFitAll: autoFitAllInputs
-    };
 })();

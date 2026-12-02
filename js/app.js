@@ -55,21 +55,6 @@
         }, 50);
     }
 
-    const announceCollateralStatus = (msg) => announceLiveStatus('collateral-live-region', msg);
-    const announceExportStatus = (msg) => announceLiveStatus('export-live-region', msg);
-
-    // Safe HTML escape helper
-    const safeEscapeHtml = (str) => {
-        if (typeof escapeHtml === 'function') return escapeHtml(str);
-        if (str == null) return '';
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-    };
-
     // Use global fmt from logic.js if available, else fallback
     const displayFmt = (n) => (typeof fmt === 'function') ? fmt(n) : n.toFixed(2);
 
@@ -387,7 +372,7 @@
             recalcCollateralMetrics(false);
             updateCollateralWarnings();
             updateCollateralCashflow();
-            updateSelfCoveringChip();
+            updateMaxLoanChip();
 
             if (!options.immediate && !options.skipRecalc && prevType !== type) {
                 CORE_KEYS.forEach(k => validateInput(k, false));
@@ -534,7 +519,6 @@
     const updateCollateralWarnings = () => (typeof CollateralManager !== 'undefined') && CollateralManager.updateWarnings();
     const updateCollateralCashflow = () => (typeof CollateralManager !== 'undefined') && CollateralManager.updateCashflow();
     const updateMaxLoanChip = () => (typeof CollateralManager !== 'undefined') && (CollateralManager.updateMaxLoanChip ? CollateralManager.updateMaxLoanChip() : CollateralManager.updateSelfCoveringChip());
-    const updateSelfCoveringChip = updateMaxLoanChip;
     const applyMaxLoanAmount = () => (typeof CollateralManager !== 'undefined') && CollateralManager.applyMaxLoanAmount();
     const applySelfCoveringLoanAmount = () => (typeof CollateralManager !== 'undefined') && CollateralManager.applySelfCoveringLoanAmount();
 
@@ -596,7 +580,6 @@
             if (openModalsNow.length > 0) return;
             if (document.querySelector('.tutorial-tooltip')) return;
 
-            const isRTL = document.documentElement.dir === 'rtl';
 
             // v2.9.9: the tooltip attaches to the Solve-for pill group and
             // sits below it (the centred top arrow points up at the group).
@@ -1200,7 +1183,7 @@
                 }
                 validateInput(key);
                 // Refresh chip when rate or period changes (self-covering formula depends on them)
-                if (key === 'rate' || key === 'period') updateSelfCoveringChip();
+                if (key === 'rate' || key === 'period') updateMaxLoanChip();
                 // v2.9.11: any edit dims the shown result (it no longer
                 // matches the inputs) — but the banner stays hidden
                 // while typing; it appears on change, below.
@@ -1978,16 +1961,20 @@
         return isValid;
     }
 
-    function updateThemeMenuState(activeTheme) {
-        if (!themeOptionsCache) {
-            themeOptionsCache = Array.from(document.querySelectorAll('.theme-option')).map(btn => ({
+    // v2.9.22 (Stage 7): one updateMenuState — updateThemeMenuState and
+    // updateLangMenuState had identical bodies, only the cache and the
+    // dataset key differed. The cache lives on the function per selector.
+    function updateMenuState(selector, dataKey, activeValue) {
+        const cacheProp = '_cache_' + selector.replace(/[^a-z]/gi, '');
+        if (!updateMenuState[cacheProp]) {
+            updateMenuState[cacheProp] = Array.from(document.querySelectorAll(selector)).map(btn => ({
                 btn,
-                val: btn.dataset.themeValue,
+                val: btn.dataset[dataKey],
                 check: btn.querySelector('.check-icon')
             }));
         }
-        themeOptionsCache.forEach(({ btn, val, check }) => {
-            const isSelected = val === activeTheme;
+        updateMenuState[cacheProp].forEach(({ btn, val, check }) => {
+            const isSelected = val === activeValue;
             btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
             btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
             if (isSelected) {
@@ -1999,27 +1986,11 @@
             }
         });
     }
-
+    function updateThemeMenuState(activeTheme) {
+        updateMenuState('.theme-option', 'themeValue', activeTheme);
+    }
     function updateLangMenuState(activeLang) {
-        if (!langOptionsCache) {
-            langOptionsCache = Array.from(document.querySelectorAll('.lang-option')).map(btn => ({
-                btn,
-                val: btn.dataset.langValue,
-                check: btn.querySelector('.check-icon')
-            }));
-        }
-        langOptionsCache.forEach(({ btn, val, check }) => {
-            const isSelected = val === activeLang;
-            btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
-            btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
-            if (isSelected) {
-                btn.classList.add('bg-indigo-50', 'dark:bg-indigo-900/20', 'text-indigo-700', 'dark:text-indigo-300');
-                if (check) check.classList.remove('hidden');
-            } else {
-                btn.classList.remove('bg-indigo-50', 'dark:bg-indigo-900/20', 'text-indigo-700', 'dark:text-indigo-300');
-                if (check) check.classList.add('hidden');
-            }
-        });
+        updateMenuState('.lang-option', 'langValue', activeLang);
     }
 
     // v2.9.9: stale-result marking. The shown result belongs to the inputs
@@ -2333,7 +2304,7 @@
 
             updateSelfSufficient(false);
             updateCollateralCashflow();
-            updateSelfCoveringChip();
+            updateMaxLoanChip();
 
             // Generate and display Calculation Fingerprint
             if (typeof generateFingerprint === 'function') {
@@ -2985,7 +2956,7 @@
         calculate: () => appCalculate(),
         logic: {
             calculateLoan: (typeof calculateLoan === 'function') ? calculateLoan : null,
-            calculateAmortizationSchedule: (typeof calculateAmortizationSchedule === 'function') ? calculateAmortizationSchedule : null,
+            calculateAmortizationSchedule: (typeof generateSchedule === 'function') ? generateSchedule : null,
             format: (typeof fmt === 'function') ? fmt : null
         },
         ui: {

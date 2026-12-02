@@ -1,3 +1,4 @@
+'use strict';
 /**
  * js/history.js - History Management & Persistence Module
  * Handles saving calculations, localStorage migrations, deletion, and history modal interactions.
@@ -285,6 +286,4 @@
         init: initHistory
     };
 
-    // Keep backwards compatibility for any direct renderHistoryList calls
-    window.renderHistoryList = renderHistoryList;
 })();

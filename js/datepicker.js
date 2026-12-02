@@ -190,8 +190,9 @@
             !matchMedia('(pointer: coarse)').matches;
     }
 
-    function getFirstDayOfWeek(lang) {
-        // Always start with Sunday (0) for consistent UX
+    function getFirstDayOfWeek() {
+        // Always start with Sunday (0) for consistent UX (correct for
+        // Egypt); the parameter was ignored, so it is dropped.
         return 0;
     }
 
@@ -599,9 +600,7 @@
         let startY;
         let startScrollTop;
         let lastY;
-        let velocity = 0;
         let lastTime = 0;
-        let animationFrame;
 
         columnEl.addEventListener('pointerdown', (e) => {
             if (e.button !== 0) return;
@@ -611,7 +610,6 @@
             startY = e.clientY;
             lastY = startY;
             lastTime = Date.now();
-            velocity = 0;
             startScrollTop = columnEl.scrollTop;
 
             columnEl.setPointerCapture(e.pointerId);
@@ -619,7 +617,6 @@
             columnEl.focus();
 
             e.preventDefault();
-            cancelAnimationFrame(animationFrame);
         }, { signal });
 
         columnEl.addEventListener('pointermove', (e) => {
@@ -627,11 +624,6 @@
 
             const y = e.clientY;
             const now = Date.now();
-            const dt = now - lastTime;
-
-            if (dt > 0) {
-                velocity = (lastY - y) / dt;
-            }
 
             const walk = (y - startY) * 1.5;
             columnEl.scrollTop = startScrollTop - walk;
@@ -646,7 +638,6 @@
             isDragging = false;
             columnEl.releasePointerCapture(e.pointerId);
             columnEl.style.cursor = 'grab';
-            cancelAnimationFrame(animationFrame);
 
             // One controlled snap (no inertia - cleaner UX)
             endInteractionAndSnap();
@@ -882,8 +873,11 @@
     // ═══════════════════════════════════════════════════════════════════════════
 
     let mobileView = 'calendar';          // 'calendar' | 'wheel'
-    let mobileViewYear = 2026;            // year of the month shown in the grid
-    let mobileViewMonth = 0;              // month shown in the grid
+    // v2.9.22 (Stage 7): initialise from today, not hardcoded 2026/0
+    // (they are overwritten on every open, so the values were magic).
+    const _today = new Date();
+    let mobileViewYear = _today.getFullYear(); // year of the month shown in the grid
+    let mobileViewMonth = _today.getMonth();   // month shown in the grid
     let mobileActiveCellDate = null;      // keyboard/roving-focus cell
     let mobileCalAbort = null;            // AbortController for grid/nav listeners
 
@@ -902,7 +896,7 @@
         const monthNames = getMonthNames(currentLang);
         const dayNamesFull = getDayNamesFull(currentLang);
         const dayNamesShort = getDayNamesShort(currentLang);
-        const firstDayOfWeek = getFirstDayOfWeek(currentLang);
+        const firstDayOfWeek = getFirstDayOfWeek();
 
         let weekdaysHTML = '';
         for (let i = 0; i < 7; i++) {
@@ -1227,7 +1221,6 @@
                 <button type="button" id="desktop-cal-prev" class="desktop-calendar-nav-btn" 
                         aria-label="${getTranslation('prevMonth')}">◀</button>
                 <div class="dcal-select-wrapper" style="position:relative;">
-                    <select id="desktop-cal-month" style="display:none;" aria-label="Month"></select>
                     <button type="button" id="dcal-month-trigger" class="dcal-custom-trigger" aria-label="Month">
                         <span id="dcal-month-text"></span>
                         <svg class="dcal-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
@@ -1237,7 +1230,6 @@
                     <div id="dcal-month-dropdown" class="dcal-custom-dropdown hidden"></div>
                 </div>
                 <div class="dcal-select-wrapper" style="position:relative;">
-                    <select id="desktop-cal-year" style="display:none;" aria-label="Year"></select>
                     <button type="button" id="dcal-year-trigger" class="dcal-custom-trigger" aria-label="Year">
                         <span id="dcal-year-text"></span>
                         <svg class="dcal-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24" width="14" height="14">
@@ -1273,8 +1265,7 @@
 
     function renderDesktopCalendar(direction = null) {
         if (!desktopModal) return;
-        const isRTL = currentLang === 'ar';
-        const firstDayOfWeek = getFirstDayOfWeek(currentLang);
+        const firstDayOfWeek = getFirstDayOfWeek();
         const monthNames = getMonthNames(currentLang);
 
         // Weekday headers
@@ -1288,40 +1279,32 @@
         weekdaysEl.innerHTML = weekdaysHTML;
 
         // Month dropdown
-        const monthSelect = document.getElementById('desktop-cal-month');
         const monthDropdown = document.getElementById('dcal-month-dropdown');
         const monthText = document.getElementById('dcal-month-text');
 
-        let monthSelectHTML = '';
         let monthDropdownHTML = '';
 
         monthNames.forEach((name, i) => {
             const isSelected = i === desktopViewMonth;
             if (isSelected && monthText) monthText.textContent = name;
-            monthSelectHTML += `<option value="${i}" ${isSelected ? 'selected' : ''}>${name}</option>`;
             monthDropdownHTML += `<div class="dcal-dropdown-option ${isSelected ? 'selected' : ''}" data-value="${i}">${name}</div>`;
         });
-        if (monthSelect) monthSelect.innerHTML = monthSelectHTML;
         if (monthDropdown) monthDropdown.innerHTML = monthDropdownHTML;
 
         // Year dropdown (dynamic based on min/max)
-        const yearSelect = document.getElementById('desktop-cal-year');
         const yearDropdown = document.getElementById('dcal-year-dropdown');
         const yearText = document.getElementById('dcal-year-text');
 
         const minYear = minDate ? minDate.getFullYear() : YEAR_RANGE[0];
         const maxYear = maxDate ? maxDate.getFullYear() : YEAR_RANGE[1];
 
-        let yearSelectHTML = '';
         let yearDropdownHTML = '';
 
         for (let y = minYear; y <= maxYear; y++) {
             const isSelected = y === desktopViewYear;
             if (isSelected && yearText) yearText.textContent = y;
-            yearSelectHTML += `<option value="${y}" ${isSelected ? 'selected' : ''}>${y}</option>`;
             yearDropdownHTML += `<div class="dcal-dropdown-option ${isSelected ? 'selected' : ''}" data-value="${y}">${y}</div>`;
         }
-        if (yearSelect) yearSelect.innerHTML = yearSelectHTML;
         if (yearDropdown) yearDropdown.innerHTML = yearDropdownHTML;
 
         // Calendar grid

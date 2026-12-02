@@ -8,7 +8,7 @@
 (function () {
     // Multi-collateral system state
     let collaterals = [
-        { id: 1, amount: '', redemption: '', rate: '', period: '' }
+        { id: 1, amount: '', redemption: '', rate: '' }
     ];
     let nextCollateralId = 2;
     let collateralAccrualBasis = 'monthly'; // 'monthly' | 'quarterly'
@@ -357,7 +357,6 @@
         return {
             totalCollateral,
             maxRate,
-            totalMonthlyCdReturn: totalPeriodicCdReturn, // maintain property name for backward compatibility
             totalPeriodicCdReturn,
             accrualBasis: collateralAccrualBasis,
             hasCollateral,
@@ -734,7 +733,7 @@
             addColBtn.addEventListener('click', () => {
                 if (typeof haptic !== 'undefined') haptic('light');
                 const newId = nextCollateralId++;
-                collaterals.push({ id: newId, amount: '', redemption: '', rate: '', period: '' });
+                collaterals.push({ id: newId, amount: '', redemption: '', rate: '' });
                 renderCollaterals(newId);
                 const lang = _options.getLang();
                 announceCollateralStatus((typeof t === 'function' ? t(lang, 'collateralAdded') : 'Collateral added').replace('{index}', collaterals.length));
@@ -745,7 +744,7 @@
         if (clearColBtn) {
             clearColBtn.addEventListener('click', () => {
                 if (typeof haptic !== 'undefined') haptic('medium');
-                collaterals = [{ id: 1, amount: '', redemption: '', rate: '', period: '' }];
+                collaterals = [{ id: 1, amount: '', redemption: '', rate: '' }];
                 nextCollateralId = 2;
                 renderCollaterals();
                 recalcCollateralMetrics();
@@ -836,7 +835,7 @@
     }
 
     function resetCollateralsState() {
-        collaterals = [{ id: 1, amount: '', redemption: '', rate: '', period: '' }];
+        collaterals = [{ id: 1, amount: '', redemption: '', rate: '' }];
         nextCollateralId = 2;
         setAccrualBasisExternal('monthly');
         renderCollaterals();
