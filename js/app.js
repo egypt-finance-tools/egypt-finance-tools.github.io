@@ -197,6 +197,9 @@
             AppState.activeKey = checkedRadio.value;
         }
         if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        // v2.9.11: the hero label must reflect the restored target from
+        // the first paint (its data-lang-key covers the default only).
+        if (typeof updateSummaryHero === 'function') updateSummaryHero();
 
         updateThemeMenuState(AppState.theme);
 
@@ -1156,8 +1159,15 @@
                 validateInput(key);
                 // Refresh chip when rate or period changes (self-covering formula depends on them)
                 if (key === 'rate' || key === 'period') updateSelfCoveringChip();
-                // v2.9.9: any edit makes the shown result stale — it is only
-                // refreshed by Calculate (or Enter), never while typing.
+                // v2.9.11: any edit dims the shown result (it no longer
+                // matches the inputs) — but the banner stays hidden
+                // while typing; it appears on change, below.
+                markResultStale(false);
+            });
+
+            input.addEventListener('change', () => {
+                // The field is committed (blur/Enter) — now the banner
+                // may explain why the summary is dimmed.
                 markResultStale();
             });
 
@@ -1918,14 +1928,20 @@
     // v2.9.9: stale-result marking. The shown result belongs to the inputs
     // as they were at the last Calculate; any later edit (or a Solve-for
     // switch) marks it stale until the user commits with Calculate/Enter.
-    function markResultStale() {
+    // v2.9.11: stale marking, split in two. While the user is typing the
+    // summary dims quietly (the shown result no longer matches the
+    // inputs) but no warning banner pops up mid-keystroke; the banner
+    // only appears once the field is committed (change) or the target
+    // is switched — a committed choice, not typing.
+    function markResultStale(showBanner = true) {
         if (!AppState.lastRes) return;
-        const banner = document.getElementById('stale-result-card');
-        if (banner) banner.classList.remove('hidden');
         const summary = document.getElementById('summary-section');
         if (summary) summary.classList.add('result-stale');
         const bar = document.getElementById('ux-mobile-bottom-bar');
         if (bar) bar.classList.add('result-stale');
+        if (!showBanner) return;
+        const banner = document.getElementById('stale-result-card');
+        if (banner) banner.classList.remove('hidden');
     }
 
     function clearResultStale() {
@@ -1967,6 +1983,14 @@
     };
 
     function appCalculate() {
+        // v2.9.11: the checked radio is the target the user sees
+        // selected. Reconcile before solving so a diverged state can
+        // never solve for the wrong field.
+        const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
+        if (checkedRadio && checkedRadio.value !== AppState.activeKey) {
+            AppState.activeKey = checkedRadio.value;
+            if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        }
         // v2.9.9: an empty field is not an error to shake about — say
         // plainly what is missing and keep the old result (marked stale).
         const missing = CORE_KEYS.some(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));

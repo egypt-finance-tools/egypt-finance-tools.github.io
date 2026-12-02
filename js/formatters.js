@@ -139,6 +139,15 @@ function validateRateInput(input) {
  * @param {string} lang - Current language code
  */
 function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
+    // v2.9.11: the checked radio is the user's visible selection. If it
+    // disagrees with the passed target (a tap that landed before the
+    // change handler was bound, or a programmatic check without a sync),
+    // the radio wins — the two can never stay diverged.
+    const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
+    if (checkedRadio && checkedRadio.value !== activeKey) {
+        activeKey = checkedRadio.value;
+        if (typeof AppState !== 'undefined') AppState.activeKey = activeKey;
+    }
     Object.keys(inputGroups).forEach(key => {
         if (!inputGroups[key]) return;
 
@@ -175,12 +184,10 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
         if (badge) badge.classList.toggle('hidden', key !== activeKey);
     });
 
-    // Sync the Solve-for pill highlight (single choke point: every target
-    // change flows through here — radios, reset, history, equalize).
-    document.querySelectorAll('.solve-pill').forEach(pill => {
-        const pillRadio = pill.querySelector('input[type="radio"]');
-        if (pillRadio) pill.classList.toggle('is-selected', pillRadio.value === activeKey);
-    });
+    // v2.9.11: the pill highlight comes from :has(input:checked) alone —
+    // the radio is the single source of truth, so a second highlight
+    // class (.is-selected) can never disagree with it and light a
+    // second pill.
 }
 /**
  * Automatically adjusts the font size of an input element so that its text
