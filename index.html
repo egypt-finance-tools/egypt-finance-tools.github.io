@@ -37,10 +37,10 @@
 
             // Pre-paint UX Modern Features initialization to eliminate FOUC.
             // v2.9.3: the toggles panel was removed - all modern enhancements
-            // (theme, live calculation, tenor chips, mobile summary bar) are
-            // now always on, so the attributes are set unconditionally.
+            // (theme, tenor chips, mobile summary bar) are now always on,
+            // so the attributes are set unconditionally. v2.9.9 removed
+            // live calculation (results change only on Calculate/Enter).
             document.documentElement.setAttribute('data-ux-modern', 'true');
-            document.documentElement.setAttribute('data-ux-live', 'true');
             document.documentElement.setAttribute('data-ux-tenors', 'true');
             document.documentElement.setAttribute('data-ux-mobile-pill', 'true');
         })();
@@ -128,7 +128,7 @@
                     }
                     if (el.tagName === 'INPUT' && el.id) {
                         const isReadOnly = el.hasAttribute('readonly');
-                        if (isReadOnly && ar.willBeCalculated) el.placeholder = ar.willBeCalculated;
+                        if (isReadOnly) el.placeholder = '';
                         else if (!isReadOnly && ar.inputPlaceholder && !el.placeholder.includes('/')) el.placeholder = ar.inputPlaceholder;
                     }
                 }
@@ -606,8 +606,20 @@
                             </div>
                         </div>
 
-                        <!-- v2.9.3: top solver selector removed - the radio buttons
-                             beside each field are the single solver control. -->
+                        <!-- v2.9.9: one grouped Solve-for control above the form
+                             (pills, 2x2 on phones, 4 across from sm up). It is the
+                             single solver control: the radios now live inside the
+                             pill labels, so all existing calc-target wiring keeps
+                             working. No per-field radios, no blur flip. -->
+                        <div id="solve-for-group">
+                            <span class="field-label" id="solve-for-label" data-lang-key="solverHeading">Solve For:</span>
+                            <div class="solve-for-pills" role="radiogroup" aria-labelledby="solve-for-label">
+                                <label class="solve-pill"><input type="radio" name="calc-target" value="amount" class="sr-only" data-lang-aria-label="calcLoanAmount"><span data-lang-key="solverBtnAmt">Loan Amount</span></label>
+                                <label class="solve-pill"><input type="radio" name="calc-target" value="rate" class="sr-only" data-lang-aria-label="calcInterestRate"><span data-lang-key="solverBtnRate">Interest Rate</span></label>
+                                <label class="solve-pill"><input type="radio" name="calc-target" value="period" class="sr-only" data-lang-aria-label="calcPeriod"><span data-lang-key="solverBtnPeriod">Period</span></label>
+                                <label class="solve-pill"><input type="radio" name="calc-target" value="installment" class="sr-only" checked data-lang-aria-label="calcInstallment"><span data-lang-key="solverBtnInst">Installment</span></label>
+                            </div>
+                        </div>
 
                         <div>
                             <label class="field-label" for="loan-amount">
@@ -616,13 +628,9 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span data-lang-key="loanAmountLabel">Loan Amount</span>
+                                <span data-lang-key="loanAmountLabel">Loan Amount</span><span class="calc-badge hidden" data-badge-for="amount" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-amount">
-                                <div class="radio-cell">
-                                    <input type="radio" name="calc-target" value="amount" title="Calculate this field"
-                                        aria-label="Calculate Loan Amount" data-lang-aria-label="calcLoanAmount">
-                                </div>
                                 <input type="text" inputmode="decimal" id="loan-amount" data-key="amount"
                                     class="text-input select-text" placeholder="Enter value" autocomplete="off" autocorrect="off"
                                     autocapitalize="off" spellcheck="false">
@@ -648,13 +656,9 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                                 </svg>
-                                <span data-lang-key="interestRateLabel">Interest Rate (%)</span>
+                                <span data-lang-key="interestRateLabel">Interest Rate (%)</span><span class="calc-badge hidden" data-badge-for="rate" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-rate">
-                                <div class="radio-cell">
-                                    <input type="radio" name="calc-target" value="rate" title="Calculate this field"
-                                        aria-label="Calculate Interest Rate" data-lang-aria-label="calcInterestRate">
-                                </div>
                                 <input type="text" inputmode="decimal" id="interest-rate" data-key="rate"
                                     class="text-input select-text" placeholder="Enter value" autocomplete="off" autocorrect="off"
                                     autocapitalize="off" spellcheck="false">
@@ -673,13 +677,9 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span data-lang-key="loanPeriodLabel">Period (months)</span>
+                                <span data-lang-key="loanPeriodLabel">Period (months)</span><span class="calc-badge hidden" data-badge-for="period" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-period">
-                                <div class="radio-cell">
-                                    <input type="radio" name="calc-target" value="period" title="Calculate this field"
-                                        aria-label="Calculate Period" data-lang-aria-label="calcPeriod">
-                                </div>
                                 <input type="text" inputmode="numeric" pattern="[0-9]*" id="loan-period"
                                     data-key="period" class="text-input select-text" placeholder="Enter value" autocomplete="off"
                                     autocorrect="off" autocapitalize="off" spellcheck="false">
@@ -732,15 +732,11 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                         d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
-                                <span data-lang-key="monthlyInstallmentLabel">Monthly Installment</span>
+                                <span data-lang-key="monthlyInstallmentLabel">Monthly Installment</span><span class="calc-badge hidden" data-badge-for="installment" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group active-target" id="group-installment">
-                                <div class="radio-cell">
-                                    <input type="radio" name="calc-target" value="installment" checked
-                                        title="Calculate this field" aria-label="Calculate Monthly Installment" data-lang-aria-label="calcInstallment">
-                                </div>
                                 <input type="text" inputmode="decimal" id="monthly-installment" data-key="installment"
-                                    class="text-input select-text" readonly placeholder="Will be calculated" autocomplete="off">
+                                    class="text-input select-text" readonly placeholder="" autocomplete="off">
                             </div>
                             <p class="error-text hidden" id="error-installment" role="alert" aria-live="polite" data-lang-key="invalidValue">Invalid value.</p>
                         </div>
@@ -1397,6 +1393,9 @@
             </div>
 
             <div id="summary-column" class="lg:col-span-7 space-y-6 mt-6 lg:mt-0 lg:sticky lg:top-20 lg:h-fit sticky-optimized">
+                <div id="stale-result-card" class="hidden p-3 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50 rounded-xl text-center">
+                    <p class="text-xs text-amber-800 dark:text-amber-200 font-medium leading-relaxed" data-lang-key="staleResult">Based on previous values — press Calculate</p>
+                </div>
                 <div id="summary-section"
                     class="hover-card bg-gradient-to-br from-indigo-600 to-indigo-700 dark:from-indigo-900 dark:to-gray-900 rounded-xl shadow-2xl px-6 pt-6 pb-2 text-white relative transition-transform">
                     <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white opacity-10 rounded-full blur-2xl">

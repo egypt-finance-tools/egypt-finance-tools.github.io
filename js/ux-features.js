@@ -1,11 +1,12 @@
 /**
  * js/ux-features.js - UX Enhancements (always on since v2.9.3)
- * The toggles panel ("UI Customization Controls") and the top solver
- * selector were removed in v2.9.3: the modern theme, live calculation,
- * quick tenor chips and mobile summary bar are now simply part of the
- * app, and the radio buttons beside each field are the single solver
- * control. The data-ux-* attributes below gate ux-modern.css and are
- * set unconditionally.
+ * The toggles panel ("UI Customization Controls") was removed in v2.9.3.
+ * v2.9.9 removed live calculation and the per-field radios: the modern
+ * theme, quick tenor chips and mobile summary bar are simply part of
+ * the app, the grouped Solve-for pills above the form are the single
+ * solver control, and results only change on Calculate (or Enter).
+ * The data-ux-* attributes below gate ux-modern.css and are set
+ * unconditionally.
  */
 
 (function () {
@@ -15,7 +16,6 @@
     const UXManager = {
         applyAll: function () {
             applyFeatureModernTheme();
-            applyFeatureLiveCalculation();
             applyFeatureQuickTenorChips();
             applyFeatureMobileBottomBar();
             cleanupSegmentedNav();
@@ -36,65 +36,10 @@
         document.documentElement.setAttribute('data-ux-modern', 'true');
     }
 
-    function applyFeatureLiveCalculation() {
-        // Always on since v2.9.3 (toggles removed)
-        document.documentElement.setAttribute('data-ux-live', 'true');
-    }
-
-    /* -------------------------------------------------------------------------
-       FEATURE 2: LIVE REACTIVE CALCULATION ENGINE
-       ------------------------------------------------------------------------- */
-    let liveCalcDebounceTimer = null;
-
-    function triggerLiveRecalculate() {
-        clearTimeout(liveCalcDebounceTimer);
-        liveCalcDebounceTimer = setTimeout(() => {
-            const calcBtn = document.getElementById('calculate-button');
-            if (!calcBtn) return;
-
-            // Check if required inputs have values
-            const amountInput = document.getElementById('loan-amount');
-            const rateInput = document.getElementById('interest-rate');
-            const periodInput = document.getElementById('loan-period');
-            const instInput = document.getElementById('monthly-installment');
-
-            const activeRadio = document.querySelector('input[name="calc-target"]:checked');
-            const activeKey = activeRadio ? activeRadio.value : 'installment';
-
-            let canCalculate = true;
-            if (activeKey !== 'amount' && (!amountInput || !amountInput.value.trim())) canCalculate = false;
-            if (activeKey !== 'rate' && (!rateInput || !rateInput.value.trim())) canCalculate = false;
-            if (activeKey !== 'period' && (!periodInput || !periodInput.value.trim())) canCalculate = false;
-            if (activeKey !== 'installment' && (!instInput || !instInput.value.trim())) canCalculate = false;
-
-            if (canCalculate) {
-                // Silently trigger calculation without intrusive toast banner
-                window.__UX_SILENT_CALC = true;
-                calcBtn.click();
-                setTimeout(() => {
-                    window.__UX_SILENT_CALC = false;
-                    updateMobileBottomBarValues();
-                }, 100);
-            }
-        }, 220);
-    }
-
-    // Exposed so app.js can trigger a recalculation after the target
-    // field changes (e.g. a field left empty becomes the target on blur).
-    window.triggerLiveRecalculate = triggerLiveRecalculate;
-
-    function setupLiveCalculationListeners() {
-        const inputIds = [
-            'loan-amount', 'interest-rate', 'loan-period', 'monthly-installment',
-            'admin-fees', 'stamp-rate'
-        ];
-        inputIds.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) {
-                el.addEventListener('input', triggerLiveRecalculate);
-            }
-        });
-    }
+    /* v2.9.9: live recalculation removed — results change only on an
+       explicit commit (Calculate button or Enter). Tenor chips commit via
+       window.commitCalculation() (app.js): calculate when the form is
+       complete, otherwise just mark the shown result stale. */
 
     /* -------------------------------------------------------------------------
        FEATURE 3: QUICK TENOR STEPPER CHIPS
@@ -162,7 +107,7 @@
                             periodInput.dispatchEvent(new Event('input', { bubbles: true }));
                             updateActiveTenorChip(val);
                             if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-                            triggerLiveRecalculate();
+                            if (typeof window.commitCalculation === 'function') window.commitCalculation();
                         }
                     });
                 }
@@ -187,7 +132,7 @@
                         periodInput.dispatchEvent(new Event('input', { bubbles: true }));
                         updateActiveTenorChip(val);
                         if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-                        triggerLiveRecalculate();
+                        if (typeof window.commitCalculation === 'function') window.commitCalculation();
                     }
                 });
                 container.appendChild(chip);
@@ -298,8 +243,8 @@
         }
     }
 
-    /* v2.9.3: top solver selector removed - the radio buttons beside
-       each field are the single solver control. */
+    /* v2.9.9: the Solve-for pills above the form are the single solver
+       control (the radios live inside the pill labels). */
 
     /* -------------------------------------------------------------------------
        SEGMENTED WORKFLOW NAVIGATION (DISABLED)
@@ -323,7 +268,6 @@
        ------------------------------------------------------------------------- */
     function initUX() {
         UXManager.applyAll();
-        setupLiveCalculationListeners();
 
         // Listen for core calculation updates to sync bottom bar
         const origCalcBtn = document.getElementById('calculate-button');

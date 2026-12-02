@@ -145,14 +145,17 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
         inputGroups[key].classList.remove('error-state');
         if (errors[key]) errors[key].classList.add('hidden');
 
-        // Find the radio button corresponding to this group
-        const radio = inputGroups[key].querySelector(`input[type="radio"][value="${key}"]`);
+        // v2.9.9: the radios live in the Solve-for pill group now, not
+        // beside the fields — look them up by name.
+        const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
 
         if (key === activeKey) {
             inputGroups[key].classList.add('active-target');
             if (inputs[key]) {
                 inputs[key].readOnly = true;
-                inputs[key].placeholder = t(lang, 'willBeCalculated');
+                // No placeholder: the field keeps its last computed value
+                // and the "Calculated" badge on its label says what it is.
+                inputs[key].placeholder = '';
             }
             // Ensure visual sync: check the radio if it exists
             if (radio) radio.checked = true;
@@ -164,6 +167,19 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
             }
             if (radio) radio.checked = false;
         }
+
+        // "Calculated" badge on the target field's label
+        const badge = inputGroups[key].parentElement
+            ? inputGroups[key].parentElement.querySelector(`[data-badge-for="${key}"]`)
+            : null;
+        if (badge) badge.classList.toggle('hidden', key !== activeKey);
+    });
+
+    // Sync the Solve-for pill highlight (single choke point: every target
+    // change flows through here — radios, reset, history, equalize).
+    document.querySelectorAll('.solve-pill').forEach(pill => {
+        const pillRadio = pill.querySelector('input[type="radio"]');
+        if (pillRadio) pill.classList.toggle('is-selected', pillRadio.value === activeKey);
     });
 }
 /**

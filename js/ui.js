@@ -375,7 +375,7 @@ function updateLangUI(lang) {
         const el = document.getElementById(id);
         if (el) {
             const isReadOnly = el.hasAttribute('readonly');
-            el.placeholder = isReadOnly ? t(lang, 'willBeCalculated') : t(lang, 'inputPlaceholder');
+            el.placeholder = isReadOnly ? '' : t(lang, 'inputPlaceholder');
         }
     });
 

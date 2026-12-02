@@ -552,17 +552,14 @@
 
             const isRTL = document.documentElement.dir === 'rtl';
 
-            // v2.9.3: the top solver selector was removed, so the tooltip
-            // always attaches to the radio buttons beside the fields.
+            // v2.9.9: the tooltip attaches to the Solve-for pill group and
+            // sits below it (the centred top arrow points up at the group).
             let attachTo = null;
-            let arrowClass = 'from-radio';
+            let arrowClass = 'from-top';
 
-            const firstRadio = document.querySelector('input[name="calc-target"][value="amount"]');
-            if (!firstRadio) return;
-            const radioContainer = firstRadio.closest('.input-group');
-            if (!radioContainer) return;
-            attachTo = radioContainer;
-            arrowClass = isRTL ? 'from-radio rtl-arrow' : 'from-radio';
+            const solveGroup = document.getElementById('solve-for-group');
+            if (!solveGroup) return;
+            attachTo = solveGroup;
 
             // Create tooltip element
             const tooltip = document.createElement('div');
@@ -577,7 +574,7 @@
             contentDiv.appendChild(infoIcon.firstElementChild);
 
             const textSpan = document.createElement('span');
-            textSpan.textContent = t(AppState.lang, 'tutorialTooltip');
+            textSpan.textContent = t(AppState.lang, 'tutorialTooltipSolver');
             contentDiv.appendChild(textSpan);
 
             const dismissBtn = document.createElement('button');
@@ -589,18 +586,14 @@
             tooltip.appendChild(contentDiv);
             tooltip.appendChild(dismissBtn);
 
-            // Position next to the radio buttons
+            // Position below the Solve-for pills (base arrow points up)
             attachTo.style.position = 'relative';
             attachTo.style.overflow = 'visible';
-            tooltip.style.top = '50%';
-            tooltip.style.transform = 'translateY(-50%)';
-
-            if (isRTL) {
-                tooltip.style.right = '48px';
-                tooltip.style.left = 'auto';
-            } else {
-                tooltip.style.left = '48px';
-            }
+            tooltip.style.top = 'calc(100% + 10px)';
+            tooltip.style.transform = 'none';
+            tooltip.style.left = '0';
+            tooltip.style.right = '0';
+            tooltip.style.marginInline = 'auto';
             attachTo.appendChild(tooltip);
 
             // Dismiss handler
@@ -1113,13 +1106,16 @@
         }
 
 
-        // --- RADIO BUTTON LISTENER ---
+        // --- SOLVE-FOR PILL LISTENER ---
         document.querySelectorAll('input[name="calc-target"]').forEach(radio => {
             radio.addEventListener('change', (e) => {
                 AppState.activeKey = e.target.value;
                 // Clear errors on mode switch
                 Object.values(errorLabels).forEach(el => el.classList.add('hidden'));
                 if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+                // v2.9.9: switching the target never recalculates — the shown
+                // result belongs to the old target, so mark it stale.
+                markResultStale();
                 if (typeof haptic !== 'undefined') haptic('light');
             });
         });
@@ -1142,24 +1138,26 @@
                 validateInput(key);
                 // Refresh chip when rate or period changes (self-covering formula depends on them)
                 if (key === 'rate' || key === 'period') updateSelfCoveringChip();
+                // v2.9.9: any edit makes the shown result stale — it is only
+                // refreshed by Calculate (or Enter), never while typing.
+                markResultStale();
             });
 
             input.addEventListener('blur', () => {
+                // v2.9.9: blur never changes the target. Clearing a field
+                // just leaves it empty — the target only changes via the
+                // Solve-for pills above the form.
                 if (input.value.trim() !== '') {
                     validateInput(key);
                     if (key === 'rate' && typeof formatRateInputBlur === 'function') formatRateInputBlur(input);
-                } else if (key !== AppState.activeKey) {
-                    // v2.9.3: a field left empty becomes the field to calculate
-                    // (the early "just clear it" behaviour, with the radio now
-                    // showing the choice explicitly). Done on blur, not on
-                    // input, so clearing a field to retype a new value does
-                    // not flip the target mid-edit.
-                    const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
-                    if (radio) {
-                        radio.checked = true;
-                        radio.dispatchEvent(new Event('change', { bubbles: true }));
-                        if (typeof window.triggerLiveRecalculate === 'function') window.triggerLiveRecalculate();
-                    }
+                }
+            });
+
+            // v2.9.9: the target field is read-only — focusing it explains
+            // how to edit it instead of silently flipping the target.
+            input.addEventListener('focus', () => {
+                if (key === AppState.activeKey && typeof showToast === 'function') {
+                    showToast(t(AppState.lang, 'changeSolveForHint'), 'normal');
                 }
             });
         });
@@ -1899,7 +1897,47 @@
         });
     }
 
+    // v2.9.9: stale-result marking. The shown result belongs to the inputs
+    // as they were at the last Calculate; any later edit (or a Solve-for
+    // switch) marks it stale until the user commits with Calculate/Enter.
+    function markResultStale() {
+        if (!AppState.lastRes) return;
+        const banner = document.getElementById('stale-result-card');
+        if (banner) banner.classList.remove('hidden');
+        const summary = document.getElementById('summary-section');
+        if (summary) summary.classList.add('result-stale');
+        const bar = document.getElementById('ux-mobile-bottom-bar');
+        if (bar) bar.classList.add('result-stale');
+    }
+
+    function clearResultStale() {
+        const banner = document.getElementById('stale-result-card');
+        if (banner) banner.classList.add('hidden');
+        const summary = document.getElementById('summary-section');
+        if (summary) summary.classList.remove('result-stale');
+        const bar = document.getElementById('ux-mobile-bottom-bar');
+        if (bar) bar.classList.remove('result-stale');
+    }
+
+    // Commit bridge for controls that make a complete, deliberate choice
+    // (e.g. tenor chips): calculate when the form is complete, otherwise
+    // just mark the shown result stale.
+    window.commitCalculation = function () {
+        if (typeof coreInputsFilled === 'function' && coreInputsFilled()) appCalculate();
+        else markResultStale();
+    };
+
     function appCalculate() {
+        // v2.9.9: an empty field is not an error to shake about — say
+        // plainly what is missing and keep the old result (marked stale).
+        const missing = CORE_KEYS.some(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));
+        if (missing) {
+            showToast(t(AppState.lang, 'fillAllValues'), 'error');
+            if (typeof haptic !== 'undefined') haptic('error');
+            markResultStale();
+            return;
+        }
+
         let isValid = true;
         CORE_KEYS.forEach(key => {
             if (key === AppState.activeKey) return;
@@ -2027,6 +2065,8 @@
                 totalStamp: totalStamp,
                 freq: freq
             };
+
+            clearResultStale();
 
             document.getElementById('summary-rate').textContent = R.toFixed(2) + '%';
             document.getElementById('summary-principal').textContent = displayFmt(P);
@@ -2354,6 +2394,7 @@
         const defaultRadio = document.querySelector('input[name="calc-target"][value="installment"]');
         if (defaultRadio) defaultRadio.checked = true;
         if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        clearResultStale();
 
         Object.values(errorLabels).forEach(e => {
             if (e) e.classList.add('hidden');
