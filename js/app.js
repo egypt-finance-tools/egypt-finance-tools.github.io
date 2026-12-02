@@ -1996,11 +1996,15 @@
             AppState.activeKey = checkedRadio.value;
             if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
         }
-        // v2.9.9: an empty field is not an error to shake about — say
-        // plainly what is missing and keep the old result (marked stale).
-        const missing = CORE_KEYS.some(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));
-        if (missing) {
-            showToast(t(AppState.lang, 'fillAllValues'), 'error');
+        // v2.9.15: an empty field is not an error to shake about — say
+        // plainly WHICH fields are missing and keep the old result
+        // (marked stale). The toast names them, and each empty field
+        // gets its red error state so the user can see it at a glance.
+        const missingKeys = CORE_KEYS.filter(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));
+        if (missingKeys.length > 0) {
+            missingKeys.forEach(key => { if (typeof validateInput === 'function') validateInput(key, true); });
+            const names = missingKeys.map(key => t(AppState.lang, HERO_LABEL_KEYS[key] || key)).join(AppState.lang === 'ar' ? '، ' : ', ');
+            showToast(t(AppState.lang, 'fillRequiredFields').replace('{fields}', names), 'error');
             if (typeof haptic !== 'undefined') haptic('error');
             markResultStale();
             return;

@@ -167,13 +167,14 @@
     function applyFeatureFieldSteppers() {
         if (document.__ux_steppers_bound) return;
         document.__ux_steppers_bound = true;
-        document.addEventListener('click', (e) => {
-            const btn = e.target && e.target.closest ? e.target.closest('.stepper-btn') : null;
-            if (!btn) return;
+
+        // One step, shared by a tap, a keyboard press, and each tick
+        // of a long-press repeat.
+        const stepButton = (btn, withHaptic) => {
             const key = btn.dataset.stepFor;
             const step = parseFloat(btn.dataset.step);
             const input = document.getElementById(STEPPER_INPUTS[key] || '');
-            if (!input || input.readOnly || isNaN(step)) return;
+            if (!input || input.readOnly || isNaN(step)) return false;
             const raw = (input.value || '').replace(/[^0-9.]/g, '');
             let cur = parseFloat(raw);
             if (isNaN(cur)) cur = 0;
@@ -194,7 +195,58 @@
             input.dispatchEvent(new Event('input', { bubbles: true }));
             if (key === 'period' && typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
             if (typeof window.commitCalculation === 'function') window.commitCalculation();
-            if (typeof haptic !== 'undefined') haptic('light');
+            if (withHaptic && typeof haptic !== 'undefined') haptic('light');
+            return true;
+        };
+
+        // Buttons currently repeating (a Set, so two fingers on two
+        // buttons do not clobber each other).
+        const repeating = new Set();
+        const stopRepeat = (btn) => {
+            if (btn && btn._repeatTimer) { clearTimeout(btn._repeatTimer); btn._repeatTimer = null; }
+            repeating.delete(btn);
+        };
+        const stopAllRepeats = () => { [...repeating].forEach(stopRepeat); };
+        // The timestamp of the last pointer contact, refreshed on press
+        // and on release: the click that follows a pointer tap is
+        // skipped, because the press already stepped.
+        const notePointer = (btn) => { btn._ptrDownAt = Date.now(); };
+
+        // v2.9.15: press-and-hold. One step immediately, then — after a
+        // short pause — repeat faster and faster until released.
+        document.addEventListener('pointerdown', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('.stepper-btn') : null;
+            if (!btn || btn.disabled) return;
+            notePointer(btn);
+            stepButton(btn, true);
+            let interval = 160;
+            const tick = () => {
+                stepButton(btn, false);
+                notePointer(btn);
+                interval = Math.max(40, interval * 0.88);
+                btn._repeatTimer = setTimeout(tick, interval);
+            };
+            btn._repeatTimer = setTimeout(tick, 400);
+            repeating.add(btn);
+        });
+        document.addEventListener('pointerup', (e) => {
+            [...repeating].forEach(notePointer);
+            stopAllRepeats();
+        });
+        document.addEventListener('pointercancel', () => stopAllRepeats());
+        // A long press on a phone can summon the context menu — never on a stepper.
+        document.addEventListener('contextmenu', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('.stepper-btn') : null;
+            if (btn) e.preventDefault();
+        });
+
+        // Tap / keyboard: one step. A click that follows a pointer press
+        // is skipped — the press already stepped.
+        document.addEventListener('click', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('.stepper-btn') : null;
+            if (!btn) return;
+            if (btn._ptrDownAt && Date.now() - btn._ptrDownAt < 300) return;
+            stepButton(btn, true);
         });
     }
 

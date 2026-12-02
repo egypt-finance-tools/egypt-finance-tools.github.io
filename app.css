@@ -3534,6 +3534,9 @@ html, body, input, select, textarea, button, table {
    The target field's steppers hide (it is read-only). Steps:
    amount/installment +/-100, rate +/-0.25, period +/-1 month. */
 .stepper-btn {
+    /* v2.9.15: a long press must not scroll the page or summon a
+       double-tap zoom while the value is repeating. */
+    touch-action: none;
     flex: 0 0 auto;
     width: 2rem;
     min-width: 2rem;
