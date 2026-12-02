@@ -109,11 +109,11 @@
                     if (!el || el.nodeType !== 1) return;
                     const k = el.getAttribute('data-lang-key');
                     if (k && ar[k]) {
-                        if (el.id === 'date-label') {
-                            el.textContent = ar.bookingDateLabel;
-                        } else if (k === 'iosMsg') {
+                        if (k === 'iosMsg') {
+                            // v2.9.21 (#41): iosMsg is a real key now, with a
+                            // {icon} placeholder for the share glyph.
                             const shareIcon = '<svg class="w-5 h-5 inline text-blue-400 mx-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>';
-                            el.innerHTML = (ar.iosInstallBody || '') + ' ' + shareIcon + ' ' + (ar.iosInstallFoot || '');
+                            el.innerHTML = ar.iosMsg.replace('{icon}', shareIcon);
                         } else if (k === 'scheduleButton') {
                             el.textContent = ar.scheduleButton;
                         } else {
@@ -133,7 +133,11 @@
                     if (el.tagName === 'INPUT' && el.id) {
                         const isReadOnly = el.hasAttribute('readonly');
                         if (isReadOnly) el.placeholder = '';
-                        else if (!isReadOnly && ar.inputPlaceholder && !el.placeholder.includes('/')) el.placeholder = ar.inputPlaceholder;
+                        // v2.9.21 (#39): inputs carrying an example placeholder
+                        // (data-example-placeholder) keep it — the generic
+                        // "enter value" text used to erase 19.0 / 21.0 / 36
+                        // / 1 / 0.2 on Arabic first paint.
+                        else if (!isReadOnly && ar.inputPlaceholder && !el.placeholder.includes('/') && !el.hasAttribute('data-example-placeholder')) el.placeholder = ar.inputPlaceholder;
                     }
                 }
                 function scanAndTranslate(root) {
@@ -812,7 +816,7 @@
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                                 <div>
                                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-400 mb-1"
-                                        id="date-label" for="start-date-display" data-lang-key="startDateLabel">Start
+                                        id="date-label" for="start-date-display" data-lang-key="bookingDateLabel">Start
                                         Date</label>
                                     <div class="input-group relative">
                                         <input type="text" inputmode="numeric" id="start-date-display"
@@ -1144,7 +1148,7 @@
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="td2RateLabel" for="td2-rate">New Certificate Rate (%):</label>
                                         <div class="input-group h-10 px-2 flex items-center" id="group-td2-rate">
-                                            <input type="text" inputmode="decimal" id="td2-rate" placeholder="19.0" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                                            <input type="text" inputmode="decimal" id="td2-rate" data-example-placeholder placeholder="19.0" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                     </div>
                                     <div>
@@ -1205,13 +1209,13 @@
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssLoanRateLabel" for="ss-loan-rate">Loan Rate (%):</label>
                                         <div class="input-group h-10 px-2 flex items-center" id="group-ss-loan-rate">
-                                            <input type="text" inputmode="decimal" id="ss-loan-rate" placeholder="21.0" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                                            <input type="text" inputmode="decimal" id="ss-loan-rate" data-example-placeholder placeholder="21.0" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                     </div>
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssPeriodLabel" for="ss-loan-period">Period (months):</label>
                                         <div class="input-group h-10 px-2 flex items-center" id="group-ss-period">
-                                            <input type="text" inputmode="numeric" pattern="[0-9]*" id="ss-loan-period" value="36" placeholder="36" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                                            <input type="text" inputmode="numeric" pattern="[0-9]*" id="ss-loan-period" data-example-placeholder value="36" placeholder="36" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                         <div class="mt-1 flex justify-end">
                                             <button type="button" id="ss-match-cd1-btn" class="hidden text-[9.5px] sm:text-[10px] font-bold text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-100 bg-green-100/80 hover:bg-green-200 dark:bg-green-900/60 dark:hover:bg-green-900 px-1.5 py-0.5 rounded transition-colors whitespace-nowrap cursor-pointer truncate max-w-full" title="Match certificate maturity">
@@ -1222,13 +1226,13 @@
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssAdminFeesInputLabel" for="ss-admin-fees">Admin Fees (%):</label>
                                         <div class="input-group h-10 px-2 flex items-center" id="group-ss-admin-fees">
-                                            <input type="text" inputmode="decimal" id="ss-admin-fees" value="1" placeholder="1" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                                            <input type="text" inputmode="decimal" id="ss-admin-fees" data-example-placeholder value="1" placeholder="1" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                     </div>
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssStampRateInputLabel" for="ss-stamp-rate">Stamp Rate (%):</label>
                                         <div class="input-group h-10 px-2 flex items-center" id="group-ss-stamp-rate">
-                                            <input type="text" inputmode="decimal" id="ss-stamp-rate" value="0.2" placeholder="0.2" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                                            <input type="text" inputmode="decimal" id="ss-stamp-rate" data-example-placeholder value="0.2" placeholder="0.2" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                     </div>
 

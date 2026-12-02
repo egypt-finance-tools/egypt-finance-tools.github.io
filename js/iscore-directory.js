@@ -1242,7 +1242,11 @@
     // - No query: browsing mode — inactive hidden unless the toggle is off.
     // - Query: inactive records DO match (the original shows them when
     //   searched by code or name), but score lower than active ones.
-    function evalMatch(raw) {
+    // preFilter: records that pass the current notesOnly/category
+    // pre-filter (used only to scope hasPhraseMatch — matchFn itself
+    // stays category-agnostic so the per-category counts stay correct).
+    // v2.9.21 (#44)
+    function evalMatch(raw, preFilter) {
         const rawTrim = (raw || '').trim();
         if (!rawTrim) {
             return {
@@ -1265,7 +1269,11 @@
                     if (isAscii) {
                         return r._code.includes(q) || r._wordsEnSig.some(w => w.startsWith(q)) || r._aliasWords.some(w => w.startsWith(q));
                     }
-                    return r._words.some(w => w.startsWith(q)) || r._arNorm.includes(q);
+                    // v2.9.21 (#45): a single Arabic letter matches a word
+                    // START only. The old `includes` arm matched a huge
+                    // share of the directory (e.g. 'ب'), and every hit
+                    // scored the same, so ordering fell back to code sort.
+                    return r._words.some(w => w.startsWith(q));
                 },
                 scoreFn: r => (r._code.startsWith(q) ? 1000 : 500) + (!r.inactive ? 200 : 0),
                 isSearch: true
@@ -1279,10 +1287,17 @@
         const phraseRe = new RegExp('(?:^|\\s)' + escapedTokens.join('\\s+') + '(?=\\s|$)', 'i');
         const barePhraseRe = new RegExp(tokens.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'), 'i');
 
-        const hasPhraseMatch = records.some(r =>
+        // v2.9.21 (#44): scope the phrase gate to the records that pass
+        // the active filters. The old global scan meant that, with
+        // "With notes only" on, if the only phrase match had no note,
+        // the result was empty even though token-AND records WITH notes
+        // existed that the fallback branch would have returned (same
+        // for a phrase match in another category).
+        const pre = preFilter || (() => true);
+        const hasPhraseMatch = records.some(r => pre(r) && (
             phraseRe.test(r._arNorm) || (r._aliasNorm && phraseRe.test(r._aliasNorm)) ||
             barePhraseRe.test(r._enNorm) || barePhraseRe.test(r._catNorm) || r._code.includes(qNorm)
-        );
+        ));
 
         const matchFn = r => {
             if (state.notesOnly && !r.note) return false;
@@ -1328,8 +1343,17 @@
             const re = new RegExp('(' + escaped + ')', 'gi');
             return escapedRaw.replace(re, '<mark class="iscore-mark">$1</mark>');
         }
-        let pattern = '';
-        for (const ch of qTrim) {
+        // v2.9.21 (#46): search strips a leading ال for matching, so
+        // the highlight must match with or without it ("البنك" highlights
+        // "بنك" too). The ال itself matches its alef variants.
+        let q = qTrim;
+        let alPrefix = '';
+        if (q.startsWith('ال') && q.length > 2) {
+            alPrefix = '(?:[اأإآٱ]ل)?';
+            q = q.slice(2);
+        }
+        let pattern = alPrefix;
+        for (const ch of q) {
             if (/[اأإآٱ]/.test(ch)) pattern += '[اأإآٱ]';
             else if (/[يىئ]/.test(ch)) pattern += '[يىئ]';
             else if (/[هة]/.test(ch)) pattern += '[هة]';
@@ -1463,11 +1487,11 @@
                         ${badge}
                     </div>
                     <div class="iscore-name-sub select-text" lang="${lang === 'en' ? 'ar' : 'en'}" dir="${lang === 'en' ? 'rtl' : 'ltr'}">${hl(lang === 'en' ? r.ar : r.en, raw)}</div>
-                    ${r.alias ? `<div class="iscore-meta select-text">${esc(tr('iscoreAlsoKnownAs'))}${esc(r.alias)}</div>` : ''}
-                    ${r.note ? `<div class="iscore-note select-text"><span class="select-none" aria-hidden="true">${NOTE_ICONS[r.status] || NOTE_ICONS.default}</span><span>${esc(r.note)}</span></div>` : ''}
+                    ${r.alias ? `<div class="iscore-meta select-text">${esc(tr('iscoreAlsoKnownAs'))}${hl(r.alias, raw)}</div>` : ''}
+                    ${r.note ? `<div class="iscore-note select-text"><span class="select-none" aria-hidden="true">${NOTE_ICONS[r.status] || NOTE_ICONS.default}</span><span>${hl(r.note, raw)}</span></div>` : ''}
                 </td>
                 <td class="iscore-tc-cat">
-                    <span class="iscore-tag select-none" title="${esc(catLabel(r.category))}">${esc(catShort(r.category))}</span>
+                    <span class="iscore-tag select-none" title="${esc(catLabel(r.category))}">${hl(catShort(r.category), raw)}</span>
                 </td>
             </tr>
         `;
@@ -1483,7 +1507,9 @@
         if (!searchInput) return;
 
         const raw = searchInput.value.trim();
-        const ev = evalMatch(raw);
+        // v2.9.21 (#44): the pre-filter for the phrase gate — the records
+        // that would actually appear (notesOnly + the selected category).
+        const ev = evalMatch(raw, r => (!state.notesOnly || !!r.note) && (state.cat === 'الكل' || r.category === state.cat));
 
         // One pass: per-category counts (search-aware, before the category
         // filter) and the filtered list, exactly like the original.
@@ -1523,8 +1549,13 @@
         // in the original's default: inactive hidden, notes off).
         const toggleHist = document.getElementById('iscore-toggle-hist');
         if (toggleHist) {
-            toggleHist.setAttribute('aria-pressed', state.hideHist ? 'true' : 'false');
-            toggleHist.classList.toggle('is-active', state.hideHist);
+            // v2.9.21 (#42): search always reveals cancelled/historical
+            // (the approved v2.9.7 behaviour), so while a query is
+            // present the pill is shown as inactive — it is not applying,
+            // and showing it pressed would lie about the results.
+            const pillActive = state.hideHist && !raw;
+            toggleHist.setAttribute('aria-pressed', pillActive ? 'true' : 'false');
+            toggleHist.classList.toggle('is-active', pillActive);
         }
         const toggleNotes = document.getElementById('iscore-toggle-notes');
         if (toggleNotes) {
@@ -1568,7 +1599,15 @@
         if (countSpan) {
             // Browsing with inactive hidden: the original says how many
             // are available and how many are hidden; otherwise "of total".
-            if (state.hideHist && !raw) {
+            if (state.cat !== 'الكل') {
+                // v2.9.21 (#43): with a category selected, state the
+                // category total as the denominator — "N of 1081" and
+                // "N available (380 hidden)" both misstate it. c[] is
+                // the search-aware per-category count, before the
+                // category filter.
+                const catTotal = c[state.cat] || 0;
+                countSpan.innerHTML = `<strong>${filtered.length.toLocaleString('en-US')}</strong> <span class="text-slate-500 dark:text-slate-400 font-normal">${esc(tr('iscoreCountOfCat').replace('{total}', catTotal.toLocaleString('en-US')).replace('{category}', catLabel(state.cat)))}</span>`;
+            } else if (state.hideHist && !raw) {
                 countSpan.innerHTML = `<strong>${filtered.length.toLocaleString('en-US')}</strong> <span class="text-slate-500 dark:text-slate-400 font-normal">${esc(tr('iscoreCountAvailable').replace('{hidden}', inactiveN.toLocaleString('en-US')))}</span>`;
             } else {
                 countSpan.innerHTML = `<strong>${filtered.length.toLocaleString('en-US')}</strong> <span class="text-slate-500 dark:text-slate-400 font-normal">${esc(tr('iscoreCountOf').replace('{total}', total.toLocaleString('en-US')))}</span>`;
@@ -1604,7 +1643,11 @@
                 x.code,
                 x.ar,
                 x.en,
-                x.category,
+                // v2.9.21 (#47): the Category column was raw Arabic even
+                // in English mode, although catLabel() already translates
+                // every category. Alias/note stay Arabic-only — the data
+                // has no English for them.
+                catLabel(x.category),
                 x.cancelled ? tr('iscoreCancelledBadge') : (x.status === 'historical' ? tr('iscoreHistoricalBadge') : (x.unv ? tr('iscoreUnverifiedBadge') : tr('iscoreStatusRegistered'))),
                 x.alias || '',
                 x.note || ''
@@ -1622,8 +1665,11 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         if (typeof window.showToast === 'function') {
-            const lang = document.documentElement.lang || 'ar';
-            window.showToast(lang === 'ar' ? 'تم تصدير ملف CSV بنجاح' : 'CSV exported successfully', 'success');
+            // v2.9.21 (#47): the toast goes through the dictionary (it
+            // was hardcoded, and it tested document.documentElement.lang
+            // === 'ar' exactly while curLang() slices 2 chars, so
+            // lang="ar-EG" showed English).
+            window.showToast(tr('iscoreCsvExported'), 'success');
         }
     }
 

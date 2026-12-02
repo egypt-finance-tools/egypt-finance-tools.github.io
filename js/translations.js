@@ -128,8 +128,7 @@ const txt = {
         installManualHint: "Open your browser menu and select \"Install\" or \"Add to Home Screen\"",
         alreadyInstalled: "App is already installed!",
         iosInstallHead: "Install this app on your iPhone:",
-        iosInstallBody: "Tap",
-        iosInstallFoot: "then select <strong>\"Add to Home Screen\"</strong>",
+        iosMsg: "Tap {icon} then select <strong>\"Add to Home Screen\"</strong>",
         aboutTitle: "About",
         aboutDesc: "A professional loan calculator PWA designed for accurate financial planning.",
         devContact: "Developer Contact",
@@ -159,11 +158,11 @@ const txt = {
         aboutBtn: "About App",
         iscoreDirBtn: "i-Score Codes Directory",
         iscoreDirTitle: "i-Score Codes Directory",
-        iscoreDirSubtitle: "Official & Historical DPID Codes in Egypt",
+        iscoreDirSubtitle: "DPID Codes in Egypt \u2014 Banking & Non-Bank Finance",
         iscoreSearchPlaceholder: "Search by code or entity name...",
         iscoreAllEntities: "All Entities",
         iscoreExportCsv: "Export CSV",
-        iscoreHideHistorical: "Hide Historical Codes",
+        iscoreHideHistorical: "Hide cancelled & historical",
         iscoreNotesOnly: "With Notes Only",
         iscoreSortCode: "DPID Code",
         iscoreSortName: "Entity Name",
@@ -187,10 +186,12 @@ const txt = {
         iscoreCsvStatus: "Status",
         iscoreCsvAlias: "Also known as / Brand",
         iscoreCsvNote: "Notes",
+        iscoreCsvExported: "CSV exported successfully",
         iscoreAlsoKnownAs: "Also known as: ",
         iscoreClearCatFilter: "Remove category filter",
         iscoreClearSearch: "Clear search",
         iscoreCountOf: "of {total} entities",
+        iscoreCountOfCat: "of {total} in {category}",
         iscoreColCode: "DPID Code",
         iscoreColEntity: "Entity",
         iscoreColCat: "Category",
@@ -565,8 +566,7 @@ const txt = {
         installManualHint: "افتح قائمة المتصفح واختر \"تثبيت\" أو \"إضافة إلى الشاشة الرئيسية\"",
         alreadyInstalled: "التطبيق مثبت بالفعل!",
         iosInstallHead: "لتثبيت التطبيق على الآيفون:",
-        iosInstallBody: "اضغط على",
-        iosInstallFoot: "ثم اختر <strong>\"إضافة إلى الشاشة الرئيسية\"</strong>",
+        iosMsg: "اضغط على {icon} ثم اختر <strong>\"إضافة إلى الشاشة الرئيسية\"</strong>",
         aboutTitle: "عن التطبيق",
         aboutDesc: "تطبيق حاسبة قروض احترافي مصمم للتخطيط المالي الدقيق.",
         devContact: "معلومات المطور",
@@ -600,7 +600,7 @@ const txt = {
         iscoreSearchPlaceholder: "ابحث بالكود أو اسم الجهة...",
         iscoreAllEntities: "كل الجهات",
         iscoreExportCsv: "تصدير CSV",
-        iscoreHideHistorical: "إخفاء الأكواد التاريخية",
+        iscoreHideHistorical: "إخفاء الملغي والتاريخي",
         iscoreNotesOnly: "ما عليه ملاحظات فقط",
         iscoreSortCode: "الكود الائتماني (DPID)",
         iscoreSortName: "اسم الجهة (أبجديًا)",
@@ -624,10 +624,12 @@ const txt = {
         iscoreCsvStatus: "الحالة",
         iscoreCsvAlias: "أسماء بديلة / العلامة التجارية",
         iscoreCsvNote: "الملاحظات",
+        iscoreCsvExported: "تم تصدير ملف CSV بنجاح",
         iscoreAlsoKnownAs: "يُعرف أيضًا: ",
         iscoreClearCatFilter: "إزالة فلتر التصنيف",
         iscoreClearSearch: "مسح البحث",
         iscoreCountOf: "من {total} جهة",
+        iscoreCountOfCat: "من {total} في {category}",
         iscoreColCode: "كود DPID",
         iscoreColEntity: "الجهة",
         iscoreColCat: "التصنيف",
@@ -888,7 +890,10 @@ const txt = {
 function t(lang, key) {
     if (txt[lang] && txt[lang][key]) return txt[lang][key];
     if (txt['en'] && txt['en'][key]) return txt['en'][key];
-    return key; // Return key as last resort so it's visible
+    // v2.9.21 (#41): never leak the raw camelCase key into the UI. A
+    // missing key renders as empty text (or a visible ⚠key marker when
+    // the debug flag is on, so it is still findable in dev).
+    return (typeof window !== 'undefined' && window.DEBUG_MODE) ? '\u26a0' + key : '';
 }
 
 // Global exposure for non-module scripts

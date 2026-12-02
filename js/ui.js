@@ -323,13 +323,11 @@ function updateLangUI(lang) {
     document.title = t(lang, 'appTitle');
 
     document.querySelectorAll('[data-lang-key]').forEach(e => {
-        if (e.id === 'date-label') {
-            // Always use bookingDateLabel since this field is only visible in advanced mode
-            e.textContent = t(lang, 'bookingDateLabel');
-        }
-        else if (e.dataset.langKey === 'iosMsg') {
+        if (e.dataset.langKey === 'iosMsg') {
+            // v2.9.21 (#41): iosMsg is a real key now, with a {icon}
+            // placeholder for the share glyph.
             const shareIcon = `<svg class="w-5 h-5 inline text-blue-400 mx-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>`;
-            e.innerHTML = `${t(lang, 'iosInstallBody')} ${shareIcon} ${t(lang, 'iosInstallFoot')}`;
+            e.innerHTML = t(lang, 'iosMsg').replace('{icon}', shareIcon);
         }
         else if (e.dataset.langKey === 'scheduleButton') {
             // Use correct key based on whether schedule is currently visible
@@ -353,6 +351,9 @@ function updateLangUI(lang) {
         const el = document.getElementById(id);
         if (el) {
             const isReadOnly = el.hasAttribute('readonly');
+            // v2.9.21 (#39): inputs carrying an example placeholder keep
+            // it (19.0 / 21.0 / 36 / 1 / 0.2) instead of the generic text.
+            if (!isReadOnly && el.hasAttribute('data-example-placeholder')) return;
             el.placeholder = isReadOnly ? '' : t(lang, 'inputPlaceholder');
         }
     });
