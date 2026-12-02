@@ -61,9 +61,15 @@ function fmt(n) {
     return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-// Safe float parsing
+// Safe float parsing — strips grouping/space/percent and normalises
+// Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩) and the Arabic decimal (٫) /
+// thousands (٬) separators to ASCII, so pasted or locale-formatted
+// values parse instead of becoming NaN or 1.
 function safeParseFloat(v) {
-    const clean = String(v).replace(/,/g, '');
+    const clean = String(v)
+        .replace(/[,\s%٬]/g, '')
+        .replace(/٫/g, '.')
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     const n = parseFloat(clean);
     return isNaN(n) ? NaN : n;
 }
@@ -233,13 +239,20 @@ function solveRateNewton(P, N, M, freq = 1) {
  * @param {number} N - Number of periods
  * @param {number} M - Periodic installment
  * @param {number} [freq=1] - Installment frequency in months (1=monthly, 3=quarterly)
- * @returns {number} Annualized rate percentage
+ * @returns {number|null} Annualized rate percentage, or null if unconverged
  */
 function solveRateBisection(P, N, M, freq = 1) {
     const annualMultiplier = (12 / (freq || 1)) * 100;
+    // v2.9.16 (#1): two tolerances. The early return keeps the old
+    // tight 1e-7 so a converged rate stays precise to the piastre
+    // (the existing tests assert the principal to within 1.0). The
+    // post-loop check uses Newton's looser currency tolerance to
+    // detect a bracket that never contained the root.
+    const tol = Math.max(0.1, P * 0.0001);
+    const epsilon = 0.0000001;
+    const residual = (i) => (M / i) * (1 - Math.pow(1 + i, -N)) - P;
     let low = 0.00001;
     let high = 1.0;
-    let epsilon = 0.0000001;
     let i = 0;
 
     for (let check = 0; check < 10; check++) {
@@ -264,6 +277,9 @@ function solveRateBisection(P, N, M, freq = 1) {
             high = i;
         }
     }
+    // Post-loop residual check (same as Newton): never return an
+    // unconverged rate silently.
+    if (!Number.isFinite(i) || i <= 0 || Math.abs(residual(i)) > tol) return null;
     return i * annualMultiplier;
 }
 
@@ -278,7 +294,7 @@ function calculateLoan(inputs, activeKey, freq) {
     if (!freq || freq < 1) freq = 1;
     const P = safeParseFloat(inputs.amount);
     const R = safeParseFloat(inputs.rate);
-    let N = parseInt(inputs.period);
+    let N = parseInt(inputs.period, 10);
     const M = safeParseFloat(inputs.installment);
 
     let resP = P, resR = R, resN = N, resM = M, valid = false;
@@ -292,7 +308,10 @@ function calculateLoan(inputs, activeKey, freq) {
         if (activeKey === 'installment') {
             if (P > 0 && R >= 0 && N > 0) {
                 const i = R / 100 * (freq / 12);
-                resM = i === 0 ? P / N : P * i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1);
+                // v2.9.16 (#2): round like every other branch, so the
+                // displayed installment, the schedule and lastRes.M agree
+                // to the piastre.
+                resM = round2(i === 0 ? P / N : P * i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1));
                 valid = true;
             }
         }
@@ -323,8 +342,12 @@ function calculateLoan(inputs, activeKey, freq) {
                     if (resN <= 0) resN = 1;
                     if (resN <= MAX_MONTHS) {
                         valid = true;
-                        isFractional = Math.abs(resN - exactN) > 0.005;
                         equalM = round2(P / resN);
+                        // v2.9.16 (#3): isFractional is a money question,
+                        // not a period fraction — the equalise offer
+                        // matters when the final installment actually
+                        // differs from M by at least a piastre.
+                        isFractional = Math.abs(equalM - M) >= 0.01;
                     }
                 } else if (M > P * i) {
                     exactN = Math.log(M / (M - P * i)) / Math.log(1 + i);
@@ -332,8 +355,8 @@ function calculateLoan(inputs, activeKey, freq) {
                     if (resN <= 0) resN = 1;
                     if (resN <= MAX_MONTHS) {
                         valid = true;
-                        isFractional = Math.abs(resN - exactN) > 0.005;
                         equalM = round2(P * i * Math.pow(1 + i, resN) / (Math.pow(1 + i, resN) - 1));
+                        isFractional = Math.abs(equalM - M) >= 0.01;
                     }
                     else valid = false;
                 }
@@ -360,20 +383,26 @@ function calculateLoan(inputs, activeKey, freq) {
                     if (resR === null || !isFinite(resR) || resR <= 0) {
                         resR = solveRateBisection(P, N, M, freq);
                     }
+                    // v2.9.16 (#1): if neither solver converged there is
+                    // no rate to report — do not round a null into 0
+                    // and call it a success.
+                    if (resR === null || !isFinite(resR) || resR <= 0) {
+                        valid = false;
+                    } else {
+                        // Commit the 2-decimal rounded rate
+                        const exactR = resR;
+                        resR = round2(exactR);
 
-                    // Commit the 2-decimal rounded rate
-                    const exactR = resR;
-                    resR = round2(exactR);
+                        // Re-derive installment from the committed 2-decimal rate for schedule consistency
+                        const committedI = resR / 100 * (freq / 12);
+                        if (committedI > 0) {
+                            resM = round2(P * committedI * Math.pow(1 + committedI, N) / (Math.pow(1 + committedI, N) - 1));
+                        }
+                        targetM = M;
+                        diffM = round2(resM - targetM);
 
-                    // Re-derive installment from the committed 2-decimal rate for schedule consistency
-                    const committedI = resR / 100 * (freq / 12);
-                    if (committedI > 0) {
-                        resM = round2(P * committedI * Math.pow(1 + committedI, N) / (Math.pow(1 + committedI, N) - 1));
+                        valid = true;
                     }
-                    targetM = M;
-                    diffM = round2(resM - targetM);
-
-                    valid = true;
                 }
             }
         }
@@ -463,6 +492,11 @@ function calculateInstallmentDetails({ m, N, openingBalInt, MInt, iRate, m1_Inte
         currentDate = d;
     }
 
+    // v2.9.16 (#10): principal can never be negative — a negative
+    // principal would grow the balance. The generateSchedule guard
+    // above is the real defence; this is the backstop.
+    if (prinInt < 0) prinInt = 0;
+
     return { inteInt, prinInt, currentDate };
 }
 
@@ -491,6 +525,13 @@ function generateSchedule(loanData, dates, stampRate = 0, freq = 1) {
     // Standard interest and principal in piastres
     let standardMonthlyInterestInt = roundInt(balInt * iRate);
     let standardPrincipalInt = MInt - standardMonthlyInterestInt;
+
+    // v2.9.16 (#10): an installment that does not cover one period's
+    // interest would grow the balance every period (negative
+    // principal). Refuse it instead of diverging.
+    if (iRate > 0 && MInt <= standardMonthlyInterestInt) {
+        return { valid: false, schedule: [], totalActualInterest: 0, m1_Payment: 0, finalPayment: 0, totalStamp: 0 };
+    }
 
     // First month calculations
     let m1_InterestInt = 0;
@@ -567,6 +608,7 @@ function generateSchedule(loanData, dates, stampRate = 0, freq = 1) {
     const finalPayment = finalRow ? finalRow.inst : toCurrency(MInt);
 
     return {
+        valid: true,
         schedule,
         totalActualInterest: toCurrency(totalActualInterestInt),
         m1_Payment: toCurrency(m1_PaymentInt),
@@ -838,8 +880,12 @@ function evaluateTdLoanCandidate(td2, params) {
         const totalTdsAtEnd = td1 + effectiveTd2;
         const actualMonths = actualPeriods * freq;
         const simpleInterestAlt = round2(td1 + (td1 * monthlyTd1Rate * actualMonths));
-        const netBenefit = round2(totalTdsAtEnd - simpleInterestAlt);
         const monthlySurplus = round2(periodicTdInterestR - loanCalc.M);
+        // v2.9.16 (#11): the client also keeps the monthly surplus every
+        // period, so the true value at maturity is the TDs plus the
+        // accumulated surplus — the old total understated the program
+        // while the offer copy claimed the surplus is "in your account".
+        const netBenefit = round2((totalTdsAtEnd + monthlySurplus * actualPeriods) - simpleInterestAlt);
         const years = actualMonths / 12;
         const effectiveRate = years > 0 ? round2((effectiveTd2 / td1) / years * 100) : 0;
 

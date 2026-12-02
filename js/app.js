@@ -1464,6 +1464,19 @@
             freqSelect.addEventListener('change', () => {
                 const f = parseInt(freqSelect.value) || 1;
 
+                // v2.9.16 (#9): two-way sync — the frequency select also
+                // drives the collateral accrual basis, so the cashflow
+                // math never compares a monthly CD return against a
+                // quarterly installment (or vice versa). Both sides are
+                // guarded (basis only re-dispatches when the freq
+                // actually differs), so this cannot loop.
+                if (typeof window.CollateralManager !== 'undefined' && typeof window.CollateralManager.getAccrualBasis === 'function' && typeof window.CollateralManager.setAccrualBasis === 'function') {
+                    const wantBasis = f === 3 ? 'quarterly' : 'monthly';
+                    if (window.CollateralManager.getAccrualBasis() !== wantBasis) {
+                        window.CollateralManager.setAccrualBasis(wantBasis);
+                    }
+                }
+
                 // Convert existing period value proportionally when switching between Monthly (1) and Quarterly (3)
                 if (!freqSelect._skipPeriodConversion && _lastFreq !== f && formInputs.period && formInputs.period.value.trim() !== '') {
                     const pVal = safeParseFloat(formInputs.period.value);
@@ -1626,11 +1639,21 @@
 
                 const isAdvanced = document.getElementById('advanced-toggle').checked;
                 if (isAdvanced) {
-                    const firstDate = dateInputs.firstNative.value ? formatDate(new Date(dateInputs.firstNative.value)) : '-';
-                    const adminVal = parseFloat(document.getElementById('admin-fees').value) || 0;
+                    // v2.9.16 (#14): build the date from split parts like
+                    // everywhere else — new Date('2026-01-05') parses as
+                    // UTC midnight and shifts a day west of UTC.
+                    let firstDate = '-';
+                    if (dateInputs.firstNative.value) {
+                        const dp = dateInputs.firstNative.value.split('-');
+                        firstDate = formatDate(new Date(dp[0], dp[1] - 1, dp[2]));
+                    }
+                    const adminVal = safeParseFloat(document.getElementById('admin-fees').value) || 0;
                     const fees = (res.P * adminVal) / 100;
                     const netLoan = res.P - fees;
-                    const m1_Payment = parseFloat(document.getElementById('summary-first-inst').textContent.replace(/,/g, '')) || 0;
+                    // v2.9.16 (#14): read the value from the result, not
+                    // by re-parsing a display string (Arabic digits or a
+                    // different grouping would silently become NaN -> 0).
+                    const m1_Payment = (AppState.lastRes && AppState.lastRes.m1_Payment) || 0;
 
                     text += `${t(AppState.lang, 'firstInstAmountLabel')}: ${displayFmt(m1_Payment)} (${firstDate})\n`;
                     const regLabel = freq === 3
@@ -1823,14 +1846,20 @@
             else if (key === 'rate') errMsg = t(AppState.lang, 'invalidRate');
             else if (key === 'period') errMsg = t(AppState.lang, 'invalidPeriod');
             else errMsg = t(AppState.lang, 'invalidValue');
-        } else if (isNaN(val) || val <= 0) {
+        } else if (isNaN(val) || val < 0 || (val === 0 && key !== 'rate')) {
+            // v2.9.16 (#4): a 0% rate is legitimate — calculateLoan
+            // handles i === 0 and solving for rate can produce R = 0,
+            // which the app itself writes into the rate field. Only
+            // the rate may be zero; amount/installment/period must be > 0.
             isValid = false;
             if (key === 'amount') errMsg = t(AppState.lang, 'invalidAmount');
             else if (key === 'rate') errMsg = t(AppState.lang, 'invalidRate');
             else if (key === 'period') errMsg = t(AppState.lang, 'invalidPeriod');
             else errMsg = t(AppState.lang, 'invalidValue');
         } else if (key === 'amount') {
-            if (valStr.includes('.') || (val % 1 !== 0)) {
+            // v2.9.16 (#6): the formatter itself produces "1000.00",
+            // so a '.' alone is not an error — only a real fraction is.
+            if (val % 1 !== 0) {
                 isValid = false;
                 errMsg = t(AppState.lang, 'wholeNumbersOnly');
             } else if (val > 999999999999) {
@@ -1848,6 +1877,14 @@
                 errMsg = t(AppState.lang, 'maxRate');
             }
         } else if (key === 'period') {
+            // v2.9.16 (#5): a fractional period is an error, not a
+            // silent truncation — validatePeriodInput keeps the '.' so
+            // the user sees "12.5" and this message, instead of the
+            // field quietly becoming 125.
+            if (val % 1 !== 0) {
+                isValid = false;
+                errMsg = t(AppState.lang, 'wholeNumbersOnly');
+            }
             const freqVal = document.getElementById('installment-freq')?.value || '1';
             const maxPeriod = freqVal === '3' ? 200 : 600;
             if (val > maxPeriod) {
@@ -2175,7 +2212,7 @@
                         : t(AppState.lang, 'regularInstLabel');
                 }
 
-                const adminFeesVal = parseFloat(document.getElementById('admin-fees').value) || 0;
+                const adminFeesVal = safeParseFloat(document.getElementById('admin-fees').value) || 0;
                 const fees = (P * adminFeesVal) / 100;
                 document.getElementById('summary-admin-fees').textContent = displayFmt(fees);
                 document.getElementById('summary-net-loan').textContent = displayFmt(P - fees);
@@ -2241,8 +2278,8 @@
                     // Use native ISO dates for stable canonicalization (avoid locale/format issues)
                     startDate: dateInputs.startNative?.value || '',
                     // Include other cost factors for audit
-                    adminFees: parseFloat(document.getElementById('admin-fees').value) || 0,
-                    stampRate: parseFloat(document.getElementById('stamp-rate').value) || 0,
+                    adminFees: safeParseFloat(document.getElementById('admin-fees').value) || 0,
+                    stampRate: safeParseFloat(document.getElementById('stamp-rate').value) || 0,
                     firstInstDate: dateInputs.firstNative?.value || ''
                 };
                 const fingerprint = generateFingerprint(fingerprintInputs, APP_VERSION);

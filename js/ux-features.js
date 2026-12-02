@@ -187,6 +187,12 @@
             } else if (key === 'rate') {
                 next = Math.round(next * 100) / 100;
                 next = Math.max(0, Math.min(100, next));
+            } else if (key === 'installment') {
+                // v2.9.16 (#13): an installment carries cents — stepping
+                // 8333.33 must give 8433.33, not snap to 8433 and
+                // silently discard the cents.
+                next = Math.round(next * 100) / 100;
+                next = Math.max(0, next);
             } else {
                 next = Math.round(next);
                 next = Math.max(0, next);

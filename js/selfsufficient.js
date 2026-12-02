@@ -1538,6 +1538,13 @@ function copySelfSufficientOffer() {
     const simpleAlt = sol.simpleInterestAlt || 0;
     const netBenefit = sol.netBenefit || 0;
     const effectiveRate = sol.effectiveRate || 0;
+    // v2.9.16 (#11): a negative surplus/benefit must print as "-1,234",
+    // never "+-1,234". And the total value is the TDs PLUS the
+    // accumulated monthly surplus (the client keeps it every period),
+    // stated explicitly — the old total understated the program while
+    // the copy claimed the surplus is "in your account".
+    const sgn = (v) => (v >= 0 ? '+' : '');
+    const totalValueWithProgram = totalTds + surplus * months;
 
     const today = new Date();
     const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
@@ -1570,13 +1577,13 @@ function copySelfSufficientOffer() {
 [2] الموقف الشهري (تمويل ذاتي بالكامل):
 • عائد الشهادات شهرياً: ${fmt(monthlyReturn)} ${curr}
 • قسط القرض الشهري: ${fmt(installment)} ${curr}
-• الفائض النقدي في حسابك: +${fmt(surplus)} ${curr} / شهرياً
+• الفائض النقدي في حسابك: ${sgn(surplus)}${fmt(surplus)} ${curr} / شهرياً
 (القسط مغطى بالكامل من عوائد الشهادات تلقائياً)
 
 [3] أرباحك في نهاية المدة:
-• إجمالي أموالك بالبرنامج: ${fmt(totalTds)} ${curr}
+• إجمالي أموالك بالبرنامج (شامل الفائض الشهري المتراكم): ${fmt(totalValueWithProgram)} ${curr}
 • في حال عدم الاشتراك: ${fmt(simpleAlt)} ${curr}
-• صافي الربح الإضافي لك: +${fmt(netBenefit)} ${curr}
+• صافي الربح الإضافي لك: ${sgn(netBenefit)}${fmt(netBenefit)} ${curr}
 • العائد الفعلي المحقق: ${effectiveRate.toFixed(2)}% (مقابل ${cd1Rate.toFixed(2)}%)
 
 *العرض استرشادي طبقاً لأسعار العوائد والتعريفة المصرفية السارية.`;
@@ -1593,13 +1600,13 @@ Date: ${dateStr}
 [2] Monthly Cashflow (Self-Funded):
 • Monthly Returns from Certificates: ${fmt(monthlyReturn)} ${curr}
 • Monthly Loan Installment: ${fmt(installment)} ${curr}
-• Cash Surplus in Your Account: +${fmt(surplus)} ${curr} / Month
+• Cash Surplus in Your Account: ${sgn(surplus)}${fmt(surplus)} ${curr} / Month
 (Installment is 100% covered by CD returns automatically)
 
 [3] Your Net Benefit at Maturity:
-• Total Value with this Program: ${fmt(totalTds)} ${curr}
+• Total Value with this Program (incl. accumulated monthly surplus): ${fmt(totalValueWithProgram)} ${curr}
 • Total Value without Program: ${fmt(simpleAlt)} ${curr}
-• Net Extra Profit: +${fmt(netBenefit)} ${curr}
+• Net Extra Profit: ${sgn(netBenefit)}${fmt(netBenefit)} ${curr}
 • Effective Return: ${effectiveRate.toFixed(2)}% (vs. ${cd1Rate.toFixed(2)}%)
 
 *Indicative proposal based on prevailing bank interest rates and tariffs.`;
@@ -1694,13 +1701,17 @@ function generateSelfSufficientHtml(params) {
     const monthlyReturnsLabel = isAr ? 'عائد الشهادات شهرياً:' : 'Monthly Returns from Certificates:';
     const loanInstallmentLabel = isAr ? 'قسط القرض الشهري:' : 'Monthly Loan Installment:';
     const cashSurplusLabel = isAr ? 'الفائض الشهري في حسابك:' : 'Net Monthly Cash Surplus:';
-    const surplusVal = `+${fmt(surplus)} ${curr} ${isAr ? '/ شهرياً' : '/ Month'}`;
+    // v2.9.16 (#11): see the copy offer — same sign rule and same
+    // accumulated-surplus total, stated in the label.
+    const sgn = (v) => (v >= 0 ? '+' : '');
+    const totalValueWithProgram = totalTds + surplus * months;
+    const surplusVal = `${sgn(surplus)}${fmt(surplus)} ${curr} ${isAr ? '/ شهرياً' : '/ Month'}`;
     const zeroCostNote = isAr
         ? 'تمويل ذاتي بالكامل (القسط الشهري مغطى بالكامل من عوائد الشهادات تلقائياً)'
         : 'Fully self-funded (Installment is 100% covered by CD returns automatically)';
 
     const benefitTitle = isAr ? '3. أرباحك في نهاية المدة' : '3. NET BENEFIT AT MATURITY';
-    const valWithProgramLabel = isAr ? 'إجمالي أموالك بالبرنامج:' : 'Total Assets with this Program:';
+    const valWithProgramLabel = isAr ? 'إجمالي أموالك بالبرنامج (شامل الفائض المتراكم):' : 'Total Assets with this Program (incl. accumulated surplus):';
     const valWithoutProgramLabel = isAr ? 'في حال عدم الاشتراك (الشهادة فقط):' : 'Total Assets without Program:';
     const netProfitLabel = isAr ? 'صافي الربح الإضافي لك:' : 'Net Extra Profit:';
     const effectiveReturnLabel = isAr ? 'العائد الفعلي المحقق:' : 'Effective Return Rate:';
@@ -1766,7 +1777,7 @@ function generateSelfSufficientHtml(params) {
                 <div class="section-title">${benefitTitle}</div>
                 <div class="item-row">
                     <span class="item-label">${valWithProgramLabel}</span>
-                    <span class="item-value">${fmt(totalTds)} ${curr}</span>
+                    <span class="item-value">${fmt(totalValueWithProgram)} ${curr}</span>
                 </div>
                 <div class="item-row">
                     <span class="item-label">${valWithoutProgramLabel}</span>
@@ -1778,7 +1789,7 @@ function generateSelfSufficientHtml(params) {
                 </div>
                 <div class="highlight-box">
                     <span class="highlight-label">${netProfitLabel}</span>
-                    <span class="highlight-value" style="color:#047857;">+${fmt(netBenefit)} ${curr}</span>
+                    <span class="highlight-value" style="color:#047857;">${sgn(netBenefit)}${fmt(netBenefit)} ${curr}</span>
                 </div>
             </div>
 

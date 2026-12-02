@@ -110,7 +110,12 @@ function formatRateInputBlur(input) {
 
 function validatePeriodInput(input) {
     if (!input) return;
-    let val = input.value.replace(/[^0-9]/g, '');
+    // v2.9.16 (#5): keep a '.' the user typed instead of deleting it —
+    // "12.5" must not silently become 125. A fractional period is
+    // rejected by validateInput with a visible error.
+    let val = input.value.replace(/[^0-9.]/g, '');
+    const parts = val.split('.');
+    if (parts.length > 2) val = parts[0] + '.' + parts.slice(1).join('');
     input.value = val;
 }
 
