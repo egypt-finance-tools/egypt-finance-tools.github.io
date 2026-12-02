@@ -1,3 +1,4 @@
+@layer ux-modern {
 /**
  * ux-modern.css - Modern, Institutional Financial Theme & Modular UX Enhancements
  * Controlled via [data-ux-*] attributes set by js/ux-features.js
@@ -1341,4 +1342,5 @@ html.dark .iscore-disclaimer-icon {
 .iscore-disclaimer-content {
     flex: 1;
     min-width: 0;
+}
 }

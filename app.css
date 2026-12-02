@@ -20,6 +20,8 @@
  */
 
 /* [#SEC-RESET] Global Resets, Root & Base Typography */
+@layer tailwind, app, ux-modern;
+@layer app {
 :root {
     /* F16 (v2.9.27): ONE token system. Values are the RENDERED ones (the old
        ux-modern.css block won where it differed); --bg-page takes the visible
@@ -3517,6 +3519,7 @@ html.dark .freq-notice-badge {
     display: none;
 }
 
+}
 @media print {
     body.is-printing-android > *:not(#android-native-print-host) {
         display: none !important;
@@ -3586,6 +3589,7 @@ html.dark .freq-notice-badge {
     }
     a { color: #111827 !important; text-decoration: none !important; }
 }
+@layer app {
 
 /* ================= v2.9.10 ================= */
 
@@ -3730,4 +3734,6 @@ html.dark .back-to-top {
 }
 @media (min-width: 1024px) {
     .back-to-top { display: none !important; }
+}
+
 }
