@@ -11,8 +11,16 @@ const PRE_CACHE = [
   './manifest.json',
   './icon.png',
   './icon-192.png',
+  // v2.9.20 (#38): the maskable icon (same artwork, scaled into the
+  // central 80% safe zone on the brand-indigo background).
+  './icon-maskable.png',
   './icon.ico',
   './tailwind.css',
+  // v2.9.20 (#36): fonts.css is precached too — it carries the embedded
+  // Roboto + Noto Naskh Arabic the whole look depends on. Before this,
+  // an offline-first load could render in system fonts (the Windows
+  // font the user rejected) because fonts.css was only runtime-cached.
+  './fonts.css',
   './app.css',
   './ux-modern.css',
   './js/version.js',
@@ -98,7 +106,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Cache-First for same-origin (snappy after install)
+  // 4. Navigations (and index.html) are network-first: the app shell
+  // is the one file whose freshness must never depend on a version
+  // string being bumped. If the network is unreachable, fall back to
+  // the cached shell. All other versioned assets stay cache-first
+  // (their cache name changes per release, so they cannot go stale).
+  // v2.9.20 (#35)
+  const isNavigation = event.request.mode === 'navigate'
+    || event.request.url.endsWith('/index.html')
+    || new URL(event.request.url).pathname === '/'
+    || new URL(event.request.url).pathname.endsWith('/index.html');
+  if (isNavigation) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // 5. Cache-First for same-origin assets (snappy after install)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {

@@ -81,6 +81,9 @@
 
     <!-- Preload Critical Stylesheets & Logo for optimal LCP -->
     <link rel="preload" href="./tailwind.css" as="style">
+    <!-- v2.9.20 (#36): fonts.css is preloaded too, so the embedded fonts
+         arrive with the first paint instead of after the first fetch. -->
+    <link rel="preload" href="./fonts.css" as="style">
     <link rel="preload" href="./app.css" as="style">
     <link rel="preload" href="./ux-modern.css" as="style">
     <link rel="preload" href="./icon.png" as="image" fetchpriority="high">

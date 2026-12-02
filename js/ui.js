@@ -90,22 +90,32 @@ function showUpdateBanner() {
     document.body.appendChild(banner);
 
     document.getElementById('update-refresh-btn').addEventListener('click', () => {
-        // Skip waiting on new SW and reload
-        if (navigator.serviceWorker.controller) {
-            navigator.serviceWorker.ready.then(reg => {
+        // v2.9.20 (#37): reload ONLY after controllerchange fires — the
+        // old code reloaded on a 500ms timer regardless, so if the
+        // SKIP_WAITING message was dropped the reload re-served the old
+        // waiting worker and the banner looped forever. The
+        // controllerchange listener (above) already reloads when the new
+        // worker takes over. The fallback below RE-POSTS the message
+        // instead of reloading blindly, and logs when there is no
+        // waiting worker to tell.
+        const postSkipWaiting = () => {
+            if (!navigator.serviceWorker.controller) return false;
+            return navigator.serviceWorker.ready.then(reg => {
                 if (reg.waiting) {
                     reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    return true;
                 }
+                console.warn('[PWA] Refresh clicked but no waiting worker found — already up to date?');
+                return false;
             });
-        }
-        // Reload after short delay to allow message to be processed
-        // (Fallback if controllerchange doesn't fire fast enough)
+        };
+        postSkipWaiting();
+        // If the new worker has not taken over after 3s, the message
+        // was probably dropped — post it once more. Never reload here:
+        // a reload before controllerchange just re-serves the old code.
         setTimeout(() => {
-            if (!isReloading) {
-                isReloading = true;
-                window.location.reload();
-            }
-        }, 500);
+            if (!isReloading) postSkipWaiting();
+        }, 3000);
     });
 }
 

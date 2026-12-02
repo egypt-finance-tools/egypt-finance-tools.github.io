@@ -2851,10 +2851,20 @@
             const response = await fetch('./sw.js?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
             if (!response.ok) throw new Error('Unreachable');
             if ('serviceWorker' in navigator) {
+                // v2.9.20 (#37): scoped, not nuclear. The old code
+                // unregistered EVERY service worker and deleted EVERY
+                // cache on the origin — including other apps' — and a
+                // failure midway left this app uncached with no recovery.
+                // Only this app's registration (scope ends in the app
+                // path) and its own loan-calc-v* caches are touched.
                 const registrations = await navigator.serviceWorker.getRegistrations();
-                for (let registration of registrations) { await registration.unregister(); }
+                for (let registration of registrations) {
+                    if (registration.scope && registration.scope.includes('Loan-Calculator')) {
+                        await registration.unregister();
+                    }
+                }
                 const keys = await caches.keys();
-                await Promise.all(keys.map(key => caches.delete(key)));
+                await Promise.all(keys.filter(key => key.startsWith('loan-calc-v')).map(key => caches.delete(key)));
 
                 // Clean up history stack before reloading so Back button exits app after update
                 if (history.state && history.state.modal) {
