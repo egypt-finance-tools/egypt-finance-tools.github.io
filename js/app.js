@@ -1933,8 +1933,13 @@
     // inputs) but no warning banner pops up mid-keystroke; the banner
     // only appears once the field is committed (change) or the target
     // is switched — a committed choice, not typing.
+    // v2.9.14: the guard must test for a REAL result. AppState.lastRes
+    // starts as {} (and reset puts it back to {}), and {} is truthy —
+    // so the old `if (!AppState.lastRes)` guard never fired and the
+    // banner could appear before any calculation had ever run. A real
+    // result always carries P (see appCalculate), so that is the test.
     function markResultStale(showBanner = true) {
-        if (!AppState.lastRes) return;
+        if (!AppState.lastRes || typeof AppState.lastRes.P === 'undefined') return;
         const summary = document.getElementById('summary-section');
         if (summary) summary.classList.add('result-stale');
         const bar = document.getElementById('ux-mobile-bottom-bar');
