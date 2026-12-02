@@ -1126,7 +1126,9 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
  * Core self-sufficient calculation and UI update.
  */
 function updateSelfSufficient(showError = false) {
-    if (!document.getElementById('self-sufficient-toggle').checked) return;
+    // v2.9.18 (#31): guard the toggle read — a missing element used to throw.
+    const ssToggleEl = document.getElementById('self-sufficient-toggle');
+    if (!ssToggleEl || !ssToggleEl.checked) return;
     if (updateSelfSufficient._fromSolver) return;
 
     const ssResults = document.getElementById('self-sufficient-results');
@@ -1297,7 +1299,13 @@ function updateSelfSufficient(showError = false) {
     }
     if (ssError) ssError.classList.add('hidden');
 
-    document.getElementById('ss-gross-loan-display').textContent = fmt(solution.grossLoan);
+    // v2.9.18 (#31): set a result display's text only if it exists.
+    const setSsText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    setSsText('ss-gross-loan-display', fmt(solution.grossLoan));
 
     // Collateral Hold Amount for single CD1
     const holdRow = document.getElementById('ss-hold-amount-row');
@@ -1319,18 +1327,20 @@ function updateSelfSufficient(showError = false) {
         }
     }
 
-    document.getElementById('ss-td2-display').textContent = fmt(solution.td2);
-    document.getElementById('ss-admin-fees-display').textContent = fmt(solution.adminFeesAmount);
+    setSsText('ss-td2-display', fmt(solution.td2));
+    setSsText('ss-admin-fees-display', fmt(solution.adminFeesAmount));
 
     const cdBeforeM1El = document.getElementById('ss-cd-interest-before-m1-display');
     if (cdBeforeM1El) cdBeforeM1El.textContent = fmt(solution.availableCdInterest || 0);
 
-    document.getElementById('ss-monthly-interest-display').textContent = fmt(solution.monthlyTdInterest);
-    document.getElementById('ss-installment-display').textContent = fmt(solution.installment);
+    setSsText('ss-monthly-interest-display', fmt(solution.monthlyTdInterest));
+    setSsText('ss-installment-display', fmt(solution.installment));
 
     const surplusEl = document.getElementById('ss-monthly-surplus-display');
-    surplusEl.textContent = fmt(solution.monthlySurplus);
-    surplusEl.className = `font-bold select-text ${solution.monthlySurplus >= 0 ? 'text-green-600' : 'text-red-600'}`;
+    if (surplusEl) {
+        surplusEl.textContent = fmt(solution.monthlySurplus);
+        surplusEl.className = `font-bold select-text ${solution.monthlySurplus >= 0 ? 'text-green-600' : 'text-red-600'}`;
+    }
 
     const bufferRow = document.getElementById('ss-first-inst-buffer-row');
     const bufferDisplay = document.getElementById('ss-first-inst-buffer-display');

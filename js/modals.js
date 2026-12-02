@@ -192,6 +192,12 @@
             return modalStack.includes(modalId);
         }
 
+        // v2.9.18 (#28): whether ANY modal is open. The focus restore in
+        // toggleModal must not run while another modal is on top.
+        function isAnyOpen() {
+            return modalStack.length > 0;
+        }
+
         function closeTopModal() {
             if (modalStack.length === 0) return false;
             const topId = modalStack[modalStack.length - 1];
@@ -214,14 +220,16 @@
             });
         }
 
-        return { push, pop, isOpen, closeTopModal, init };
+        return { push, pop, isOpen, isAnyOpen, closeTopModal, init };
     })();
 
     /* ================= SWIPE DISMISS & MODAL TOGGLING ================= */
-    let activeModalSwipeListeners = null;
-
+    // v2.9.18 (#29): the swipe cleanup lives on the modal itself, not in
+    // one global slot. The old single slot meant a second modal opened
+    // on top got NO swipe handler (the first modal's was still active),
+    // and closing the first removed the only handler.
     function attachModalSwipeDismiss(modal) {
-        if (activeModalSwipeListeners) return;
+        if (modal._swipeCleanup) return;
 
         const container = modal.querySelector('.modal-container');
         if (!container) return;
@@ -277,16 +285,16 @@
         container.addEventListener('touchstart', onTouchStart, { passive: true });
         container.addEventListener('touchend', onTouchEnd, { passive: true });
 
-        activeModalSwipeListeners = () => {
+        modal._swipeCleanup = () => {
             container.removeEventListener('touchstart', onTouchStart);
             container.removeEventListener('touchend', onTouchEnd);
-            activeModalSwipeListeners = null;
+            modal._swipeCleanup = null;
         };
     }
 
-    function removeModalSwipeDismiss() {
-        if (activeModalSwipeListeners) {
-            activeModalSwipeListeners();
+    function removeModalSwipeDismiss(modal) {
+        if (modal && modal._swipeCleanup) {
+            modal._swipeCleanup();
         }
     }
 
@@ -350,7 +358,7 @@
                 container.classList.toggle('md:scale-95', true);
             }
 
-            removeModalSwipeDismiss();
+            removeModalSwipeDismiss(modal);
 
             // Unregister from in-memory BackHandler immediately
             BackHandler.pop(modalId);
@@ -361,6 +369,10 @@
             modal._closeTimer = setTimeout(() => {
                 modal._closeTimer = null;
                 ScrollLock.disable();
+                // v2.9.18 (#28): restore focus only when no modal remains
+                // open — otherwise the focus lands on the trigger behind
+                // the modal still on top.
+                if (BackHandler.isAnyOpen()) return;
                 // Restore keyboard focus to launcher element without triggering scroll jump
                 if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) {
                     try { trigger.focus({ preventScroll: true }); } catch (_) {}

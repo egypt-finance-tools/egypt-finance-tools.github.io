@@ -80,6 +80,14 @@
         return `${d}/${m}/${y}`;
     };
 
+    // v2.9.18 (#32): set an element's text only if it exists. The success
+    // path used to dereference getElementById(...).textContent directly, so
+    // a missing element threw and the whole calculation display died.
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
     // [STEP 1] Define Core Keys
     const CORE_KEYS = ['amount', 'rate', 'period', 'installment'];
 
@@ -2184,10 +2192,10 @@
             clearResultStale();
             updateSummaryHero();
 
-            document.getElementById('summary-rate').textContent = R.toFixed(2) + '%';
-            document.getElementById('summary-principal').textContent = displayFmt(P);
-            document.getElementById('total-interest').textContent = displayFmt(totalActualInterest);
-            document.getElementById('total-sum').textContent = displayFmt(finalTotalPayment);
+            setText('summary-rate', R.toFixed(2) + '%');
+            setText('summary-principal', displayFmt(P));
+            setText('total-interest', displayFmt(totalActualInterest));
+            setText('total-sum', displayFmt(finalTotalPayment));
 
             document.querySelectorAll('.flat-rate-display').forEach(el => el.textContent = finalFlatRate + '%');
             const chartWrapper = document.getElementById('chart-collapsible-wrapper');
@@ -2197,13 +2205,13 @@
             const chartEmptyState = document.getElementById('chart-empty-state');
             if (chartEmptyState) chartEmptyState.classList.add('hidden');
 
-            document.getElementById('summary-period').textContent = N;
+            setText('summary-period', N);
 
             if (isAdvanced || freq === 3) {
-                document.getElementById('summary-first-inst').textContent = displayFmt(schedResult.m1_Payment);
+                setText('summary-first-inst', displayFmt(schedResult.m1_Payment));
 
                 // Use the actual m1_Date (not the input field) for display
-                document.getElementById('summary-first-date').textContent = formatDate(m1_Date);
+                setText('summary-first-date', formatDate(m1_Date));
 
                 const regInstEl = document.getElementById('summary-regular-inst');
                 regInstEl.textContent = displayFmt(M);
@@ -2217,10 +2225,10 @@
                         : t(AppState.lang, 'regularInstLabel');
                 }
 
-                const adminFeesVal = safeParseFloat(document.getElementById('admin-fees').value) || 0;
+                const adminFeesVal = safeParseFloat(document.getElementById('admin-fees')?.value) || 0;
                 const fees = (P * adminFeesVal) / 100;
-                document.getElementById('summary-admin-fees').textContent = displayFmt(fees);
-                document.getElementById('summary-net-loan').textContent = displayFmt(P - fees);
+                setText('summary-admin-fees', displayFmt(fees));
+                setText('summary-net-loan', displayFmt(P - fees));
 
                 // Update admin fees label to show percentage
                 const adminFeesLabel = document.getElementById('summary-admin-fees-label');
@@ -2237,7 +2245,7 @@
             }
 
             // Always update the standard installment view (visible when advanced is off)
-            document.getElementById('summary-std-inst').textContent = displayFmt(M);
+            setText('summary-std-inst', displayFmt(M));
             // Update its label for quarterly
             const stdInstLabel = document.querySelector('#std-installments-view [data-lang-key="monthlyInstallmentLabel"]');
             if (stdInstLabel) {
@@ -2280,11 +2288,15 @@
                     rate: R,
                     period: N,
                     freq: freq,
+                    // v2.9.18 (#8): the solved target is part of the
+                    // fingerprint — a rate solve and an installment solve
+                    // of the same numbers are different calculations.
+                    target: AppState.activeKey,
                     // Use native ISO dates for stable canonicalization (avoid locale/format issues)
                     startDate: dateInputs.startNative?.value || '',
                     // Include other cost factors for audit
-                    adminFees: safeParseFloat(document.getElementById('admin-fees').value) || 0,
-                    stampRate: safeParseFloat(document.getElementById('stamp-rate').value) || 0,
+                    adminFees: safeParseFloat(document.getElementById('admin-fees')?.value) || 0,
+                    stampRate: safeParseFloat(document.getElementById('stamp-rate')?.value) || 0,
                     firstInstDate: dateInputs.firstNative?.value || ''
                 };
                 const fingerprint = generateFingerprint(fingerprintInputs, APP_VERSION);
@@ -2426,10 +2438,9 @@
                 const inst = ChartEngine.getInstance();
                 if (inst && typeof inst.destroy === 'function') inst.destroy();
             }
-            if (typeof chartInst !== 'undefined' && chartInst) {
-                chartInst.destroy();
-                chartInst = null;
-            }
+            // v2.9.18 (#26): the old `chartInst` block is deleted — it read
+            // ui.js's stray null shadow, never the real instance (which
+            // ChartEngine.getInstance() above already destroys).
             if (chartEmptyState) chartEmptyState.classList.remove('hidden');
         };
 

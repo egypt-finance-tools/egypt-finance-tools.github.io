@@ -197,7 +197,11 @@
                 next = Math.round(next);
                 next = Math.max(0, next);
             }
-            input.value = String(next);
+            // Keep the 2-decimal display the field normally has (the
+            // solver writes the rate with toFixed(2) and the installment
+            // with displayFmt) — String(9) would show "9" instead of
+            // "9.00" while stepping, so the field looks inconsistent.
+            input.value = (key === 'rate' || key === 'installment') ? next.toFixed(2) : String(next);
             input.dispatchEvent(new Event('input', { bubbles: true }));
             if (key === 'period' && typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
             if (typeof window.commitCalculation === 'function') window.commitCalculation();

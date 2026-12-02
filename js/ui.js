@@ -16,9 +16,15 @@ if (typeof t !== 'function') {
     };
 }
 
-let chartInst = null;
+// v2.9.18 (#26): the stray `let chartInst = null` is deleted. The real
+// chart instance lives inside chart.js's IIFE and is reached via
+// ChartEngine.getInstance(); this null shadowed it, so app.js's destroy
+// never ran.
 let modalTimer = null;
 let toastTimer = null;
+// v2.9.18 (#27): the pending "hide the toast" timer. hideToast's 300ms
+// timeout used to be untracked, so it could hide a freshly shown toast.
+let toastHideTimer = null;
 
 // Debug mode flag - set to true during development
 const DEBUG_MODE = false;
@@ -204,6 +210,12 @@ const haptic = (() => {
 
     return fn;
 })();
+
+// v2.9.18 (#25): `const haptic` is a global lexical binding, not a
+// window property — but modals.js, pwa-install.js and iscore-directory.js
+// all check `typeof window.haptic === 'function'`, so their haptics were
+// silently dead. Expose it.
+window.haptic = haptic;
 
 function ensureDropdownFocusStyles() {
     const triggers = ['#freq-trigger', '#theme-toggle', '#lang-toggle'];
@@ -440,6 +452,13 @@ function showToast(message, type = 'normal') {
         toastTimer = null;
     }
 
+    // v2.9.18 (#27): a pending hide from the previous toast must not
+    // kill this fresh one.
+    if (toastHideTimer) {
+        clearTimeout(toastHideTimer);
+        toastHideTimer = null;
+    }
+
     msgBox.textContent = message;
     msgBox.style.zIndex = "100";
 
@@ -512,7 +531,11 @@ function hideToast() {
     msgBox.classList.remove('opacity-100', 'translate-y-0');
     msgBox.classList.add('opacity-0', '-translate-y-3');
 
-    setTimeout(() => {
+    // v2.9.18 (#27): track the hide timer so a fresh showToast can
+    // cancel it (see above).
+    if (toastHideTimer) clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => {
+        toastHideTimer = null;
         msgBox.classList.add('hidden');
     }, 300);
 }

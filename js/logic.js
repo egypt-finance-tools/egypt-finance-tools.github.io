@@ -1060,7 +1060,7 @@ function generateFingerprint(inputs, appVersion) {
         String(inputs.stampRate || 0),
         String(inputs.firstInstDate || ''), // Expecting ISO date
         '30/360', // Hardcoded convention
-        'installment', // Calculation target
+        String(inputs.target || 'installment'), // Calculation target
         appVersion
     ].join('|');
 
@@ -1076,6 +1076,9 @@ function generateFingerprint(inputs, appVersion) {
     const hashStr = hashPositive.toString(36).toUpperCase().padStart(6, '0').slice(-6);
 
     // Format: v{majorVersion}-{HASH}
-    const versionPrefix = 'v' + appVersion.split('.')[0] + '.' + appVersion.split('.')[1];
+    // v2.9.18 (#8): guard the split — an undefined or malformed version
+    // used to throw here, in the success path.
+    const versionParts = String(appVersion || '').split('.');
+    const versionPrefix = 'v' + (versionParts[0] || '0') + '.' + (versionParts[1] || '0');
     return `${versionPrefix}-${hashStr}`;
 }
