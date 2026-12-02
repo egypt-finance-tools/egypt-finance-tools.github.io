@@ -11,138 +11,9 @@
  * 5. Backspace clears current segment first, then moves to previous
  */
 
-const DATE_CONFIG = {
-    MIN_DATE: "2000-01-01",
-    MAX_DATE: "2099-12-31",
-};
-
-/* --- Date Helpers --- */
-
-/**
- * Validate date with 1-based month (1 = January)
- * Prevents JavaScript Date rollover bugs.
- */
-function dateIsValid(d, m, y) {
-    const date = new Date(y, m - 1, d);
-    return (
-        date.getFullYear() === y &&
-        date.getMonth() === m - 1 &&
-        date.getDate() === d
-    );
-}
-
-/**
- * Validate date with 0-based month (0 = January)
- * Prevents JavaScript Date rollover bugs.
- */
-function dateIsValidZeroBased(year, month, day) {
-    return dateIsValid(day, month + 1, year);
-}
-
-function dateToISO(d, m, y) {
-    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-}
-
-function dateCompareISO(a, b) {
-    return new Date(a) - new Date(b);
-}
-
-function dateIsWithinRange(iso) {
-    if (dateCompareISO(iso, DATE_CONFIG.MIN_DATE) < 0) return false;
-    if (dateCompareISO(iso, DATE_CONFIG.MAX_DATE) > 0) return false;
-    return true;
-}
-
-/**
- * Helper to parse slash positions from date string
- */
-function dateFindSlashes(value) {
-    if (!value) return null;
-    const slash1 = value.indexOf('/');
-    if (slash1 === -1) return null;
-    const slash2 = value.lastIndexOf('/');
-    return { slash1, slash2 };
-}
-
-/**
- * Get segment info by cursor position
- * Dynamically calculates ranges based on slash positions to handle variable length (Arabic vs Digits)
- */
-function dateGetSegmentByCursor(pos, value) {
-    const slashes = dateFindSlashes(value);
-    // v2.9.24 (F13): LRM is pure display now — values are plain, so
-    // offsets come from the slash positions only. (The v2.9.17 #21
-    // LRM detection is deleted; there is no LRM layout to detect.)
-    // Slash-derived offsets also handle the Arabic placeholder
-    // 'يوم/شهر/سنة' (3-char segments: {0,3}/{4,7}/{8,11}) — fixed
-    // offsets would mis-segment it.
-    if (!slashes) return { start: 0, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
-
-    const { slash1, slash2 } = slashes;
-
-    // Determine segment based on position relative to slashes
-    if (pos <= slash1) {
-        return { start: 0, end: slash1, type: 'day', maxLen: 2 };
-    }
-    if (pos <= slash2) {
-        return { start: slash1 + 1, end: slash2, type: 'month', maxLen: 2 };
-    }
-    return { start: slash2 + 1, end: value.length, type: 'year', maxLen: 4 };
-}
-
-/**
- * Get segment by position index (0=day, 1=month, 2=year)
- */
-function dateGetSegmentByIndex(index, value) {
-    const slashes = dateFindSlashes(value);
-    // v2.9.24 (F13): plain values only — see dateGetSegmentByCursor.
-    if (!slashes) return { start: 0, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
-
-    const { slash1, slash2 } = slashes;
-
-    if (index === 0) return { start: 0, end: slash1, type: 'day', maxLen: 2 };
-    if (index === 1) return { start: slash1 + 1, end: slash2, type: 'month', maxLen: 2 };
-    return { start: slash2 + 1, end: value.length, type: 'year', maxLen: 4 };
-}
-
-/**
- * Parse segments from display value
- * Strips placeholder text (localized) treating them as empty
- */
-function dateParseSegments(value) {
-    const parts = value.split('/');
-    let day = (parts[0] || '').replace(/\D/g, '');
-    let month = (parts[1] || '').replace(/\D/g, '');
-    let year = (parts[2] || '').replace(/\D/g, '');
-
-    return { day, month, year };
-}
-
-/**
- * Build display value from segments (static slashes)
- * Uses placeholder text for empty segments: localized IDs
- */
-function dateBuildValue(day, month, year, usePlaceholders = false) {
-    if (usePlaceholders) {
-        const lang = document.documentElement.lang || 'en';
-        const displayDay = day || t(lang, 'datePlaceholderDay');
-        const displayMonth = month || t(lang, 'datePlaceholderMonth');
-        const displayYear = year || t(lang, 'datePlaceholderYear');
-        // v2.9.24 (F13): no LRM any more. The value is plain
-        // 'DD/MM/YYYY' (or localized placeholders); direction is a
-        // CSS concern — the inputs carry direction: ltr.
-        return `${displayDay}/${displayMonth}/${displayYear}`;
-    }
-    return `${day}/${month}/${year}`;
-}
-
-/**
- * Pad segment with leading zeros
- */
-function datePadSegment(value, maxLen) {
-    if (!value) return '';
-    return value.padStart(maxLen, '0');
-}
+/* Date primitives (validation, ISO/display format, segments) live in
+ * js/date-utils.js (audit F12, v2.9.25). This file keeps only the
+ * date-input widget: the handleDate* handlers + initDateInput. */
 
 /* --- Segment Navigation with Leading Zero --- */
 
@@ -421,7 +292,9 @@ function handleDateArrowKey(e, input, nativeInput) {
     const seg = dateGetSegmentByCursor(cursor, input.value);
 
     // Parse current date from ISO string directly (avoids UTC-offset issues)
-    const [curY, curM, curD] = iso.split('-').map(Number);
+    const _parsed = parseISODate(iso);
+    if (!_parsed) return false;
+    const curY = _parsed.getFullYear(), curM = _parsed.getMonth() + 1, curD = _parsed.getDate();
 
     let newY = curY, newM = curM, newD = curD;
 
@@ -453,8 +326,8 @@ function handleDateArrowKey(e, input, nativeInput) {
     if (nativeInput.max && newISO > nativeInput.max) return true;
 
     input.value = dateBuildValue(
-        String(newD).padStart(2, '0'),
-        String(newM).padStart(2, '0'),
+        datePadSegment(String(newD), 2),
+        datePadSegment(String(newM), 2),
         String(newY),
         true
     );
@@ -549,8 +422,8 @@ function initDateInput(displayInput, nativeInput) {
 
     // Only set min/max from global config if the caller hasn't already set
     // picker-specific constraints (e.g. first installment must be after grant date).
-    if (!nativeInput.min) nativeInput.min = DATE_CONFIG.MIN_DATE;
-    if (!nativeInput.max) nativeInput.max = DATE_CONFIG.MAX_DATE;
+    if (!nativeInput.min) nativeInput.min = DATE_MIN_ISO;
+    if (!nativeInput.max) nativeInput.max = DATE_MAX_ISO;
 
     let isComposing = false;
 
@@ -649,9 +522,9 @@ function initDateInput(displayInput, nativeInput) {
             return;
         }
 
-        const [y, m, d] = nativeInput.value.split('-');
         // v2.9.24 (F13): dateBuildValue is plain now — no LRM in the value.
-        displayInput.value = dateBuildValue(d, m, y, false);
+        const _parsed = parseISODate(nativeInput.value);
+        if (_parsed) displayInput.value = formatDisplayDate(_parsed);
         displayInput.dataset.iso = nativeInput.value;
         displayInput.classList.remove('text-red-500');
         if (typeof autoFitInputText === 'function') autoFitInputText(displayInput);

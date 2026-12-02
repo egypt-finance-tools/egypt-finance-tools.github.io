@@ -140,15 +140,15 @@ function testSafeParseFloat() {
     TestRunner.assertTrue(Number.isNaN(safeParseFloat(undefined)), 'safeParseFloat(undefined) returns NaN');
 }
 
-function testGetFormattedDate() {
-    console.log('Testing getFormattedDate()...');
+function testFormatDisplayDate() {
+    console.log('Testing formatDisplayDate()...');
 
-    TestRunner.assertEqual(getFormattedDate(new Date(2026, 0, 15)), '15/01/2026', 'getFormattedDate(2026-01-15) = "15/01/2026"');
-    TestRunner.assertEqual(getFormattedDate(new Date(2026, 4, 5)), '05/05/2026', 'getFormattedDate(2026-05-05) pads single digits');
-    TestRunner.assertEqual(getFormattedDate(new Date(2024, 1, 29)), '29/02/2024', 'getFormattedDate handles leap day');
-    TestRunner.assertEqual(getFormattedDate(null), '', 'getFormattedDate(null) = ""');
-    TestRunner.assertEqual(getFormattedDate(undefined), '', 'getFormattedDate(undefined) = ""');
-    TestRunner.assertEqual(getFormattedDate(new Date('invalid')), '', 'getFormattedDate(invalid date) = ""');
+    TestRunner.assertEqual(formatDisplayDate(new Date(2026, 0, 15)), '15/01/2026', 'formatDisplayDate(2026-01-15) = "15/01/2026"');
+    TestRunner.assertEqual(formatDisplayDate(new Date(2026, 4, 5)), '05/05/2026', 'formatDisplayDate(2026-05-05) pads single digits');
+    TestRunner.assertEqual(formatDisplayDate(new Date(2024, 1, 29)), '29/02/2024', 'formatDisplayDate handles leap day');
+    TestRunner.assertEqual(formatDisplayDate(null), '', 'formatDisplayDate(null) = ""');
+    TestRunner.assertEqual(formatDisplayDate(undefined), '', 'formatDisplayDate(undefined) = ""');
+    TestRunner.assertEqual(formatDisplayDate(new Date('invalid')), '', 'formatDisplayDate(invalid date) = ""');
 }
 
 function testGetQuarterEndDate() {
@@ -465,6 +465,82 @@ function testDateIsValid() {
         TestRunner.assertTrue(dateIsValidZeroBased(2026, 11, 31), 'dateIsValidZeroBased: Dec 31, 2026 is valid (month index 11)');
         TestRunner.assertFalse(dateIsValidZeroBased(2026, 12, 1), 'dateIsValidZeroBased: Month index 12 is invalid');
     }
+}
+
+function testDateUtils() {
+    console.log('Testing date-utils.js (F12)...');
+
+    // parseISODate: strict — rollover and garbage return null (never Invalid Date).
+    TestRunner.assertEqual(formatISODate(parseISODate('2026-02-28')), '2026-02-28', 'parseISODate valid');
+    TestRunner.assertEqual(parseISODate('2026-02-31'), null, 'parseISODate rollover Feb 31 -> null');
+    TestRunner.assertEqual(parseISODate('2026-13-01'), null, 'parseISODate month 13 -> null');
+    TestRunner.assertEqual(parseISODate('garbage'), null, 'parseISODate garbage -> null');
+    TestRunner.assertEqual(parseISODate(''), null, 'parseISODate empty -> null');
+    TestRunner.assertEqual(parseISODate(null), null, 'parseISODate null -> null');
+    TestRunner.assertEqual(parseISODate('2026-2-8'), null, 'parseISODate unpadded -> null (strict)');
+    TestRunner.assertEqual(formatISODate(parseISODate('2024-02-29')), '2024-02-29', 'parseISODate leap day');
+
+    // parseDisplayDate: strict DD/MM/YYYY; strips a stray LRM defensively.
+    TestRunner.assertEqual(formatISODate(parseDisplayDate('05/03/2026')), '2026-03-05', 'parseDisplayDate valid');
+    TestRunner.assertEqual(formatISODate(parseDisplayDate('‎05‎/‎03‎/‎2026')), '2026-03-05', 'parseDisplayDate strips LRM');
+    TestRunner.assertEqual(parseDisplayDate('31/04/2026'), null, 'parseDisplayDate rollover Apr 31 -> null');
+    TestRunner.assertEqual(formatISODate(parseDisplayDate('5/3/2026')), '2026-03-05', 'parseDisplayDate accepts 1-digit day/month');
+    TestRunner.assertEqual(parseDisplayDate('05/03/0999'), null, 'parseDisplayDate year 0999 -> null');
+    TestRunner.assertEqual(parseDisplayDate('garbage'), null, 'parseDisplayDate garbage -> null');
+
+    // formatISODate / formatDisplayDate.
+    TestRunner.assertEqual(formatISODate(new Date(2026, 0, 5)), '2026-01-05', 'formatISODate');
+    TestRunner.assertEqual(formatDisplayDate(new Date(2026, 0, 5)), '05/01/2026', 'formatDisplayDate');
+    TestRunner.assertEqual(formatISODate(new Date(NaN)), '', 'formatISODate invalid -> empty');
+    TestRunner.assertEqual(formatDisplayDate(null), '', 'formatDisplayDate null -> empty');
+
+    // isoFromParts / dateToISO.
+    TestRunner.assertEqual(isoFromParts(2026, 1, 5), '2026-01-05', 'isoFromParts');
+    TestRunner.assertEqual(dateToISO(5, 1, 2026), '2026-01-05', 'dateToISO');
+    TestRunner.assertEqual(dateToISO(31, 12, 2025), '2025-12-31', 'dateToISO Dec 31');
+
+    // compareISO / dateCompareISO (lexicographic).
+    TestRunner.assertTrue(compareISO('2026-01-05', '2026-01-06') < 0, 'compareISO earlier < later');
+    TestRunner.assertTrue(compareISO('2026-01-06', '2026-01-05') > 0, 'compareISO later > earlier');
+    TestRunner.assertEqual(compareISO('2026-01-05', '2026-01-05'), 0, 'compareISO equal = 0');
+    TestRunner.assertEqual(dateCompareISO('2026-01-05', '2026-01-05'), 0, 'dateCompareISO alias');
+
+    // dateIsWithinRange (2000-01-01 .. 2099-12-31).
+    TestRunner.assertTrue(dateIsWithinRange('2000-01-01'), 'range min inclusive');
+    TestRunner.assertFalse(dateIsWithinRange('1999-12-31'), 'range below min');
+    TestRunner.assertTrue(dateIsWithinRange('2099-12-31'), 'range max inclusive');
+    TestRunner.assertFalse(dateIsWithinRange('2100-01-01'), 'range above max');
+
+    // dateNum.
+    TestRunner.assertEqual(dateNum(new Date(2026, 0, 5)), 20260105, 'dateNum');
+
+    // getFirstInstallmentDate (FIELD-DEFAULT rule only).
+    TestRunner.assertEqual(formatISODate(getFirstInstallmentDate(new Date(2026, 0, 15), 1)), '2026-03-05', 'M1 monthly Jan 15 -> Mar 5');
+    TestRunner.assertEqual(formatISODate(getFirstInstallmentDate(new Date(2026, 0, 15), 3)), '2026-05-05', 'M1 quarterly Jan 15 -> May 5');
+    TestRunner.assertEqual(formatISODate(getFirstInstallmentDate(new Date(2026, 1, 26), 3)), '2026-06-05', 'M1 quarterly Feb 26 -> Jun 5');
+    TestRunner.assertEqual(formatISODate(getFirstInstallmentDate(new Date(2025, 11, 31), 1)), '2026-02-05', 'M1 Dec 31 -> Feb 5 (year rollover)');
+
+    // dateBuildValue is plain since F13 (no LRM).
+    TestRunner.assertEqual(dateBuildValue('05', '03', '2026', false), '05/03/2026', 'dateBuildValue plain');
+    TestRunner.assertEqual(dateBuildValue('05', '03', '2026', false).length, 10, 'dateBuildValue length 10');
+
+    // dateParseSegments.
+    const segs = dateParseSegments('05/03/2026');
+    TestRunner.assertEqual(segs.day, '05', 'dateParseSegments day');
+    TestRunner.assertEqual(segs.month, '03', 'dateParseSegments month');
+    TestRunner.assertEqual(segs.year, '2026', 'dateParseSegments year');
+    const segsPh = dateParseSegments('DD/MM/YYYY');
+    TestRunner.assertEqual(segsPh.day, '', 'dateParseSegments placeholder day empty');
+
+    // formatDateTime.
+    TestRunner.assertEqual(formatDateTime(new Date(2026, 0, 5, 14, 30)), '05/01/2026 14:30', 'formatDateTime');
+    TestRunner.assertEqual(formatDateTime(null), '', 'formatDateTime null -> empty');
+
+    // normalizeConstraint + isValidDateParts.
+    TestRunner.assertEqual(formatISODate(normalizeConstraint('05/03/2026')), '2026-03-05', 'normalizeConstraint display string');
+    TestRunner.assertEqual(normalizeConstraint('garbage'), null, 'normalizeConstraint garbage -> null');
+    TestRunner.assertTrue(isValidDateParts(2026, 0, 15), 'isValidDateParts Jan 15');
+    TestRunner.assertFalse(isValidDateParts(2026, 1, 29), 'isValidDateParts Feb 29 2026 invalid');
 }
 
 function testCalculateLoanInstallment() {
@@ -1256,7 +1332,7 @@ function runAllTests() {
     testRoundInt();
     testFmt();
     testSafeParseFloat();
-    testGetFormattedDate();
+    testFormatDisplayDate();
     testGetQuarterEndDate();
     testCountCdPaymentsBeforeM1();
     testQuarterEndInRange();
@@ -1270,6 +1346,7 @@ function runAllTests() {
     testEarlySettlementFeeValidation();
     testGetQuarterKey();
     testDateIsValid();
+    testDateUtils();
 
     // Core calculation tests
     testCalculateLoanInstallment();

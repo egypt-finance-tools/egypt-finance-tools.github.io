@@ -135,8 +135,8 @@ function updateRemainingBadge(cd, cardEl) {
     const badge = cardEl.querySelector('.ss-cd-remaining-badge');
     if (!badge) return;
     const bkISO = document.getElementById('ss-booking-date-native')?.value;
-    const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
-    const matDate = cd.maturityISO ? _ssParseNativeDate(cd.maturityISO) : null;
+    const bkDate = parseISODate(bkISO) || new Date();
+    const matDate = parseISODate(cd.maturityISO);
     const lang = getSsLang();
     if (matDate && bkDate) {
         const months = ssCalculateRemainingMonths(bkDate, matDate);
@@ -154,14 +154,14 @@ function updateRemainingBadge(cd, cardEl) {
  */
 function updateTenorAdvisoryAndMatchButton(loanPeriod) {
     const bkISO = document.getElementById('ss-booking-date-native')?.value;
-    const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+    const bkDate = parseISODate(bkISO) || new Date();
 
     // Keep Loan End Date display synchronized
     ssUpdateLoanEndDateDisplay(bkDate, loanPeriod);
 
     const candidateTenors = ssCd1List
         .map(c => {
-            const matDate = c.maturityISO ? _ssParseNativeDate(c.maturityISO) : null;
+            const matDate = parseISODate(c.maturityISO);
             return matDate ? ssCalculateRemainingMonths(bkDate, matDate) : null;
         })
         .filter(m => m !== null && m > 0);
@@ -210,31 +210,7 @@ function updateTenorAdvisoryAndMatchButton(loanPeriod) {
  * @param {HTMLElement} nativeEl
  * @param {HTMLElement} displayEl
  */
-function _ssSeedCdDateField(dateObj, nativeEl, displayEl) {
-    if (!dateObj || !nativeEl) return;
-    const y = dateObj.getFullYear();
-    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-    const d = String(dateObj.getDate()).padStart(2, '0');
-    const iso = `${y}-${m}-${d}`;
-    nativeEl.value = iso;
-    if (displayEl) {
-        displayEl.value = (typeof dateBuildValue === 'function')
-            ? dateBuildValue(d, m, String(y), false)
-            : `${d}/${m}/${y}`;
-        displayEl.dataset.iso = iso;
-        if (typeof autoFitInputText === 'function') autoFitInputText(displayEl);
-    }
-}
 
-/**
- * Parse an ISO-format native date input value into a Date, or null.
- */
-function _ssParseNativeDate(isoStr) {
-    if (!isoStr) return null;
-    const parts = isoStr.split('-');
-    if (parts.length !== 3) return null;
-    return new Date(parts[0], parts[1] - 1, parts[2]);
-}
 
 /**
  * Initialize self-sufficient mode: wire toggle, calc button, auto-populate
@@ -254,15 +230,6 @@ function _ssParseNativeDate(isoStr) {
  * @param {number} [freq=1] - Installment frequency in months (1=monthly, 3=quarterly)
  * @returns {Date}
  */
-function ssGetFirstInstallmentDate(bookingDate, freq = 1) {
-    if (!bookingDate) bookingDate = new Date();
-    // v2.9.17 (#12): a quarterly loan's first installment is the
-    // quarterly date, not the monthly one.
-    if (freq === 3 && typeof getNextQuarterlyDate === 'function') {
-        return getNextQuarterlyDate(bookingDate);
-    }
-    return new Date(bookingDate.getFullYear(), bookingDate.getMonth() + 2, 5);
-}
 
 /**
  * Update the visible First Installment Date display in the Loan Terms card.
@@ -273,16 +240,11 @@ function ssUpdateFirstInstDateDisplay(bookingDate) {
     if (!displayEl) return;
     if (!bookingDate) {
         const ssBDNative = document.getElementById('ss-booking-date-native');
-        bookingDate = ssBDNative?.value ? _ssParseNativeDate(ssBDNative.value) : new Date();
+        bookingDate = parseISODate(ssBDNative?.value) || new Date();
     }
     const freq = parseInt(document.getElementById('installment-freq')?.value) || 1;
-    const m1 = ssGetFirstInstallmentDate(bookingDate, freq);
-    const d = String(m1.getDate()).padStart(2, '0');
-    const m = String(m1.getMonth() + 1).padStart(2, '0');
-    const y = m1.getFullYear();
-    displayEl.textContent = (typeof dateBuildValue === 'function')
-        ? dateBuildValue(d, m, String(y), false)
-        : `${d}/${m}/${y}`;
+    const m1 = getFirstInstallmentDate(bookingDate, freq);
+    displayEl.textContent = formatDisplayDate(m1);
 }
 
 /**
@@ -295,20 +257,17 @@ function ssUpdateFirstInstDateDisplay(bookingDate) {
 function ssCalculateLoanEndDate(bookingDate, loanPeriod, freq = 1) {
     if (!bookingDate) {
         const ssBDNative = document.getElementById('ss-booking-date-native');
-        bookingDate = ssBDNative?.value ? _ssParseNativeDate(ssBDNative.value) : new Date();
+        bookingDate = parseISODate(ssBDNative?.value) || new Date();
     }
     const p = (typeof loanPeriod === 'number' && loanPeriod > 0)
         ? loanPeriod
         : (parseInt(document.getElementById('ss-loan-period')?.value) || 0);
     if (!p || p <= 0) return null;
-    const m1 = ssGetFirstInstallmentDate(bookingDate, freq);
+    const m1 = getFirstInstallmentDate(bookingDate, freq);
     if (!m1) return null;
-    const d = new Date(m1.getTime());
-    d.setMonth(m1.getMonth() + (p - 1) * freq);
-    if (d.getDate() !== m1.getDate()) {
-        d.setDate(0);
-    }
-    return d;
+    // F12: addMonthsClamped is behaviour-identical to the inline setMonth +
+    // setDate(0) rollover guard (Jan 31 + 11 months -> Feb 28, not Mar 3).
+    return addMonthsClamped(m1, (p - 1) * freq);
 }
 
 /**
@@ -321,12 +280,7 @@ function ssUpdateLoanEndDateDisplay(bookingDate, loanPeriod) {
     if (!displayEl) return;
     const endDate = ssCalculateLoanEndDate(bookingDate, loanPeriod);
     if (endDate) {
-        const d = String(endDate.getDate()).padStart(2, '0');
-        const m = String(endDate.getMonth() + 1).padStart(2, '0');
-        const y = endDate.getFullYear();
-        displayEl.textContent = (typeof dateBuildValue === 'function')
-            ? dateBuildValue(d, m, String(y), false)
-            : `${d}/${m}/${y}`;
+        displayEl.textContent = formatDisplayDate(endDate);
     } else {
         displayEl.textContent = '-';
     }
@@ -365,7 +319,7 @@ function renderSsCd1List(newIdToAnimate = null) {
 
     const lang = getSsLang();
     const bkISO = document.getElementById('ss-booking-date-native')?.value;
-    const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+    const bkDate = parseISODate(bkISO) || new Date();
 
     listEl.innerHTML = '';
     ssCd1List.forEach((cd, index) => {
@@ -514,30 +468,10 @@ function renderSsCd1List(newIdToAnimate = null) {
         };
 
         // Seed Next Coupon date if available
-        if (cd.dateISO && dateNative) {
-            dateNative.value = cd.dateISO;
-            const p = cd.dateISO.split('-');
-            if (p.length === 3 && dateDisplay) {
-                dateDisplay.value = (typeof dateBuildValue === 'function')
-                    ? dateBuildValue(p[2], p[1], p[0], false)
-                    : `${p[2]}/${p[1]}/${p[0]}`;
-                dateDisplay.dataset.iso = cd.dateISO;
-                if (typeof autoFitInputText === 'function') autoFitInputText(dateDisplay);
-            }
-        }
+        if (cd.dateISO && dateNative) seedDateField(parseISODate(cd.dateISO), dateNative, dateDisplay);
 
         // Seed Maturity date if available
-        if (cd.maturityISO && matNative) {
-            matNative.value = cd.maturityISO;
-            const p = cd.maturityISO.split('-');
-            if (p.length === 3 && matDisplay) {
-                matDisplay.value = (typeof dateBuildValue === 'function')
-                    ? dateBuildValue(p[2], p[1], p[0], false)
-                    : `${p[2]}/${p[1]}/${p[0]}`;
-                matDisplay.dataset.iso = cd.maturityISO;
-                if (typeof autoFitInputText === 'function') autoFitInputText(matDisplay);
-            }
-        }
+        if (cd.maturityISO && matNative) seedDateField(parseISODate(cd.maturityISO), matNative, matDisplay);
 
         // Initial badge update
         updateRemainingBadge(cd, row);
@@ -582,13 +516,11 @@ function renderSsCd1List(newIdToAnimate = null) {
 
         const syncInterestDateFromMaturityDate = (maturityIsoStr) => {
             if (!maturityIsoStr) return;
-            const mParts = maturityIsoStr.split('-');
-            if (mParts.length !== 3) return;
-            const mDay = parseInt(mParts[2], 10);
-            if (!mDay || isNaN(mDay)) return;
+            const mDay = parseISODate(maturityIsoStr)?.getDate();
+            if (!mDay) return;
 
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
-            const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+            const bkDate = parseISODate(bkISO) || new Date();
 
             const accrual = ssAccrualStartDate(bkDate);
             let target = new Date(accrual.getFullYear(), accrual.getMonth(), mDay);
@@ -601,20 +533,8 @@ function renderSsCd1List(newIdToAnimate = null) {
                     : new Date(accrual.getFullYear(), accrual.getMonth() + 1, mDay);
             }
 
-            const yStr = String(target.getFullYear());
-            const mStr = String(target.getMonth() + 1).padStart(2, '0');
-            const dStr = String(target.getDate()).padStart(2, '0');
-            cd.dateISO = `${yStr}-${mStr}-${dStr}`;
-
-            if (dateNative) dateNative.value = cd.dateISO;
-            if (dateDisplay) {
-                dateDisplay.value = (typeof dateBuildValue === 'function')
-                    ? dateBuildValue(dStr, mStr, yStr, false)
-                    : `${dStr}/${mStr}/${yStr}`;
-                dateDisplay.dataset.iso = cd.dateISO;
-                dateDisplay.classList.remove('text-red-500');
-                if (typeof autoFitInputText === 'function') autoFitInputText(dateDisplay);
-            }
+            cd.dateISO = formatISODate(target);
+            seedDateField(target, dateNative, dateDisplay);
             if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
         };
 
@@ -637,15 +557,8 @@ function renderSsCd1List(newIdToAnimate = null) {
                 if (typeof openDatePicker === 'function') {
                     openDatePicker(matDisplay, getSsLang(), (selectedDate) => {
                         if (selectedDate) {
-                            const y = selectedDate.getFullYear();
-                            const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                            const d = String(selectedDate.getDate()).padStart(2, '0');
-                            matDisplay.value = (typeof dateBuildValue === 'function')
-                                ? dateBuildValue(d, m, String(y), false)
-                                : `${d}/${m}/${y}`;
-                            matNative.value = `${y}-${m}-${d}`;
+                            seedDateField(selectedDate, matNative, matDisplay);
                             cd.maturityISO = matNative.value;
-                            if (typeof autoFitInputText === 'function') autoFitInputText(matDisplay);
                             syncInterestDateFromMaturityDate(cd.maturityISO);
                             updateRemainingBadge(cd, row);
                             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
@@ -674,15 +587,8 @@ function renderSsCd1List(newIdToAnimate = null) {
                 if (typeof openDatePicker === 'function') {
                     openDatePicker(dateDisplay, getSsLang(), (selectedDate) => {
                         if (selectedDate) {
-                            const y = selectedDate.getFullYear();
-                            const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                            const d = String(selectedDate.getDate()).padStart(2, '0');
-                            dateDisplay.value = (typeof dateBuildValue === 'function')
-                                ? dateBuildValue(d, m, String(y), false)
-                                : `${d}/${m}/${y}`;
-                            dateNative.value = `${y}-${m}-${d}`;
+                            seedDateField(selectedDate, dateNative, dateDisplay);
                             cd.dateISO = dateNative.value;
-                            if (typeof autoFitInputText === 'function') autoFitInputText(dateDisplay);
                             if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
                         }
                     }, { launcher: pickerBtn });
@@ -716,17 +622,11 @@ function renderSsCd1List(newIdToAnimate = null) {
 
                 // Reset dates to defaults from booking date
                 const bkISO = document.getElementById('ss-booking-date-native')?.value;
-                const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+                const bkDate = parseISODate(bkISO) || new Date();
                 const defaultDate = bkDate ? ssDefaultCdInterestDate(bkDate) : new Date();
                 const defaultMat = bkDate ? ssDefaultCdMaturityDate(bkDate, defaultDate) : new Date();
-                const y = defaultDate.getFullYear();
-                const m = String(defaultDate.getMonth() + 1).padStart(2, '0');
-                const d = String(defaultDate.getDate()).padStart(2, '0');
-                const my = defaultMat.getFullYear();
-                const mm = String(defaultMat.getMonth() + 1).padStart(2, '0');
-                const md = String(defaultMat.getDate()).padStart(2, '0');
-                cd.dateISO = `${y}-${m}-${d}`;
-                cd.maturityISO = `${my}-${mm}-${md}`;
+                cd.dateISO = formatISODate(defaultDate);
+                cd.maturityISO = formatISODate(defaultMat);
 
                 renderSsCd1List();
                 const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
@@ -864,16 +764,9 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
         addCd1Btn.addEventListener('click', () => {
             if (typeof haptic !== 'undefined') haptic('light');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
-            const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+            const bkDate = parseISODate(bkISO) || new Date();
             const defaultDate = bkDate ? ssDefaultCdInterestDate(bkDate) : new Date();
-            const y = defaultDate.getFullYear();
-            const m = String(defaultDate.getMonth() + 1).padStart(2, '0');
-            const d = String(defaultDate.getDate()).padStart(2, '0');
-
             const defaultMat = bkDate ? ssDefaultCdMaturityDate(bkDate, defaultDate) : new Date();
-            const my = defaultMat.getFullYear();
-            const mm = String(defaultMat.getMonth() + 1).padStart(2, '0');
-            const md = String(defaultMat.getDate()).padStart(2, '0');
 
             const newId = nextSsCd1Id++;
             ssCd1List.push({
@@ -881,8 +774,8 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
                 amount: '',
                 redemption: '',
                 rate: '',
-                dateISO: `${y}-${m}-${d}`,
-                maturityISO: `${my}-${mm}-${md}`
+                dateISO: formatISODate(defaultDate),
+                maturityISO: formatISODate(defaultMat)
             });
             renderSsCd1List(newId);
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
@@ -896,24 +789,17 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
         clearCd1Btn.addEventListener('click', () => {
             if (typeof haptic !== 'undefined') haptic('medium');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
-            const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+            const bkDate = parseISODate(bkISO) || new Date();
             const defaultDate = bkDate ? ssDefaultCdInterestDate(bkDate) : new Date();
-            const y = defaultDate.getFullYear();
-            const m = String(defaultDate.getMonth() + 1).padStart(2, '0');
-            const d = String(defaultDate.getDate()).padStart(2, '0');
-
             const defaultMat = bkDate ? ssDefaultCdMaturityDate(bkDate, defaultDate) : new Date();
-            const my = defaultMat.getFullYear();
-            const mm = String(defaultMat.getMonth() + 1).padStart(2, '0');
-            const md = String(defaultMat.getDate()).padStart(2, '0');
 
             ssCd1List = [{
                 id: 1,
                 amount: '',
                 redemption: '',
                 rate: '',
-                dateISO: `${y}-${m}-${d}`,
-                maturityISO: `${my}-${mm}-${md}`
+                dateISO: formatISODate(defaultDate),
+                maturityISO: formatISODate(defaultMat)
             }];
             nextSsCd1Id = 2;
             renderSsCd1List();
@@ -963,11 +849,11 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
         matchCd1Btn.addEventListener('click', () => {
             if (typeof haptic !== 'undefined') haptic('light');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
-            const bkDate = bkISO ? _ssParseNativeDate(bkISO) : new Date();
+            const bkDate = parseISODate(bkISO) || new Date();
 
             const candidateTenors = ssCd1List
                 .map(c => {
-                    const matDate = c.maturityISO ? _ssParseNativeDate(c.maturityISO) : null;
+                    const matDate = parseISODate(c.maturityISO);
                     return matDate ? ssCalculateRemainingMonths(bkDate, matDate) : null;
                 })
                 .filter(m => m !== null && m > 0);
@@ -988,20 +874,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssBDDisplay = document.getElementById('ss-booking-date-display');
     const ssBDNative  = document.getElementById('ss-booking-date-native');
 
-    if (ssBDNative && !ssBDNative.value) {
-        const today = new Date();
-        const ty = today.getFullYear();
-        const tm = String(today.getMonth() + 1).padStart(2, '0');
-        const td = String(today.getDate()).padStart(2, '0');
-        const todayISO = `${ty}-${tm}-${td}`;
-        ssBDNative.value = todayISO;
-        if (ssBDDisplay) {
-            ssBDDisplay.value = (typeof dateBuildValue === 'function')
-                ? dateBuildValue(td, tm, String(ty), false)
-                : `${td}/${tm}/${ty}`;
-            ssBDDisplay.dataset.iso = todayISO;
-        }
-    }
+    if (ssBDNative && !ssBDNative.value) seedDateField(new Date(), ssBDNative, ssBDDisplay);
 
     if (ssBDDisplay && ssBDNative && typeof initDateInput === 'function') {
         initDateInput(ssBDDisplay, ssBDNative);
@@ -1016,13 +889,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             if (typeof openDatePicker === 'function') {
                 openDatePicker(ssBDDisplay, getSsLang(), (selectedDate) => {
                     if (selectedDate) {
-                        const y = selectedDate.getFullYear();
-                        const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                        const d = String(selectedDate.getDate()).padStart(2, '0');
-                        ssBDDisplay.value = (typeof dateBuildValue === 'function')
-                            ? dateBuildValue(d, m, String(y), false)
-                            : `${d}/${m}/${y}`;
-                        ssBDNative.value = `${y}-${m}-${d}`;
+                        seedDateField(selectedDate, ssBDNative, ssBDDisplay);
                         ssBDNative.dispatchEvent(new Event('change'));
                     }
                 }, { launcher: ssBDPickerBtn });
@@ -1038,33 +905,27 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
 
     function seedCd2DateFromBooking(bkDate) {
         const cdDate = ssDefaultCdInterestDate(bkDate);
-        if (ssCD2Native && !ssCD2Native.value) _ssSeedCdDateField(cdDate, ssCD2Native, ssCD2Display);
+        if (ssCD2Native && !ssCD2Native.value) seedDateField(cdDate, ssCD2Native, ssCD2Display);
     }
 
     if (ssBDNative && ssBDNative.value) {
-        const bd = _ssParseNativeDate(ssBDNative.value);
+        const bd = parseISODate(ssBDNative.value);
         if (bd) seedCd2DateFromBooking(bd);
     }
 
     if (ssBDNative) {
         ssBDNative.addEventListener('change', () => {
-            const bd = _ssParseNativeDate(ssBDNative.value);
+            const bd = parseISODate(ssBDNative.value);
             if (!bd) return;
             const cdDate = ssDefaultCdInterestDate(bd);
-            _ssSeedCdDateField(cdDate, ssCD2Native, ssCD2Display);
+            seedDateField(cdDate, ssCD2Native, ssCD2Display);
 
             const matDate = ssDefaultCdMaturityDate(bd, cdDate);
-            const my = matDate.getFullYear();
-            const mm = String(matDate.getMonth() + 1).padStart(2, '0');
-            const md = String(matDate.getDate()).padStart(2, '0');
 
             // Also re-seed unedited CD1 dates
-            const y = cdDate.getFullYear();
-            const m = String(cdDate.getMonth() + 1).padStart(2, '0');
-            const d = String(cdDate.getDate()).padStart(2, '0');
             ssCd1List.forEach(c => {
-                if (!c.dateISO || c.dateISO === '') c.dateISO = `${y}-${m}-${d}`;
-                if (!c.maturityISO || c.maturityISO === '') c.maturityISO = `${my}-${mm}-${md}`;
+                if (!c.dateISO || c.dateISO === '') c.dateISO = formatISODate(cdDate);
+                if (!c.maturityISO || c.maturityISO === '') c.maturityISO = formatISODate(matDate);
             });
             renderSsCd1List();
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
@@ -1084,13 +945,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             if (typeof openDatePicker === 'function') {
                 openDatePicker(ssCD2Display, getSsLang(), (selectedDate) => {
                     if (selectedDate) {
-                        const y = selectedDate.getFullYear();
-                        const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                        const d = String(selectedDate.getDate()).padStart(2, '0');
-                        ssCD2Display.value = (typeof dateBuildValue === 'function')
-                            ? dateBuildValue(d, m, String(y), false)
-                            : `${d}/${m}/${y}`;
-                        ssCD2Native.value = `${y}-${m}-${d}`;
+                        seedDateField(selectedDate, ssCD2Native, ssCD2Display);
                         ssCD2Native.dispatchEvent(new Event('change'));
                     }
                 }, { launcher: ssCD2PickerBtn });
@@ -1101,18 +956,12 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     }
 
     // Initial render of CD1 list with default dates
-    const initialBkDate = (ssBDNative && ssBDNative.value) ? _ssParseNativeDate(ssBDNative.value) : new Date();
+    const initialBkDate = parseISODate(ssBDNative?.value) || new Date();
     const initialCdDate = initialBkDate ? ssDefaultCdInterestDate(initialBkDate) : new Date();
-    const iy = initialCdDate.getFullYear();
-    const im = String(initialCdDate.getMonth() + 1).padStart(2, '0');
-    const id = String(initialCdDate.getDate()).padStart(2, '0');
-    ssCd1List[0].dateISO = `${iy}-${im}-${id}`;
+    ssCd1List[0].dateISO = formatISODate(initialCdDate);
 
     const initialMatDate = initialBkDate ? ssDefaultCdMaturityDate(initialBkDate, initialCdDate) : new Date();
-    const my = initialMatDate.getFullYear();
-    const mm = String(initialMatDate.getMonth() + 1).padStart(2, '0');
-    const md = String(initialMatDate.getDate()).padStart(2, '0');
-    ssCd1List[0].maturityISO = `${my}-${mm}-${md}`;
+    ssCd1List[0].maturityISO = formatISODate(initialMatDate);
 
     renderSsCd1List();
     updateTenorAdvisoryAndMatchButton(36);
@@ -1179,7 +1028,7 @@ function updateSelfSufficient(showError = false) {
             amount: safeParseFloat(c.amount) || 0,
             redemption: safeParseFloat(c.redemption) || 0,
             rate: safeParseFloat(c.rate) || 0,
-            date: c.dateISO ? _ssParseNativeDate(c.dateISO) : null
+            date: parseISODate(c.dateISO)
         }))
         .filter(c => c.amount > 0 && c.rate > 0);
 
@@ -1212,14 +1061,13 @@ function updateSelfSufficient(showError = false) {
     let bookingDate = new Date();
     const ssBDNative = document.getElementById('ss-booking-date-native');
     if (ssBDNative && ssBDNative.value) {
-        const parts = ssBDNative.value.split('-');
-        bookingDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        bookingDate = parseISODate(ssBDNative.value) || new Date();
     }
 
     // v2.9.17 (#12): freq is read before m1_Date so a quarterly loan
     // gets the quarterly first-installment date.
     const freq = parseInt(document.getElementById('installment-freq')?.value) || 1;
-    const m1_Date = ssGetFirstInstallmentDate(bookingDate, freq);
+    const m1_Date = getFirstInstallmentDate(bookingDate, freq);
 
     const stampRate = parseFloat(document.getElementById('ss-stamp-rate').value) || 0;
     const adminFees = parseFloat(document.getElementById('ss-admin-fees').value) || 0;
@@ -1231,7 +1079,7 @@ function updateSelfSufficient(showError = false) {
     }
 
     const cd1FirstDate = validCd1s[0]?.date || null;
-    const cd2FirstDate = _ssParseNativeDate(document.getElementById('ss-cd2-interest-date-native')?.value);
+    const cd2FirstDate = parseISODate(document.getElementById('ss-cd2-interest-date-native')?.value);
 
     const solution = solveTdLoan(
         validCd1s, maxCd1Rate, loanRate, loanPeriod,
@@ -1458,33 +1306,17 @@ function resetSelfSufficient(keepExpanded = false) {
     const ssBDNative  = document.getElementById('ss-booking-date-native');
     const ssBDDisplay = document.getElementById('ss-booking-date-display');
     const today = new Date();
-    const ty = today.getFullYear();
-    const tm = String(today.getMonth() + 1).padStart(2, '0');
-    const td = String(today.getDate()).padStart(2, '0');
-    const todayISO = `${ty}-${tm}-${td}`;
-    if (ssBDNative)  ssBDNative.value  = todayISO;
-    if (ssBDDisplay) {
-        ssBDDisplay.value = (typeof dateBuildValue === 'function')
-            ? dateBuildValue(td, tm, String(ty), false)
-            : `${td}/${tm}/${ty}`;
-        ssBDDisplay.dataset.iso = todayISO;
-    }
+    seedDateField(today, ssBDNative, ssBDDisplay);
 
     // Re-seed CD2 interest date field from today's booking date
     const cdDate = ssDefaultCdInterestDate(today);
-    const cy = cdDate.getFullYear();
-    const cm = String(cdDate.getMonth() + 1).padStart(2, '0');
-    const cd = String(cdDate.getDate()).padStart(2, '0');
-    _ssSeedCdDateField(cdDate, document.getElementById('ss-cd2-interest-date-native'), document.getElementById('ss-cd2-interest-date-display'));
+    seedDateField(cdDate, document.getElementById('ss-cd2-interest-date-native'), document.getElementById('ss-cd2-interest-date-display'));
 
     // Reset CD1 list to 1 empty item seeded with default dates
     const matDate = ssDefaultCdMaturityDate(today, cdDate);
-    const my = matDate.getFullYear();
-    const mm = String(matDate.getMonth() + 1).padStart(2, '0');
-    const md = String(matDate.getDate()).padStart(2, '0');
 
     ssCd1List = [
-        { id: 1, amount: '', redemption: '', rate: '', dateISO: `${cy}-${cm}-${cd}`, maturityISO: `${my}-${mm}-${md}` }
+        { id: 1, amount: '', redemption: '', rate: '', dateISO: formatISODate(cdDate), maturityISO: formatISODate(matDate) }
     ];
     nextSsCd1Id = 2;
     renderSsCd1List();
@@ -1570,7 +1402,7 @@ function copySelfSufficientOffer() {
     const totalValueWithProgram = totalTds + surplus * months;
 
     const today = new Date();
-    const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    const dateStr = formatDisplayDate(today);
 
     let holdTextAr = '';
     let holdTextEn = '';
@@ -1884,7 +1716,7 @@ function printSelfSufficientOffer() {
     const effectiveRate = sol.effectiveRate || 0;
 
     const today = new Date();
-    const dateStr = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    const dateStr = formatDisplayDate(today);
 
     const doc = frame.contentWindow.document;
     doc.open();
@@ -2127,16 +1959,16 @@ function setSelfSufficientState(state) {
     if (stampRateEl) stampRateEl.value = state.stampRate || '0.2';
 
     if (state.bookingDateISO) {
-        const bd = _ssParseNativeDate(state.bookingDateISO);
+        const bd = parseISODate(state.bookingDateISO);
         if (bd) {
-            _ssSeedCdDateField(bd, document.getElementById('ss-booking-date-native'), document.getElementById('ss-booking-date-display'));
+            seedDateField(bd, document.getElementById('ss-booking-date-native'), document.getElementById('ss-booking-date-display'));
             ssUpdateFirstInstDateDisplay(bd);
         }
     }
     if (state.cd2DateISO) {
-        const cd2d = _ssParseNativeDate(state.cd2DateISO);
+        const cd2d = parseISODate(state.cd2DateISO);
         if (cd2d) {
-            _ssSeedCdDateField(cd2d, document.getElementById('ss-cd2-interest-date-native'), document.getElementById('ss-cd2-interest-date-display'));
+            seedDateField(cd2d, document.getElementById('ss-cd2-interest-date-native'), document.getElementById('ss-cd2-interest-date-display'));
         }
     }
 

@@ -214,13 +214,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
     const footer = doc.createElement('div');
     footer.style.cssText = 'margin-top: 2rem; padding-top: 1rem; text-align: center; font-size: 0.75rem; color: #64748b; border-top: 1px solid #cbd5e1; font-family: inherit;';
 
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const dateFormatted = `${day}/${month}/${year} ${hours}:${minutes}`;
+    const dateFormatted = formatDateTime(new Date());
 
     const isAr = safeLang === 'ar';
     const appTitle = isAr ? 'حاسبة القروض' : 'Loan Calculator';
@@ -464,10 +458,7 @@ async function exportExcel() {
             const isAdv = document.getElementById('advanced-toggle')?.checked;
             let dateStr;
             if (isAdv) {
-                const d = r.rawDate.getDate().toString().padStart(2, '0');
-                const m = (r.rawDate.getMonth() + 1).toString().padStart(2, '0');
-                const y = r.rawDate.getFullYear();
-                dateStr = `${d}/${m}/${y}`;
+                dateStr = formatDisplayDate(r.rawDate);
             } else {
                 dateStr = r.rawDate.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
             }

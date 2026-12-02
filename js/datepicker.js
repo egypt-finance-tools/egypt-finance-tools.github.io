@@ -139,49 +139,9 @@
     // SHARED UTILITIES (used by both desktop and mobile renderers)
     // ═══════════════════════════════════════════════════════════════════════════
 
-    function formatDDMMYYYY(date) {
-        const d = String(date.getDate()).padStart(2, '0');
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const y = date.getFullYear();
-        return `${d}/${m}/${y}`;
-    }
 
-    // v2.9.17 (#19): a LOCAL YYYY-MM-DD string. toISOString() is UTC,
-    // so a cell's data-date shifted a day west of UTC and the click
-    // handler read back the wrong date.
-    function formatLocalISO(date) {
-        const d = String(date.getDate()).padStart(2, '0');
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        return `${date.getFullYear()}-${m}-${d}`;
-    }
 
-    function parseLocalISO(iso) {
-        const parts = String(iso || '').split('-');
-        if (parts.length !== 3) return null;
-        const y = Number.parseInt(parts[0], 10);
-        const m = Number.parseInt(parts[1], 10) - 1;
-        const d = Number.parseInt(parts[2], 10);
-        if (Number.isNaN(y) || Number.isNaN(m) || Number.isNaN(d)) return null;
-        const date = new Date(y, m, d);
-        if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) return null;
-        return date;
-    }
 
-    function parseDDMMYYYYStrict(str) {
-        if (!str || typeof str !== 'string') return null;
-        // v2.9.24 (F13): values are plain now — no LRM to strip.
-        const parts = str.split('/');
-        if (parts.length !== 3) return null;
-        const d = Number.parseInt(parts[0], 10);
-        const m = Number.parseInt(parts[1], 10) - 1;
-        const y = Number.parseInt(parts[2], 10);
-        if (Number.isNaN(d) || Number.isNaN(m) || Number.isNaN(y)) return null;
-        if (y < 1000 || y > 9999) return null;
-        const date = new Date(y, m, d);
-        // Validate no rollover
-        if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) return null;
-        return date;
-    }
 
     function isPointerFine() {
         return matchMedia('(pointer: fine)').matches &&
@@ -194,23 +154,6 @@
         return 0;
     }
 
-    // #3 & #4: Normalize date constraint to midnight, support Date or DD/MM/YYYY string
-    function normalizeConstraint(value) {
-        if (!value) return null;
-        let date;
-        if (value instanceof Date) {
-            // Clone to avoid mutating caller's object
-            date = new Date(value.getTime());
-        } else if (typeof value === 'string') {
-            date = parseDDMMYYYYStrict(value);
-            if (!date) return null;
-        } else {
-            return null;
-        }
-        // Normalize to local midnight
-        date.setHours(0, 0, 0, 0);
-        return date;
-    }
 
     // ═══════════════════════════════════════════════════════════════════════════
     // DATE UTILITIES
@@ -226,16 +169,6 @@
         return getDayNamesShort(currentLang)[dayIndex];
     }
 
-    // #2: Strict date validation - delegates to shared dateIsValidZeroBased
-    function isValidDate(year, month, day) {
-        if (typeof dateIsValidZeroBased === 'function') {
-            return dateIsValidZeroBased(year, month, day);
-        }
-        const date = new Date(year, month, day);
-        return date.getFullYear() === year &&
-            date.getMonth() === month &&
-            date.getDate() === day;
-    }
 
     // #3: Check if a date is within min/max bounds
     function isDateInRange(year, month, day) {
@@ -757,7 +690,7 @@
         for (let d = 1; d <= daysInMonth; d++) {
             const isDisabled = !isDateInRange(year, month, d);
             days.push({
-                label: String(d).padStart(2, '0'),
+                label: datePadSegment(String(d), 2),
                 value: d,
                 disabled: isDisabled
             });
@@ -837,11 +770,9 @@
     function updateTitle() {
         const titleEl = document.getElementById('date-picker-title');
         if (titleEl) {
-            const d = String(selectedDate.getDate()).padStart(2, '0');
-            const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
             const y = selectedDate.getFullYear();
             const dayName = getDayName(y, selectedDate.getMonth(), selectedDate.getDate());
-            titleEl.textContent = `${dayName}, ${d}/${m}/${y}`;
+            titleEl.textContent = `${dayName}, ${formatDisplayDate(selectedDate)}`;
         }
         updateMobileNavLabel();
     }
@@ -1329,7 +1260,7 @@
             const dateLabel = `${dayNamesFull[cell.date.getDay()]}, ${cell.day} ${monthNames[cell.date.getMonth()]} ${cell.date.getFullYear()}`;
 
             gridHTML += `<div class="${classes.join(' ')}" 
-                data-date="${formatLocalISO(cell.date)}"
+                data-date="${formatISODate(cell.date)}"
                 role="gridcell"
                 tabindex="${isActive ? '0' : '-1'}"
                 aria-label="${dateLabel}"
@@ -1519,13 +1450,8 @@
             desktopViewMonth = today.getMonth();
             desktopActiveCellDate = new Date(today);
             // Set the display value (plain DD/MM/YYYY since v2.9.24 F13); also update dataset.iso
-            const ty = today.getFullYear();
-            const tm = String(today.getMonth() + 1).padStart(2, '0');
-            const td2 = String(today.getDate()).padStart(2, '0');
-            inputField.value = (typeof dateBuildValue === 'function')
-                ? dateBuildValue(td2, tm, String(ty), false)
-                : formatDDMMYYYY(today);
-            inputField.dataset.iso = `${ty}-${tm}-${td2}`;
+            inputField.value = formatDisplayDate(today);
+            inputField.dataset.iso = formatISODate(today);
             document.getElementById('desktop-calendar-error').textContent = '';
             renderDesktopCalendar('none'); // No animation for 'today' button
         }, { signal });
@@ -1597,17 +1523,12 @@
             const dayEl = e.target.closest('.desktop-calendar-day');
             if (!dayEl || dayEl.classList.contains('disabled')) return;
 
-            const clickedDate = parseLocalISO(dayEl.dataset.date) || new Date(dayEl.dataset.date);
+            const clickedDate = parseISODate(dayEl.dataset.date);
             selectedDate = clickedDate;
             desktopActiveCellDate = new Date(clickedDate);
             // Set the display value (plain DD/MM/YYYY since v2.9.24 F13); also update dataset.iso
-            const cy = clickedDate.getFullYear();
-            const cm = String(clickedDate.getMonth() + 1).padStart(2, '0');
-            const cd = String(clickedDate.getDate()).padStart(2, '0');
-            inputField.value = (typeof dateBuildValue === 'function')
-                ? dateBuildValue(cd, cm, String(cy), false)
-                : formatDDMMYYYY(clickedDate);
-            inputField.dataset.iso = `${cy}-${cm}-${cd}`;
+            inputField.value = formatDisplayDate(clickedDate);
+            inputField.dataset.iso = formatISODate(clickedDate);
 
             // Update visual state inline without re-rendering (preserves DOM for dblclick)
             gridContainer.querySelectorAll('.desktop-calendar-day.selected').forEach(el => {
@@ -1627,7 +1548,7 @@
         gridContainer.addEventListener('dblclick', (e) => {
             const dayEl = e.target.closest('.desktop-calendar-day');
             if (!dayEl || dayEl.classList.contains('disabled')) return;
-            selectedDate = parseLocalISO(dayEl.dataset.date) || new Date(dayEl.dataset.date);
+            selectedDate = parseISODate(dayEl.dataset.date);
             closeDesktopCalendar(true);
         }, { signal });
 
@@ -1713,10 +1634,10 @@
             const tempNativeInput = desktopDateTempNative;
             // Use local date components (not toISOString) to avoid UTC off-by-one in non-UTC timezones
             if (minDate) {
-                tempNativeInput.min = `${minDate.getFullYear()}-${String(minDate.getMonth() + 1).padStart(2, '0')}-${String(minDate.getDate()).padStart(2, '0')}`;
+                tempNativeInput.min = formatISODate(minDate);
             }
             if (maxDate) {
-                tempNativeInput.max = `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, '0')}-${String(maxDate.getDate()).padStart(2, '0')}`;
+                tempNativeInput.max = formatISODate(maxDate);
             }
 
             // Sync changes back to calendar (re-attached per open; the
@@ -1724,12 +1645,11 @@
             // reused temp input).
             tempNativeInput.addEventListener('change', () => {
                 if (tempNativeInput.value) {
-                    const [y, m, d] = tempNativeInput.value.split('-').map(Number);
-                    const parsed = new Date(y, m - 1, d);
-                    if (isDateInRange(y, m - 1, d)) {
+                    const parsed = parseISODate(tempNativeInput.value);
+                    if (parsed && isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
                         selectedDate = parsed;
-                        desktopViewYear = y;
-                        desktopViewMonth = m - 1;
+                        desktopViewYear = parsed.getFullYear();
+                        desktopViewMonth = parsed.getMonth();
                         desktopActiveCellDate = new Date(parsed);
                         document.getElementById('desktop-calendar-error').textContent = '';
                         renderDesktopCalendar();
@@ -1750,13 +1670,13 @@
 
                 // Validate when complete
                 if (val.length === 10) {
-                    const parsed = parseDDMMYYYYStrict(val);
+                    const parsed = parseDisplayDate(val);
                     if (!parsed) {
                         errorEl.textContent = getTranslation('invalidDateHint');
                     } else if (!isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
                         let hint = getTranslation('dateRangeHint');
-                        if (minDate) hint = hint.replace('{min}', formatDDMMYYYY(minDate));
-                        if (maxDate) hint = hint.replace('{max}', formatDDMMYYYY(maxDate));
+                        if (minDate) hint = hint.replace('{min}', formatDisplayDate(minDate));
+                        if (maxDate) hint = hint.replace('{max}', formatDisplayDate(maxDate));
                         errorEl.textContent = hint;
                     } else {
                         errorEl.textContent = '';
@@ -1776,14 +1696,14 @@
             if (e.key === 'Enter') {
                 e.preventDefault();
                 const errorEl = document.getElementById('desktop-calendar-error');
-                const parsed = parseDDMMYYYYStrict(inputField.value);
+                const parsed = parseDisplayDate(inputField.value);
                 // #8: Show error instead of silently ignoring
                 if (!parsed) {
                     errorEl.textContent = getTranslation('invalidDateHint');
                 } else if (!isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
                     let hint = getTranslation('dateRangeHint');
-                    if (minDate) hint = hint.replace('{min}', formatDDMMYYYY(minDate));
-                    if (maxDate) hint = hint.replace('{max}', formatDDMMYYYY(maxDate));
+                    if (minDate) hint = hint.replace('{min}', formatDisplayDate(minDate));
+                    if (maxDate) hint = hint.replace('{max}', formatDisplayDate(maxDate));
                     errorEl.textContent = hint;
                 } else {
                     selectedDate = parsed;
@@ -1840,7 +1760,7 @@
         minDate = normalizeConstraint(options.minDate);
         maxDate = normalizeConstraint(options.maxDate);
 
-        let parsedDate = parseDDMMYYYYStrict(inputEl?.value);
+        let parsedDate = parseDisplayDate(inputEl?.value);
         selectedDate = parsedDate || new Date();
         selectedDate = clampDateToRange(selectedDate);
 
@@ -1862,13 +1782,8 @@
         const inputField = document.getElementById('desktop-calendar-input');
         // Set initial value as plain DD/MM/YYYY (initDateInput not yet called)
         // but pre-populate dataset.iso so arrow keys work right after open.
-        inputField.value = formatDDMMYYYY(selectedDate);
-        {
-            const _y = selectedDate.getFullYear();
-            const _m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-            const _d = String(selectedDate.getDate()).padStart(2, '0');
-            inputField.dataset.iso = `${_y}-${_m}-${_d}`;
-        }
+        inputField.value = formatDisplayDate(selectedDate);
+        inputField.dataset.iso = formatISODate(selectedDate);
         document.getElementById('desktop-calendar-error').textContent = '';
 
         renderDesktopCalendar(); // Initial render, no animation
@@ -1921,17 +1836,8 @@
 
         let parsedDate = null;
         if (inputEl && inputEl.value) {
-            // v2.9.24 (F13): values are plain now — no LRM to strip.
-            const rawVal = inputEl.value;
-            const parts = rawVal.split('/');
-            if (parts.length === 3) {
-                const d = Number.parseInt(parts[0], 10);
-                const m = Number.parseInt(parts[1], 10) - 1;
-                const y = Number.parseInt(parts[2], 10);
-                if (!Number.isNaN(d) && !Number.isNaN(m) && !Number.isNaN(y) && isValidDate(y, m, d)) {
-                    parsedDate = new Date(y, m, d);
-                }
-            }
+            // F12: parseDisplayDate validates (incl. rollover) itself.
+            parsedDate = parseDisplayDate(inputEl.value);
         }
 
         selectedDate = parsedDate || new Date();

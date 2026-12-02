@@ -58,15 +58,6 @@
     // Use global fmt from logic.js if available, else fallback
     const displayFmt = (n) => (typeof fmt === 'function') ? fmt(n) : n.toFixed(2);
 
-    // Robust date formatter
-    const formatDate = (dateObj) => {
-        if (typeof getFormattedDate === 'function') return getFormattedDate(dateObj);
-        if (!dateObj || isNaN(dateObj.getTime())) return '';
-        const d = dateObj.getDate().toString().padStart(2, '0');
-        const m = (dateObj.getMonth() + 1).toString().padStart(2, '0');
-        const y = dateObj.getFullYear();
-        return `${d}/${m}/${y}`;
-    };
 
     // v2.9.18 (#32): set an element's text only if it exists. The success
     // path used to dereference getElementById(...).textContent directly, so
@@ -189,34 +180,15 @@ function setText(id, value) {
         if (dateInputs.startNative && !dateInputs.startNative.value) {
             const today = new Date();
             // Use local date components to avoid UTC off-by-one (valueAsDate uses UTC)
-            const ty = today.getFullYear();
-            const tm = String(today.getMonth() + 1).padStart(2, '0');
-            const td = String(today.getDate()).padStart(2, '0');
-            const todayISO = `${ty}-${tm}-${td}`;
-            dateInputs.startNative.value = todayISO;
-            if (dateInputs.startDisplay) {
-                dateInputs.startDisplay.value = (typeof dateBuildValue === 'function')
-                    ? dateBuildValue(td, tm, String(ty), false)
-                    : formatDate(today);
-                dateInputs.startDisplay.dataset.iso = todayISO;
-            }
+            const todayISO = formatISODate(today);
+            seedDateField(today, dateInputs.startNative, dateInputs.startDisplay);
 
             // Also set first installment date: 5th of second month after booking date
             if (dateInputs.firstNative) {
-                const firstInstDate = new Date(today.getFullYear(), today.getMonth() + 2, 5);
-                const fy = firstInstDate.getFullYear();
-                const fm = String(firstInstDate.getMonth() + 1).padStart(2, '0');
-                const fd = String(firstInstDate.getDate()).padStart(2, '0');
-                const firstISO = `${fy}-${fm}-${fd}`;
-                dateInputs.firstNative.value = firstISO;
+                const firstInstDate = getFirstInstallmentDate(today, 1);
+                seedDateField(firstInstDate, dateInputs.firstNative, dateInputs.firstDisplay);
                 // Seed min so constraint is enforced immediately (today cannot be overridden)
                 dateInputs.firstNative.min = todayISO;
-                if (dateInputs.firstDisplay) {
-                    dateInputs.firstDisplay.value = (typeof dateBuildValue === 'function')
-                        ? dateBuildValue(fd, fm, String(fy), false)
-                        : formatDate(firstInstDate);
-                    dateInputs.firstDisplay.dataset.iso = firstISO;
-                }
             }
         }
 
@@ -688,7 +660,7 @@ function setText(id, value) {
         if (AppState.schedule && AppState.schedule.length > 0 && scheduleMatches && !(isAdvNow && firstDateSet)) {
             const lastRow = AppState.schedule[AppState.schedule.length - 1];
             if (lastRow && lastRow.rawDate) {
-                const endFormatted = formatDate(lastRow.rawDate);
+                const endFormatted = formatDisplayDate(lastRow.rawDate);
                 if (hintValEl) hintValEl.textContent = endFormatted;
                 if (summaryEndDateEl) {
                     const prefix = t(AppState.lang, 'summaryEndDatePrefix') || (AppState.lang === 'ar' ? 'الانتهاء: ' : 'Ends: ');
@@ -706,15 +678,9 @@ function setText(id, value) {
 
         let baseDate = null;
         if (startNative) {
-            const parts = startNative.split('-');
-            if (parts.length === 3) {
-                baseDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-            }
+            baseDate = parseISODate(startNative);
         } else if (startDisplay && startDisplay.length === 10) {
-            const parts = startDisplay.split('/');
-            if (parts.length === 3) {
-                baseDate = new Date(parseInt(parts[2], 10), parseInt(parts[1], 10) - 1, parseInt(parts[0], 10));
-            }
+            baseDate = parseDisplayDate(startDisplay);
         }
 
         if (baseDate && !isNaN(baseDate.getTime()) && periodVal > 0) {
@@ -724,8 +690,7 @@ function setText(id, value) {
                 const firstNative = document.getElementById('first-inst-date-native')?.value;
                 let m1Date = null;
                 if (firstNative) {
-                    const p = firstNative.split('-');
-                    if (p.length === 3) m1Date = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+                    m1Date = parseISODate(firstNative);
                 }
                 if (m1Date && !isNaN(m1Date.getTime())) {
                     finalDate = typeof addMonthsClamped === 'function'
@@ -742,7 +707,7 @@ function setText(id, value) {
                     : new Date(baseDate.getFullYear(), baseDate.getMonth() + periodVal * freq, baseDate.getDate());
             }
 
-            const endFormatted = formatDate(finalDate);
+            const endFormatted = formatDisplayDate(finalDate);
             if (hintValEl) hintValEl.textContent = endFormatted;
             if (summaryEndDateEl) {
                 const prefix = t(AppState.lang, 'summaryEndDatePrefix') || (AppState.lang === 'ar' ? 'الانتهاء: ' : 'Ends: ');
@@ -1300,15 +1265,12 @@ function setText(id, value) {
             // Additional handler for auto-calculating first payment date
             dateInputs.startNative.addEventListener('change', (e) => {
                 if (e.target.value && dateInputs.firstNative) {
-                    const parts = e.target.value.split('-');
-                    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                    const date = parseISODate(e.target.value);
+                    if (!date) return;
 
                     // Always auto-fill: 5th of second month after booking date
-                    const firstInstDate = new Date(date.getFullYear(), date.getMonth() + 2, 5);
-                    const y = firstInstDate.getFullYear();
-                    const m = String(firstInstDate.getMonth() + 1).padStart(2, '0');
-                    const d = String(firstInstDate.getDate()).padStart(2, '0');
-                    dateInputs.firstNative.value = `${y}-${m}-${d}`;
+                    const firstInstDate = getFirstInstallmentDate(date, 1);
+                    dateInputs.firstNative.value = formatISODate(firstInstDate);
                     dateInputs.firstNative.dispatchEvent(new Event('change'));
 
                     // Enforce constraint: first installment cannot be before booking date
@@ -1326,12 +1288,8 @@ function setText(id, value) {
                     if (typeof openDatePicker === 'function') {
                         openDatePicker(dateInputs.startDisplay, AppState.lang, (selectedDate) => {
                             if (selectedDate) {
-                                dateInputs.startDisplay.value = formatDate(selectedDate);
                                 // Sync to native input for form compatibility
-                                const y = selectedDate.getFullYear();
-                                const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                                const d = String(selectedDate.getDate()).padStart(2, '0');
-                                dateInputs.startNative.value = `${y}-${m}-${d}`;
+                                seedDateField(selectedDate, dateInputs.startNative, dateInputs.startDisplay);
                                 dateInputs.startNative.dispatchEvent(new Event('change'));
                             }
                         }, { launcher: startPickerBtn });
@@ -1367,11 +1325,7 @@ function setText(id, value) {
                         if (minDateObj) opts.minDate = minDateObj;
                         openDatePicker(dateInputs.firstDisplay, AppState.lang, (selectedDate) => {
                             if (selectedDate) {
-                                dateInputs.firstDisplay.value = formatDate(selectedDate);
-                                const y = selectedDate.getFullYear();
-                                const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                                const d = String(selectedDate.getDate()).padStart(2, '0');
-                                dateInputs.firstNative.value = `${y}-${m}-${d}`;
+                                seedDateField(selectedDate, dateInputs.firstNative, dateInputs.firstDisplay);
                                 dateInputs.firstNative.dispatchEvent(new Event('change'));
                             }
                         }, opts);
@@ -1433,7 +1387,7 @@ function setText(id, value) {
 
         // Early Settlement module (earlysettlement.js)
         if (typeof initEarlySettlement === 'function') {
-            initEarlySettlement(AppState, formInputs, animateToggleBounce, formatDate);
+            initEarlySettlement(AppState, formInputs, animateToggleBounce, formatDisplayDate);
         }
 
         // Export module (export.js)
@@ -1526,15 +1480,13 @@ function setText(id, value) {
     function _syncQuarterlyDate() {
         let bookingDate = new Date();
         if (dateInputs.startNative && dateInputs.startNative.value) {
-            const p = dateInputs.startNative.value.split('-');
-            bookingDate = new Date(p[0], p[1] - 1, p[2]);
+            bookingDate = parseISODate(dateInputs.startNative.value) || new Date();
         }
         const qDate = getNextQuarterlyDate(bookingDate);
-        const y = qDate.getFullYear();
-        const m = String(qDate.getMonth() + 1).padStart(2, '0');
-        const d = String(qDate.getDate()).padStart(2, '0');
-        if (dateInputs.firstNative) dateInputs.firstNative.value = `${y}-${m}-${d}`;
-        if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = `${d}/${m}/${y}`;
+        if (dateInputs.firstNative) dateInputs.firstNative.value = formatISODate(qDate);
+        // Keep the display value plain (no dateBuildValue) — this is the
+        // #21 plain-value case; the segment math handles plain values.
+        if (dateInputs.firstDisplay) dateInputs.firstDisplay.value = formatDisplayDate(qDate);
     }
 
     function _updateFreqLabels() {
@@ -1701,8 +1653,7 @@ function setText(id, value) {
                     // UTC midnight and shifts a day west of UTC.
                     let firstDate = '-';
                     if (dateInputs.firstNative.value) {
-                        const dp = dateInputs.firstNative.value.split('-');
-                        firstDate = formatDate(new Date(dp[0], dp[1] - 1, dp[2]));
+                        firstDate = formatDisplayDate(parseISODate(dateInputs.firstNative.value));
                     }
                     const adminVal = safeParseFloat(document.getElementById('admin-fees').value) || 0;
                     const fees = (res.P * adminVal) / 100;
@@ -2171,8 +2122,7 @@ function setText(id, value) {
 
             let bookingDate = new Date();
             if (dateInputs.startNative.value) {
-                const parts = dateInputs.startNative.value.split('-');
-                bookingDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                bookingDate = parseISODate(dateInputs.startNative.value) || new Date();
             }
 
             let m1_Date;
@@ -2184,12 +2134,15 @@ function setText(id, value) {
                 // and contradicted the doc, the code and the tests.
                 m1_Date = getNextQuarterlyDate(bookingDate);
             } else if (isAdvanced && dateInputs.firstNative.value) {
-                const parts = dateInputs.firstNative.value.split('-');
-                m1_Date = new Date(parts[0], parts[1] - 1, parts[2]);
+                m1_Date = parseISODate(dateInputs.firstNative.value);
             } else {
                 // v2.9.17 (#17): addMonthsClamped, not raw setMonth —
                 // a 31 Jan booking must land on 28 Feb, not roll
                 // over to 3 Mar.
+                // F12 (§7.1): this is the SCHEDULE rule (same day-of-month,
+                // one month later), NOT the field-default rule (5th of the
+                // 2nd month, getFirstInstallmentDate). The two M1 rules
+                // differ on purpose — do not merge them.
                 m1_Date = addMonthsClamped(bookingDate, 1);
             }
 
@@ -2249,7 +2202,7 @@ function setText(id, value) {
                 setText('summary-first-inst', displayFmt(schedResult.m1_Payment));
 
                 // Use the actual m1_Date (not the input field) for display
-                setText('summary-first-date', formatDate(m1_Date));
+                setText('summary-first-date', formatDisplayDate(m1_Date));
 
                 const regInstEl = document.getElementById('summary-regular-inst');
                 regInstEl.textContent = displayFmt(M);
@@ -2524,10 +2477,7 @@ function setText(id, value) {
         });
 
         const today = new Date();
-        const ty = today.getFullYear();
-        const tm = String(today.getMonth() + 1).padStart(2, '0');
-        const td = String(today.getDate()).padStart(2, '0');
-        const todayISO = `${ty}-${tm}-${td}`;
+        const todayISO = formatISODate(today);
         if (dateInputs.startNative) {
             dateInputs.startNative.value = todayISO;
             dateInputs.startNative.dispatchEvent(new Event('change'));

@@ -587,10 +587,7 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
         // Show full date (DD/MM/YYYY) in advanced mode, otherwise just month/year
         let dateStr;
         if (isAdvanced) {
-            const d = r.rawDate.getDate().toString().padStart(2, '0');
-            const m = (r.rawDate.getMonth() + 1).toString().padStart(2, '0');
-            const y = r.rawDate.getFullYear();
-            dateStr = `${d}/${m}/${y}`;
+            dateStr = formatDisplayDate(r.rawDate);
         } else {
             dateStr = r.rawDate.toLocaleDateString(locale, { month: language === 'ar' ? 'long' : 'short', year: 'numeric' });
         }

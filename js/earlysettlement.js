@@ -28,11 +28,9 @@ function getLoanPeriod() {
     // 1. Try reading start date from start-date-native or AppState.lastRes
     const startNative = document.getElementById('start-date-native');
     if (startNative && startNative.value) {
-        const parts = startNative.value.split('-').map(Number);
-        if (parts.length === 3) startDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        startDate = parseISODate(startNative.value);
     } else if (_esAppState.lastRes && _esAppState.lastRes.startDate) {
-        const parts = _esAppState.lastRes.startDate.split('-').map(Number);
-        if (parts.length === 3) startDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        startDate = parseISODate(_esAppState.lastRes.startDate);
     }
 
     if (!startDate && schedule[0]?.rawDate) {
@@ -50,23 +48,7 @@ function getLoanPeriod() {
     return { startDate, firstInstallmentDate, endDate };
 }
 
-function dateToISOString(d) {
-    if (!d || !(d instanceof Date) || Number.isNaN(d.getTime())) return '';
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-}
 
-// Parse an ISO date (YYYY-MM-DD) to a local Date, or null if invalid.
-// Used when restoring a saved early-settlement state from history.
-function _esParseDate(iso) {
-    if (!iso || typeof iso !== 'string') return null;
-    const parts = iso.split('-').map(Number);
-    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
-    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    return Number.isNaN(d.getTime()) ? null : d;
-}
 
 /**
  * Configure settlement date input min/max constraints and default values based on loan period.
@@ -81,11 +63,11 @@ function syncEarlySettlementConstraints() {
     if (!period || !period.firstInstallmentDate) return;
 
     // Banking regulation constraint: Earliest permitted settlement date is first installment maturity
-    const minISO = dateToISOString(period.firstInstallmentDate);
+    const minISO = formatISODate(period.firstInstallmentDate);
     // Early settlement must occur before final installment maturity
     const maxSettlementDate = new Date(period.endDate.getFullYear(), period.endDate.getMonth(), period.endDate.getDate() - 1);
     const validMax = maxSettlementDate >= period.firstInstallmentDate ? maxSettlementDate : period.firstInstallmentDate;
-    const endISO = dateToISOString(validMax);
+    const endISO = formatISODate(validMax);
 
     settlementDateNative.min = minISO;
     settlementDateNative.max = endISO;
@@ -95,13 +77,13 @@ function syncEarlySettlementConstraints() {
     const curVal = settlementDateNative.value;
     if (!curVal || curVal < minISO || curVal > endISO) {
         const today = new Date();
-        const todayISO = dateToISOString(today);
+        const todayISO = formatISODate(today);
         let defaultDate = today;
         if (todayISO < minISO || todayISO > endISO) {
             defaultDate = period.firstInstallmentDate;
         }
 
-        settlementDateNative.value = dateToISOString(defaultDate);
+        settlementDateNative.value = formatISODate(defaultDate);
         if (settlementDateDisplay && typeof _esFormatDate === 'function') {
             settlementDateDisplay.value = _esFormatDate(defaultDate);
             settlementDateDisplay.dataset.iso = settlementDateNative.value;
@@ -186,10 +168,7 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
                     openDatePicker(settlementDateDisplay, _esAppState?.lang || 'en', (selectedDate) => {
                         if (selectedDate) {
                             settlementDateDisplay.value = formatDateFn(selectedDate);
-                            const y = selectedDate.getFullYear();
-                            const m = String(selectedDate.getMonth() + 1).padStart(2, '0');
-                            const d = String(selectedDate.getDate()).padStart(2, '0');
-                            settlementDateNative.value = `${y}-${m}-${d}`;
+                            settlementDateNative.value = formatISODate(selectedDate);
                             settlementDateNative.dispatchEvent(new Event('change'));
                         }
                     }, options);
@@ -280,16 +259,15 @@ function updateEarlySettlement(showError = false) {
 
     if (errorEl) errorEl.classList.add('hidden');
 
-    const [y, m, d] = settlementDateNative.value.split('-').map(Number);
-    const settlementDate = new Date(y, m - 1, d);
+    const settlementDate = parseISODate(settlementDateNative.value);
+    if (!settlementDate) return;
 
     // 3. Validate settlement date: strictly on or after first installment (M1) and before maturity
     const period = getLoanPeriod();
     if (period) {
-        const toDateNum = (dt) => dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate();
-        const sNum = toDateNum(settlementDate);
-        const m1Num = period.firstInstallmentDate ? toDateNum(period.firstInstallmentDate) : toDateNum(period.startDate);
-        const endNum = toDateNum(period.endDate);
+        const sNum = dateNum(settlementDate);
+        const m1Num = period.firstInstallmentDate ? dateNum(period.firstInstallmentDate) : dateNum(period.startDate);
+        const endNum = dateNum(period.endDate);
 
         if (sNum < m1Num) {
             resultsPanel.classList.add('opacity-0', 'max-h-0');
@@ -470,11 +448,8 @@ function resetEarlySettlement(keepExpanded = false) {
     const settlementDateNative = document.getElementById('settlement-date-native');
     if (settlementDateDisplay && settlementDateNative) {
         const today = new Date();
-        const y = today.getFullYear();
-        const m = String(today.getMonth() + 1).padStart(2, '0');
-        const d = String(today.getDate()).padStart(2, '0');
-        settlementDateNative.value = `${y}-${m}-${d}`;
-        settlementDateDisplay.value = typeof _esFormatDate === 'function' ? _esFormatDate(today) : `${d}/${m}/${y}`;
+        settlementDateNative.value = formatISODate(today);
+        settlementDateDisplay.value = typeof _esFormatDate === 'function' ? _esFormatDate(today) : formatDisplayDate(today);
         settlementDateDisplay.classList.remove('text-red-500');
         delete settlementDateDisplay.dataset.errorKey;
         settlementDateNative.removeAttribute('min');
@@ -527,7 +502,7 @@ function setEarlySettlementState(state) {
     if (feeInput) feeInput.value = state.fee || '';
     if (state.dateISO && dateNative) {
         dateNative.value = state.dateISO;
-        const parsed = _esParseDate(state.dateISO);
+        const parsed = parseISODate(state.dateISO);
         if (parsed && dateDisplay) {
             dateDisplay.value = typeof _esFormatDate === 'function' ? _esFormatDate(parsed) : state.dateISO;
             dateDisplay.classList.remove('text-red-500');

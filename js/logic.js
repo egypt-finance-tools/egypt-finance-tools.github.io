@@ -29,11 +29,6 @@ function annuityFactor(i, N) {
     return i === 0 ? 1 / N : i * Math.pow(1 + i, N) / (Math.pow(1 + i, N) - 1);
 }
 
-// v2.9.22 (Stage 7): one yyyymmdd numeric date key (was computed inline
-// in two places). Numeric comparison avoids timezone edge cases.
-function dateNum(d) {
-    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-}
 
 /**
  * Convert currency amount to piastres (integer)
@@ -114,14 +109,6 @@ function days360(d1, d2) {
     return (d2y - d1y) * 360 + (d2m - d1m) * 30 + (d2d - d1d);
 }
 
-// Format Date Object to String DD/MM/YYYY
-function getFormattedDate(dateObj) {
-    if (!dateObj || isNaN(dateObj.getTime())) return '';
-    const d = dateObj.getDate().toString().padStart(2, '0');
-    const m = (dateObj.getMonth() + 1).toString().padStart(2, '0');
-    const y = dateObj.getFullYear();
-    return `${d}/${m}/${y}`;
-}
 
 // Get the quarter key for a date (e.g., "2026-Q1")
 function getQuarterKey(date) {
@@ -152,35 +139,10 @@ function getQuarterEndDate(date) {
  *   Booking 15-01-2026 → 05-05-2026 (May 5)
  *   Booking 26-02-2026 → 05-06-2026 (June 5)
  *
- * @param {Date} bookingDate
- * @returns {Date} Next quarterly installment date
- */
-function getNextQuarterlyDate(bookingDate) {
-    const day = 5; // fixed day
-    return new Date(bookingDate.getFullYear(), bookingDate.getMonth() + 4, day);
-}
 
 /**
  * Count how many monthly CD interest payments fall on or before m1Date,
  * starting from firstAccrualDate and stepping one calendar month at a time.
-/**
- * Helper to add N calendar months to a base date, clamping the day to the last valid
- * day of the target month (e.g. Jan 31 + 1 month -> Feb 28/29, Mar 31 + 1 month -> Apr 30).
- * Prevents native JS rollover bugs (e.g. Jan 31 -> Feb 31 -> Mar 3).
- *
- * @param {Date} baseDate
- * @param {number} monthsToAdd
- * @returns {Date}
- */
-function addMonthsClamped(baseDate, monthsToAdd) {
-    if (!baseDate) return new Date();
-    const year = baseDate.getFullYear();
-    const targetMonth = baseDate.getMonth() + monthsToAdd;
-    const targetDay = baseDate.getDate();
-    // Day 0 of next month is the last day of targetMonth
-    const lastDayInTargetMonth = new Date(year, targetMonth + 1, 0).getDate();
-    return new Date(year, targetMonth, Math.min(targetDay, lastDayInTargetMonth));
-}
 
 /**
  * Count how many CD interest payments fall on or before the first loan installment date (M1).
@@ -697,26 +659,22 @@ function calculateEarlySettlement(schedule, settlementDate, feePercentage, annua
     feePercentage = feePct;
     annualRate = safeParseFloat(annualRate);
 
-    const toDateNum = (d) => {
-        return dateNum(d);
-    };
-
-    const settlementNum = toDateNum(settlementDate);
+    const settlementNum = dateNum(settlementDate);
 
     // Validate against loan start date if provided (or attached to schedule)
     const start = loanStartDate || schedule.startDate || null;
-    if (start && settlementNum < toDateNum(start)) {
+    if (start && settlementNum < dateNum(start)) {
         return { valid: false, error: 'out_of_period' };
     }
 
     // Bank Regulations: Early settlement before the first installment maturity (Pre-M1) is prohibited
-    const firstInstallmentNum = toDateNum(schedule[0].rawDate);
+    const firstInstallmentNum = dateNum(schedule[0].rawDate);
     if (settlementNum < firstInstallmentNum) {
         return { valid: false, error: 'pre_m1_prohibited', message: 'Early settlement before the first installment maturity is prohibited by bank regulations.' };
     }
 
     // Early settlement must occur before final installment maturity
-    const finalInstallmentNum = toDateNum(schedule[schedule.length - 1].rawDate);
+    const finalInstallmentNum = dateNum(schedule[schedule.length - 1].rawDate);
     if (settlementNum >= finalInstallmentNum) {
         return { valid: false, error: 'out_of_period', message: 'Loan fully paid' };
     }
@@ -724,7 +682,7 @@ function calculateEarlySettlement(schedule, settlementDate, feePercentage, annua
     let lastPaidIndex = -1;
 
     for (let i = 0; i < schedule.length; i++) {
-        if (toDateNum(schedule[i].rawDate) <= settlementNum) {
+        if (dateNum(schedule[i].rawDate) <= settlementNum) {
             lastPaidIndex = i;
         } else {
             break;

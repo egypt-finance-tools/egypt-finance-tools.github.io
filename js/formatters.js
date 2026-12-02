@@ -132,8 +132,8 @@ function validateRateInput(input) {
 }
 
 /* ================= DATE INPUT ================= */
-/* All date input code has been moved to js/dateinput.js for isolation.
- * Do NOT add date-related functions here — edit dateinput.js instead. */
+/* All date primitives live in js/date-utils.js (audit F12, v2.9.25).
+ * Do NOT add date-related functions here — edit date-utils.js instead. */
 
 /**
  * Updates input field states based on active calculation target
