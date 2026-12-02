@@ -70,30 +70,24 @@ function dateFindSlashes(value) {
  */
 function dateGetSegmentByCursor(pos, value) {
     const slashes = dateFindSlashes(value);
-    // v2.9.17 (#21): the segment math assumed dateBuildValue's LRM
-    // layout (\u200E before every segment and slash). A plain
-    // DD/MM/YYYY value (e.g. set by syncQuarterlyDate) has no LRMs,
-    // so the day segment came out as {start:1, end:1} — one digit —
-    // and arrow-key / click navigation mis-segmented. Detect the
-    // layout from the value itself.
-    const hasLrm = !!value && value.charCodeAt(0) === 0x200E;
-    const lead = hasLrm ? 1 : 0; // chars before the day digits
-    const gap = hasLrm ? 2 : 1;  // chars between a slash and the next segment
-    if (!slashes) return { start: !value ? 0 : lead, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
+    // v2.9.24 (F13): LRM is pure display now — values are plain, so
+    // offsets come from the slash positions only. (The v2.9.17 #21
+    // LRM detection is deleted; there is no LRM layout to detect.)
+    // Slash-derived offsets also handle the Arabic placeholder
+    // 'يوم/شهر/سنة' (3-char segments: {0,3}/{4,7}/{8,11}) — fixed
+    // offsets would mis-segment it.
+    if (!slashes) return { start: 0, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
 
     const { slash1, slash2 } = slashes;
 
     // Determine segment based on position relative to slashes
-    // Day: [LRM...DAY...LRM] /   (or plain DD /)
     if (pos <= slash1) {
-        return { start: lead, end: slash1 - lead, type: 'day', maxLen: 2 };
+        return { start: 0, end: slash1, type: 'day', maxLen: 2 };
     }
-    // Month: / [LRM...MONTH...LRM] /   (or plain /MM/)
     if (pos <= slash2) {
-        return { start: slash1 + gap, end: slash2 - lead, type: 'month', maxLen: 2 };
+        return { start: slash1 + 1, end: slash2, type: 'month', maxLen: 2 };
     }
-    // Year: / [LRM...YEAR]   (or plain /YYYY)
-    return { start: slash2 + gap, end: value.length, type: 'year', maxLen: 4 };
+    return { start: slash2 + 1, end: value.length, type: 'year', maxLen: 4 };
 }
 
 /**
@@ -101,16 +95,14 @@ function dateGetSegmentByCursor(pos, value) {
  */
 function dateGetSegmentByIndex(index, value) {
     const slashes = dateFindSlashes(value);
-    const hasLrm = !!value && value.charCodeAt(0) === 0x200E;
-    const lead = hasLrm ? 1 : 0;
-    const gap = hasLrm ? 2 : 1;
-    if (!slashes) return { start: !value ? 0 : lead, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
+    // v2.9.24 (F13): plain values only — see dateGetSegmentByCursor.
+    if (!slashes) return { start: 0, end: !value ? 0 : value.length, type: 'day', maxLen: 2 };
 
     const { slash1, slash2 } = slashes;
 
-    if (index === 0) return { start: lead, end: slash1 - lead, type: 'day', maxLen: 2 };
-    if (index === 1) return { start: slash1 + gap, end: slash2 - lead, type: 'month', maxLen: 2 };
-    return { start: slash2 + gap, end: value.length, type: 'year', maxLen: 4 };
+    if (index === 0) return { start: 0, end: slash1, type: 'day', maxLen: 2 };
+    if (index === 1) return { start: slash1 + 1, end: slash2, type: 'month', maxLen: 2 };
+    return { start: slash2 + 1, end: value.length, type: 'year', maxLen: 4 };
 }
 
 /**
@@ -136,11 +128,12 @@ function dateBuildValue(day, month, year, usePlaceholders = false) {
         const displayDay = day || t(lang, 'datePlaceholderDay');
         const displayMonth = month || t(lang, 'datePlaceholderMonth');
         const displayYear = year || t(lang, 'datePlaceholderYear');
-        // Use Left-to-Right Mark (\u200E) to force strict LTR visualization mixed with Arabic
-        return `\u200E${displayDay}\u200E/\u200E${displayMonth}\u200E/\u200E${displayYear}`;
+        // v2.9.24 (F13): no LRM any more. The value is plain
+        // 'DD/MM/YYYY' (or localized placeholders); direction is a
+        // CSS concern — the inputs carry direction: ltr.
+        return `${displayDay}/${displayMonth}/${displayYear}`;
     }
-    // Also add LRM to standard numerical display to ensure consistency
-    return `\u200E${day}\u200E/\u200E${month}\u200E/\u200E${year}`;
+    return `${day}/${month}/${year}`;
 }
 
 /**
@@ -177,7 +170,7 @@ function handleDateLateralArrow(e, input) {
     // Determine target segment index — resolved AFTER rebuild so offsets are always fresh.
     // Previously newSeg was computed from the OLD value then applied to the NEW value;
     // when padding added a digit ("5" → "05") all slash positions shifted by +1,
-    // making the stored start/end land on the invisible LRM char instead of the digit.
+    // making the stored start/end land one char off the digit.
     let newSegIndex = null;
     if (e.key === 'ArrowRight') {
         if (currentSeg.type === 'day') newSegIndex = 1;
@@ -657,8 +650,7 @@ function initDateInput(displayInput, nativeInput) {
         }
 
         const [y, m, d] = nativeInput.value.split('-');
-        // Use dateBuildValue so the value includes LRM chars, keeping segment
-        // offsets consistent with what dateGetSegmentByCursor expects.
+        // v2.9.24 (F13): dateBuildValue is plain now — no LRM in the value.
         displayInput.value = dateBuildValue(d, m, y, false);
         displayInput.dataset.iso = nativeInput.value;
         displayInput.classList.remove('text-red-500');

@@ -232,6 +232,14 @@ input:-webkit-autofill:active {
     box-sizing: border-box;
 }
 
+/* v2.9.24 (F13): the SS result spans show plain DD/MM/YYYY dates;
+   keep their internal order LTR even in RTL mode. */
+#ss-first-inst-date-display,
+#ss-loan-end-date-display {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+
 html[dir="rtl"] #start-date-display,
 html[dir="rtl"] #first-inst-date-display,
 html[dir="rtl"] #settlement-date-display,
@@ -2677,6 +2685,7 @@ html[dir="rtl"] .tutorial-tooltip::before {
 
 .desktop-calendar-input {
     width: 100%;
+    direction: ltr; /* v2.9.24 (F13): plain values need the LTR guarantee here too */
     padding: 0.625rem 0.875rem;
     font-size: 1rem;
     border: 1px solid #d1d5db;

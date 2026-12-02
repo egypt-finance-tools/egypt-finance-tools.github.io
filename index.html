@@ -819,7 +819,7 @@
                                         id="date-label" for="start-date-display" data-lang-key="bookingDateLabel">Start
                                         Date</label>
                                     <div class="input-group relative">
-                                        <input type="text" inputmode="numeric" id="start-date-display"
+                                        <input type="text" inputmode="numeric" id="start-date-display" dir="ltr"
                                             class="text-input select-text z-10 autofit-input tracking-tight" data-autofit="true" data-autofit-max="14" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10"
                                             autocomplete="off">
                                         <button type="button" id="start-date-picker-btn"
@@ -844,7 +844,7 @@
                                         for="first-inst-date-display" data-lang-key="firstInstLabel">First Payment
                                         Date</label>
                                     <div class="input-group relative">
-                                        <input type="text" inputmode="numeric" id="first-inst-date-display"
+                                        <input type="text" inputmode="numeric" id="first-inst-date-display" dir="ltr"
                                             class="text-input select-text z-10 autofit-input tracking-tight" data-autofit="true" data-autofit-max="14" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10"
                                             autocomplete="off">
                                         <button type="button" id="first-inst-date-picker-btn"
@@ -951,7 +951,7 @@
                                         for="settlement-date-display" data-lang-key="settlementDateLabel">Settlement
                                         Date</label>
                                     <div class="input-group relative">
-                                        <input type="text" inputmode="numeric" id="settlement-date-display"
+                                        <input type="text" inputmode="numeric" id="settlement-date-display" dir="ltr"
                                             class="w-full border-0 bg-transparent focus:ring-0 p-2 text-gray-900 dark:text-white placeholder-gray-400 select-text z-10 autofit-input tracking-tight" data-autofit="true" data-autofit-max="14" data-autofit-min="10"
                                             placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
                                         <button type="button" id="settlement-date-picker-btn"
@@ -1154,7 +1154,7 @@
                                     <div>
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssCd2InterestDateLabel" for="ss-cd2-interest-date-display">First Interest Date:</label>
                                         <div class="input-group relative h-10 px-2 flex items-center">
-                                            <input type="text" inputmode="numeric" id="ss-cd2-interest-date-display" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
+                                            <input type="text" inputmode="numeric" id="ss-cd2-interest-date-display" dir="ltr" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
                                             <button type="button" id="ss-cd2-interest-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="text-gray-400 pointer-events-none" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1178,7 +1178,7 @@
                                     <div class="col-span-2 space-y-1">
                                         <label class="block text-xs font-medium text-gray-500 dark:text-gray-400" data-lang-key="ssBookingDateLabel" for="ss-booking-date-display">Booking Date:</label>
                                         <div class="input-group relative h-10 px-2 flex items-center">
-                                            <input type="text" inputmode="numeric" id="ss-booking-date-display" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
+                                            <input type="text" inputmode="numeric" id="ss-booking-date-display" dir="ltr" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
                                             <button type="button" id="ss-booking-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="text-gray-400 pointer-events-none" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -1193,7 +1193,7 @@
                                         <div class="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
                                             <span class="text-gray-600 dark:text-gray-400 font-medium whitespace-nowrap" data-lang-key="firstInstDateLabel">First Installment Date:</span>
                                             <span class="font-bold text-green-700 dark:text-green-300 text-end whitespace-nowrap">
-                                                <span id="ss-first-inst-date-display">-</span>
+                                                <span id="ss-first-inst-date-display" dir="ltr">-</span>
                                                 <span class="text-[10px] font-normal text-gray-400 ms-1" data-lang-key="deferredM1Note">(5th of 2nd month)</span>
                                             </span>
                                         </div>
@@ -1202,7 +1202,7 @@
                                                 <span data-lang-key="loanEndDateLabel">Loan End Date:</span>
                                                 <span class="info-icon tooltip-start text-[9px]" tabindex="0" role="button" aria-label="Loan end date info" style="width: 0.85rem; height: 0.85rem; min-width: 0.85rem; min-height: 0.85rem; line-height: 0.85rem; cursor: help; background: rgba(99, 102, 241, 0.2); color: #6366f1;" data-lang-tooltip="loanEndDateTooltip" data-tooltip="Loan End Date: The maturity date of the loan when the final installment is paid (calculated based on loan duration and installment schedule).">ℹ</span>
                                             </span>
-                                            <span id="ss-loan-end-date-display" class="font-bold text-indigo-600 dark:text-indigo-400 select-text text-end whitespace-nowrap">-</span>
+                                            <span id="ss-loan-end-date-display" dir="ltr" class="font-bold text-indigo-600 dark:text-indigo-400 select-text text-end whitespace-nowrap">-</span>
                                         </div>
                                     </div>
 

@@ -169,10 +169,8 @@
 
     function parseDDMMYYYYStrict(str) {
         if (!str || typeof str !== 'string') return null;
-        // Strip LRM marks (\u200E) used by initDateInput for RTL rendering.
-        // Without this, parseInt("\u200E20", 10) returns NaN and valid dates fail.
-        const clean = str.replace(/\u200E/g, '');
-        const parts = clean.split('/');
+        // v2.9.24 (F13): values are plain now — no LRM to strip.
+        const parts = str.split('/');
         if (parts.length !== 3) return null;
         const d = Number.parseInt(parts[0], 10);
         const m = Number.parseInt(parts[1], 10) - 1;
@@ -1520,7 +1518,7 @@
             desktopViewYear = today.getFullYear();
             desktopViewMonth = today.getMonth();
             desktopActiveCellDate = new Date(today);
-            // Set value with LRM-decoration if initDateInput is active; also update dataset.iso
+            // Set the display value (plain DD/MM/YYYY since v2.9.24 F13); also update dataset.iso
             const ty = today.getFullYear();
             const tm = String(today.getMonth() + 1).padStart(2, '0');
             const td2 = String(today.getDate()).padStart(2, '0');
@@ -1602,7 +1600,7 @@
             const clickedDate = parseLocalISO(dayEl.dataset.date) || new Date(dayEl.dataset.date);
             selectedDate = clickedDate;
             desktopActiveCellDate = new Date(clickedDate);
-            // Set value with LRM-decoration if initDateInput is active; also update dataset.iso
+            // Set the display value (plain DD/MM/YYYY since v2.9.24 F13); also update dataset.iso
             const cy = clickedDate.getFullYear();
             const cm = String(clickedDate.getMonth() + 1).padStart(2, '0');
             const cd = String(clickedDate.getDate()).padStart(2, '0');
@@ -1923,8 +1921,8 @@
 
         let parsedDate = null;
         if (inputEl && inputEl.value) {
-            // Strip LRM marks before parsing (initDateInput decorates values with ‎ for RTL rendering)
-            const rawVal = inputEl.value.replace(/\u200E/g, '');
+            // v2.9.24 (F13): values are plain now — no LRM to strip.
+            const rawVal = inputEl.value;
             const parts = rawVal.split('/');
             if (parts.length === 3) {
                 const d = Number.parseInt(parts[0], 10);
