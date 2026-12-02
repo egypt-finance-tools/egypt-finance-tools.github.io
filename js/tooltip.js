@@ -57,16 +57,6 @@
         document.body.appendChild(tipEl);
     }
 
-    function getViewport() {
-        const vv = window.visualViewport;
-        return {
-            left: vv ? vv.offsetLeft : 0,
-            top: vv ? vv.offsetTop : 0,
-            width: vv ? vv.width : document.documentElement.clientWidth,
-            height: vv ? vv.height : window.innerHeight
-        };
-    }
-
     // Bottom edge of any sticky/fixed header so we don't place the bubble under it
     function getObstructedTop() {
         const nav = document.querySelector('nav');
@@ -82,16 +72,24 @@
         if (!anchor.isConnected) { hide(); return; }
 
         const r = anchor.getBoundingClientRect();
-        const vp = getViewport();
+        // v2.9.10: a position:fixed bubble lives in the same frame as
+        // getBoundingClientRect() (the visible viewport). The old code
+        // added visualViewport.offsetTop/offsetLeft to the clamps, but
+        // those offsets EQUAL the scroll position — so on a phone, where
+        // the ℹ icons sit far down the page, the bubble was pushed down
+        // (and sideways) by the scroll amount and landed off-screen or
+        // clipped at the edge. Clamp in the visible frame instead.
+        const vw = window.innerWidth || document.documentElement.clientWidth;
+        const vh = window.innerHeight || document.documentElement.clientHeight;
 
         // Anchor hidden (display:none) or scrolled fully out of view -> dismiss
-        if ((r.width === 0 && r.height === 0) || r.bottom < vp.top || r.top > vp.top + vp.height) {
+        if ((r.width === 0 && r.height === 0) || r.bottom < 0 || r.top > vh) {
             hide();
             return;
         }
 
         // Width: never wider than the visible screen minus margins
-        const maxW = Math.max(120, Math.min(MAX_WIDTH, vp.width - VIEWPORT_MARGIN * 2));
+        const maxW = Math.max(120, Math.min(MAX_WIDTH, vw - VIEWPORT_MARGIN * 2));
         tipEl.style.maxWidth = maxW + 'px';
         tipEl.style.left = '0px';
         tipEl.style.top = '0px';
@@ -100,21 +98,21 @@
         const h = tipEl.offsetHeight;
 
         // Vertical: prefer above, flip below if it doesn't fit (accounting for sticky nav)
-        const topLimit = Math.max(vp.top + VIEWPORT_MARGIN, getObstructedTop() + VIEWPORT_MARGIN);
-        const bottomLimit = vp.top + vp.height - VIEWPORT_MARGIN;
+        const topLimit = Math.max(VIEWPORT_MARGIN, getObstructedTop() + VIEWPORT_MARGIN);
+        const bottomLimit = vh - VIEWPORT_MARGIN;
         const spaceAbove = r.top - GAP - topLimit;
         const spaceBelow = bottomLimit - (r.bottom + GAP);
         const placeBelow = spaceAbove < h && spaceBelow > spaceAbove;
 
         let top = placeBelow ? r.bottom + GAP : r.top - GAP - h;
-        top = clamp(top, vp.top + VIEWPORT_MARGIN, bottomLimit - h);
+        top = clamp(top, VIEWPORT_MARGIN, Math.max(VIEWPORT_MARGIN, bottomLimit - h));
 
         // Horizontal: center on icon, then clamp inside the visible viewport
         const iconCenterX = r.left + r.width / 2;
-        const left = clamp(iconCenterX - w / 2, vp.left + VIEWPORT_MARGIN, vp.left + vp.width - VIEWPORT_MARGIN - w);
+        const left = clamp(iconCenterX - w / 2, VIEWPORT_MARGIN, Math.max(VIEWPORT_MARGIN, vw - VIEWPORT_MARGIN - w));
 
         // Arrow keeps pointing at the icon even when bubble was shifted
-        const arrowX = clamp(iconCenterX - left, ARROW_INSET, w - ARROW_INSET);
+        const arrowX = clamp(iconCenterX - left, ARROW_INSET, Math.max(ARROW_INSET, w - ARROW_INSET));
 
         tipEl.style.left = Math.round(left) + 'px';
         tipEl.style.top = Math.round(top) + 'px';
@@ -152,10 +150,19 @@
             tipEl.classList.add('is-open');
             tipEl.classList.remove('is-shown');
             position();
-            requestAnimationFrame(() => tipEl && anchor && tipEl.classList.add('is-shown'));
+            // Re-measure once the bubble is actually shown: text wrapping
+            // can change its width after the first layout pass.
+            requestAnimationFrame(() => {
+                if (tipEl && anchor) { tipEl.classList.add('is-shown'); position(); }
+            });
         } else {
             position();
         }
+
+        // position() may have dismissed the tooltip mid-show (anchor
+        // hidden or scrolled out of view) — then there is nothing to
+        // observe; without this guard observe(null) throws.
+        if (!anchor) return;
 
         // Live-update text if language changes while visible
         if (attrObserver) attrObserver.disconnect();

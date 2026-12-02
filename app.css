@@ -1041,6 +1041,9 @@ button:disabled {
     flex-shrink: 0;
     width: 2.25rem;
     height: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .btn-icon:hover {
@@ -3613,3 +3616,133 @@ html.dark .donut-legend-item:hover {
     }
 }
 
+/* ================= v2.9.10 ================= */
+
+/* Embedded fonts (Roboto + Noto Naskh Arabic, same files as the
+   directories) so the app looks identical on every device, including
+   Windows, instead of the system font (Segoe UI on Windows). Same
+   selector list as the rule at the top of this file, later in the
+   cascade, so it wins. */
+html, body, input, select, textarea, button, table {
+    font-family: 'Noto Naskh Arabic', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, Tahoma, sans-serif;
+}
+
+/* Field steppers: small +/- buttons inside the input group.
+   The target field's steppers hide (it is read-only). Steps:
+   amount/installment +/-100, rate +/-0.25, period +/-1 month. */
+.stepper-btn {
+    flex: 0 0 auto;
+    width: 2rem;
+    min-width: 2rem;
+    align-self: stretch;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1;
+    color: #6b7280;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    padding: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.stepper-btn:hover { background-color: #f3f4f6; color: #111827; }
+.stepper-btn:active { background-color: #e5e7eb; }
+.dark .stepper-btn { color: #9ca3af; }
+.dark .stepper-btn:hover { background-color: #374151; color: #f9fafb; }
+.dark .stepper-btn:active { background-color: #4b5563; }
+.input-group.active-target .stepper-btn { display: none; }
+
+/* Stale-result banner in plain CSS. The Tailwind dark: variants used
+   before (dark:bg-amber-900/30, dark:text-amber-200, ...) do not exist
+   in the compiled tailwind.css, so dark mode showed a light cream box. */
+.stale-result-card {
+    padding: 0.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid #fde68a;
+    background-color: #fffbeb;
+    text-align: center;
+}
+.stale-result-text {
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.5;
+    color: #92400e;
+}
+.dark .stale-result-card {
+    border-color: #6b5518;
+    background-color: #292312;
+}
+.dark .stale-result-text { color: #fcd34d; }
+
+/* The disabled Save button was unreadable in light mode: browsers
+   paint disabled button text in a washed-out gray. Keep it visibly
+   disabled but legible. */
+.global-toolbar-btn:disabled {
+    color: #6b7280;
+    background-color: #f9fafb;
+    border-color: #e5e7eb;
+    cursor: not-allowed;
+}
+.dark .global-toolbar-btn:disabled {
+    color: #9ca3af;
+    background-color: #1f2937;
+    border-color: #374151;
+}
+
+/* Summary hero: the solved quantity first and biggest, so the eye
+   lands on the answer before the echo grids below. */
+.summary-hero {
+    text-align: center;
+    padding: 0.25rem 0 0.75rem;
+}
+.summary-hero-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+    color: rgba(224, 231, 255, 0.85);
+    margin-bottom: 0.25rem;
+}
+.summary-hero-value {
+    font-size: 2rem;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #ffffff;
+}
+
+/* Floating back-to-top, mobile only. A labelled pill sitting above the
+   bottom bar, so it cannot be confused with the bar's "Details" button. */
+.back-to-top {
+    position: fixed;
+    bottom: 5.5rem;
+    inset-inline-end: 1rem;
+    z-index: 46;
+    display: none;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid #c7d2fe;
+    background-color: #4f46e5;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+    cursor: pointer;
+}
+.back-to-top.is-visible { display: inline-flex; }
+.back-to-top:active { transform: scale(0.96); }
+.dark .back-to-top {
+    border-color: #4338ca;
+    background-color: #4338ca;
+}
+@media (min-width: 1024px) {
+    .back-to-top { display: none !important; }
+}

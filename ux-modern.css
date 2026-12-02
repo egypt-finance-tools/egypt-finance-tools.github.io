@@ -299,6 +299,14 @@ html.dark .ux-tenor-chip:hover {
         min-width: 2rem;
         min-height: 2rem;
     }
+    /* v2.9.10: the theme/language wrappers were still 36px while the
+       buttons inside shrank to 32px, so those two sat higher than the
+       rest of the row. */
+    nav #theme-menu-wrapper,
+    nav #lang-menu-wrapper {
+        width: 2rem;
+        height: 2rem;
+    }
 }
 
 @media (max-width: 359px) {

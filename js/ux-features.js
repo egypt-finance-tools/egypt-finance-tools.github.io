@@ -155,6 +155,75 @@
     }
 
     /* -------------------------------------------------------------------------
+       v2.9.10: FIELD STEPPERS — small +/- buttons inside each core input
+       group, so the user can nudge a value and feel the difference without
+       clearing and retyping. Steps: amount/installment +/-100, rate
+       +/-0.25, period +/-1 month. A step is a committed choice like a
+       tenor chip: it recalculates when the form is complete, otherwise
+       it just marks the shown result stale. The target field's steppers
+       are hidden by CSS (.input-group.active-target .stepper-btn).
+       ------------------------------------------------------------------------- */
+    const STEPPER_INPUTS = { amount: 'loan-amount', rate: 'interest-rate', period: 'loan-period', installment: 'monthly-installment' };
+    function applyFeatureFieldSteppers() {
+        if (document.__ux_steppers_bound) return;
+        document.__ux_steppers_bound = true;
+        document.addEventListener('click', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('.stepper-btn') : null;
+            if (!btn) return;
+            const key = btn.dataset.stepFor;
+            const step = parseFloat(btn.dataset.step);
+            const input = document.getElementById(STEPPER_INPUTS[key] || '');
+            if (!input || input.readOnly || isNaN(step)) return;
+            const raw = (input.value || '').replace(/[^0-9.]/g, '');
+            let cur = parseFloat(raw);
+            if (isNaN(cur)) cur = 0;
+            let next = cur + step;
+            if (key === 'period') {
+                const freq = document.getElementById('installment-freq')?.value || '1';
+                const maxPeriod = freq === '3' ? 200 : 600;
+                next = Math.round(next);
+                next = Math.max(1, Math.min(maxPeriod, next));
+            } else if (key === 'rate') {
+                next = Math.round(next * 100) / 100;
+                next = Math.max(0, Math.min(100, next));
+            } else {
+                next = Math.round(next);
+                next = Math.max(0, next);
+            }
+            input.value = String(next);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            if (key === 'period' && typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
+            if (typeof window.commitCalculation === 'function') window.commitCalculation();
+            if (typeof haptic !== 'undefined') haptic('light');
+        });
+    }
+
+    /* -------------------------------------------------------------------------
+       v2.9.10: FLOATING BACK-TO-TOP — mobile only. The form is long on a
+       phone, so a small labelled pill appears once the user has scrolled
+       down and takes them back to the top. It is deliberately a labelled
+       pill sitting ABOVE the bottom bar (not a bare up-arrow), so it
+       cannot be confused with the bar's "Details ↑" button, which
+       scrolls to the summary card instead.
+       ------------------------------------------------------------------------- */
+    function applyFeatureBackToTop() {
+        const btn = document.getElementById('back-to-top');
+        if (!btn || btn.__ux_bound) return;
+        btn.__ux_bound = true;
+        const update = () => {
+            const show = window.scrollY > 600 && window.innerWidth < 1024;
+            btn.classList.toggle('is-visible', show);
+        };
+        btn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (typeof haptic !== 'undefined') haptic('light');
+        });
+        window.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update, { passive: true });
+        update();
+    }
+
+    /* -------------------------------------------------------------------------
        FEATURE 4: MOBILE FLOATING BOTTOM SUMMARY BAR
        ------------------------------------------------------------------------- */
     function applyFeatureMobileBottomBar() {
@@ -268,6 +337,9 @@
        ------------------------------------------------------------------------- */
     function initUX() {
         UXManager.applyAll();
+
+        applyFeatureFieldSteppers();
+        applyFeatureBackToTop();
 
         // Listen for core calculation updates to sync bottom bar
         const origCalcBtn = document.getElementById('calculate-button');

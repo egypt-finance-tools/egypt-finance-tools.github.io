@@ -88,6 +88,7 @@
     <!-- XLSX is loaded lazily on first export for faster initial load -->
     <!-- Pre-compiled static Tailwind CSS (48KB vs 407KB runtime) for faster startup & full offline PWA support -->
     <link rel="stylesheet" href="./tailwind.css">
+    <link rel="stylesheet" href="./fonts.css">
     <link rel="stylesheet" href="./app.css">
     <link rel="stylesheet" href="./ux-modern.css">
 
@@ -386,6 +387,11 @@
         </div>
     </nav>
 
+    <button type="button" id="back-to-top" class="back-to-top" data-lang-aria-label="backToTop" aria-label="Back to top">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+        <span data-lang-key="backToTop">Top</span>
+    </button>
+
     <div id="message-box" role="status" aria-live="polite"
         class="fixed top-24 left-0 right-0 mx-auto w-fit max-w-[90vw] z-[100] px-6 py-3 rounded-lg text-white font-medium shadow-2xl text-sm text-center transition duration-300 ease-out transform hidden opacity-0 -translate-y-3">
     </div>
@@ -631,9 +637,11 @@
                                 <span data-lang-key="loanAmountLabel">Loan Amount</span><span class="calc-badge hidden" data-badge-for="amount" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-amount">
+                                <button type="button" class="stepper-btn" data-step-for="amount" data-step="-100" data-lang-aria-label="stepDecAmount" aria-label="Decrease loan amount">−</button>
                                 <input type="text" inputmode="decimal" id="loan-amount" data-key="amount"
                                     class="text-input select-text" placeholder="Enter value" autocomplete="off" autocorrect="off"
                                     autocapitalize="off" spellcheck="false">
+                                <button type="button" class="stepper-btn" data-step-for="amount" data-step="100" data-lang-aria-label="stepIncAmount" aria-label="Increase loan amount">+</button>
                             </div>
                             <!-- Quick-Fill Helper Chip: Max Allowed Loan -->
                             <div id="max-loan-chip-container" class="hidden mt-1.5 flex items-center justify-start">
@@ -659,9 +667,11 @@
                                 <span data-lang-key="interestRateLabel">Interest Rate (%)</span><span class="calc-badge hidden" data-badge-for="rate" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-rate">
+                                <button type="button" class="stepper-btn" data-step-for="rate" data-step="-0.25" data-lang-aria-label="stepDecRate" aria-label="Decrease interest rate">−</button>
                                 <input type="text" inputmode="decimal" id="interest-rate" data-key="rate"
                                     class="text-input select-text" placeholder="Enter value" autocomplete="off" autocorrect="off"
                                     autocapitalize="off" spellcheck="false">
+                                <button type="button" class="stepper-btn" data-step-for="rate" data-step="0.25" data-lang-aria-label="stepIncRate" aria-label="Increase interest rate">+</button>
                             </div>
                             <p class="error-text hidden" id="error-rate" role="alert" aria-live="polite" data-lang-key="invalidRate">Please enter a valid rate.</p>
                             <p class="text-xs text-amber-600 dark:text-amber-400 mt-1 hidden flex items-center gap-1 font-medium" id="warning-loan-rate">
@@ -680,9 +690,11 @@
                                 <span data-lang-key="loanPeriodLabel">Period (months)</span><span class="calc-badge hidden" data-badge-for="period" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group" id="group-period">
+                                <button type="button" class="stepper-btn" data-step-for="period" data-step="-1" data-lang-aria-label="stepDecPeriod" aria-label="Decrease period by one month">−</button>
                                 <input type="text" inputmode="numeric" pattern="[0-9]*" id="loan-period"
                                     data-key="period" class="text-input select-text" placeholder="Enter value" autocomplete="off"
                                     autocorrect="off" autocapitalize="off" spellcheck="false">
+                                <button type="button" class="stepper-btn" data-step-for="period" data-step="1" data-lang-aria-label="stepIncPeriod" aria-label="Increase period by one month">+</button>
                             </div>
                             <!-- Quick Tenor Stepper Pills (Pre-rendered to eliminate layout shift) -->
                             <div id="ux-tenor-chips-wrapper" class="ux-tenor-chips-container">
@@ -735,8 +747,10 @@
                                 <span data-lang-key="monthlyInstallmentLabel">Monthly Installment</span><span class="calc-badge hidden" data-badge-for="installment" data-lang-key="calculatedBadge">Calculated</span>
                             </label>
                             <div class="input-group active-target" id="group-installment">
+                                <button type="button" class="stepper-btn" data-step-for="installment" data-step="-100" data-lang-aria-label="stepDecInstallment" aria-label="Decrease monthly installment">−</button>
                                 <input type="text" inputmode="decimal" id="monthly-installment" data-key="installment"
                                     class="text-input select-text" readonly placeholder="" autocomplete="off">
+                                <button type="button" class="stepper-btn" data-step-for="installment" data-step="100" data-lang-aria-label="stepIncInstallment" aria-label="Increase monthly installment">+</button>
                             </div>
                             <p class="error-text hidden" id="error-installment" role="alert" aria-live="polite" data-lang-key="invalidValue">Invalid value.</p>
                         </div>
@@ -1393,8 +1407,8 @@
             </div>
 
             <div id="summary-column" class="lg:col-span-7 space-y-6 mt-6 lg:mt-0 lg:sticky lg:top-20 lg:h-fit sticky-optimized">
-                <div id="stale-result-card" class="hidden p-3 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50 rounded-xl text-center">
-                    <p class="text-xs text-amber-800 dark:text-amber-200 font-medium leading-relaxed" data-lang-key="staleResult">Based on previous values — press Calculate</p>
+                <div id="stale-result-card" class="stale-result-card hidden">
+                    <p class="stale-result-text" data-lang-key="staleResult">Based on previous values — press Calculate</p>
                 </div>
                 <div id="summary-section"
                     class="hover-card bg-gradient-to-br from-indigo-600 to-indigo-700 dark:from-indigo-900 dark:to-gray-900 rounded-xl shadow-2xl px-6 pt-6 pb-2 text-white relative transition-transform">
@@ -1419,6 +1433,12 @@
                             </svg>
                         </button>
                     </div>
+
+                    <div class="summary-hero">
+                        <p id="summary-hero-label" class="summary-hero-label">Monthly Installment</p>
+                        <p id="summary-hero-value" class="summary-hero-value">-</p>
+                    </div>
+                    <div class="summary-divider"></div>
 
                     <div class="summary-grid mb-2">
                         <div>

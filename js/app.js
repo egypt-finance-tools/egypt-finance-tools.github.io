@@ -532,7 +532,7 @@
 
     function showFirstTimeTutorial(lang) {
         // Versioned key - increment version to show updated tooltip to all users
-        const TOOLTIP_VERSION = 'v2';
+        const TOOLTIP_VERSION = 'v3';
         const TOOLTIP_KEY = `tutorialTooltipShown_${TOOLTIP_VERSION}`;
 
         // Check if already shown for this version
@@ -632,8 +632,23 @@
         const summaryEndDateEl = document.getElementById('summary-end-date');
         if (!hintValEl && !summaryEndDateEl) return;
 
-        // 1. If schedule has already been generated and is valid, use the exact last installment date
-        if (AppState.schedule && AppState.schedule.length > 0) {
+        // 1. If a schedule was generated for the CURRENT inputs, use its
+        //    exact last installment date. Otherwise fall through to the
+        //    proactive computation below, so the hint follows the period
+        //    (and start date / frequency) as the user edits it, instead
+        //    of staying stuck on the last calculation's end date.
+        //    (Advanced mode with a first-installment date is never trusted
+        //    from the schedule: that date is not stored in lastRes.)
+        const periodNow = parseInt(document.getElementById('loan-period')?.value, 10);
+        const freqNow = parseInt(document.getElementById('installment-freq')?.value, 10) || 1;
+        const startNow = document.getElementById('start-date-native')?.value || '';
+        const firstDateSet = document.getElementById('first-inst-date-native')?.value;
+        const isAdvNow = document.getElementById('advanced-toggle')?.checked || false;
+        const scheduleMatches = !!(AppState.lastRes && AppState.lastRes.targetKey
+            && periodNow === AppState.lastRes.N
+            && freqNow === (AppState.lastRes.freq || 1)
+            && startNow === (AppState.lastRes.startDate || ''));
+        if (AppState.schedule && AppState.schedule.length > 0 && scheduleMatches && !(isAdvNow && firstDateSet)) {
             const lastRow = AppState.schedule[AppState.schedule.length - 1];
             if (lastRow && lastRow.rawDate) {
                 const endFormatted = formatDate(lastRow.rawDate);
@@ -1116,6 +1131,9 @@
                 // v2.9.9: switching the target never recalculates — the shown
                 // result belongs to the old target, so mark it stale.
                 markResultStale();
+                // v2.9.10: the hero now asks the new question; its answer
+                // is unknown until the next Calculate.
+                updateSummaryHero();
                 if (typeof haptic !== 'undefined') haptic('light');
             });
         });
@@ -1919,6 +1937,27 @@
         if (bar) bar.classList.remove('result-stale');
     }
 
+    // v2.9.10: summary hero — the solved quantity, first and biggest.
+    // The label follows the current Solve-for target; the value is the
+    // last computed answer for THAT target, or '-' when the current
+    // target has not been solved yet (e.g. right after switching it —
+    // the old answer stays visible in the echo grids below).
+    const HERO_LABEL_KEYS = { amount: 'loanAmountLabel', rate: 'interestRateLabel', period: 'loanPeriodLabel', installment: 'monthlyInstallmentLabel' };
+    function updateSummaryHero() {
+        const labelEl = document.getElementById('summary-hero-label');
+        const valueEl = document.getElementById('summary-hero-value');
+        if (!labelEl || !valueEl) return;
+        const key = AppState.activeKey || 'installment';
+        labelEl.textContent = t(AppState.lang, HERO_LABEL_KEYS[key] || 'monthlyInstallmentLabel');
+        const res = AppState.lastRes;
+        if (!res || typeof res.P === 'undefined' || res.targetKey !== key) { valueEl.textContent = '-'; return; }
+        if (key === 'amount') valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.P) : res.P;
+        else if (key === 'rate') valueEl.textContent = Number(res.R).toFixed(2) + '%';
+        else if (key === 'period') valueEl.textContent = String(res.N);
+        else valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.M) : res.M;
+    }
+    window.addEventListener('languageUpdated', updateSummaryHero);
+
     // Commit bridge for controls that make a complete, deliberate choice
     // (e.g. tenor chips): calculate when the form is complete, otherwise
     // just mark the shown result stale.
@@ -2052,6 +2091,7 @@
             // SAVED m1_Payment HERE
             AppState.lastRes = {
                 P, R, N, M,
+                targetKey: AppState.activeKey,
                 FR: finalFlatRate,
                 TI: totalActualInterest,
                 startDate: dateInputs.startNative.value,
@@ -2067,6 +2107,7 @@
             };
 
             clearResultStale();
+            updateSummaryHero();
 
             document.getElementById('summary-rate').textContent = R.toFixed(2) + '%';
             document.getElementById('summary-principal').textContent = displayFmt(P);
@@ -2345,6 +2386,7 @@
         if (fingerprintContainer) fingerprintContainer.classList.add('hidden');
         const fingerprintEl = document.getElementById('fingerprint-value');
         if (fingerprintEl) fingerprintEl.textContent = '-';
+        updateSummaryHero();
     }
 
     /**
