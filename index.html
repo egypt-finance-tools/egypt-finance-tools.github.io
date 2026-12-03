@@ -1412,6 +1412,8 @@
                         <div class="col-span-2 bg-white/10 rounded-lg p-2 text-center mt-1">
                             <p class="text-indigo-100 text-xs uppercase font-medium mb-1 opacity-80"
                                 data-lang-key="totalSumLabel">Total Payment</p>
+                            <p class="text-indigo-200 text-xs font-medium opacity-80"
+                                data-lang-key="totalSumHint">Principal + interest</p>
                             <p class="text-2xl font-extrabold tracking-tight text-white drop-shadow-sm break-all select-text"
                                 id="total-sum">-</p>
                         </div>
@@ -1443,10 +1445,10 @@
                     <div class="summary-grid mb-2">
                         <div>
                             <div class="flex items-center gap-1 mb-1 whitespace-nowrap">
-                                <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-aria-label="flatRateInfoLabel" data-lang-tooltip="flatRateExplain"
-                                    data-tooltip="Simple interest equivalent: (Total Interest ÷ Principal) ÷ Years × 100">ℹ</span>
                                 <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                     data-lang-key="flatRateLabel">Flat Rate</span>
+                                <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-aria-label="flatRateInfoLabel" data-lang-tooltip="flatRateExplain"
+                                    data-tooltip="Simple interest equivalent: (Total Interest ÷ Principal) ÷ Years × 100">ℹ</span>
                             </div>
                             <span class="text-lg font-bold text-white select-text flat-rate-display">-</span>
                         </div>
@@ -1459,18 +1461,10 @@
 
                     <div id="std-installments-view" class="summary-collapse-wrapper expanded">
                         <div class="summary-collapse-inner">
-                            <div class="summary-grid items-center pt-1">
-                                <div>
-                                    <p class="text-indigo-100 text-xs uppercase font-medium mb-1 opacity-80 whitespace-nowrap"
-                                        data-lang-key="monthlyInstallmentLabel">Monthly Installment</p>
-                                    <span class="text-xl font-extrabold text-white select-text"
-                                        id="summary-std-inst">-</span>
-                                </div>
-                                <div class="text-end">
-                                    <p class="text-indigo-100 text-xs uppercase font-medium mb-1 opacity-80"
-                                        data-lang-key="interestRateLabel">Interest Rate (%)</p>
-                                    <span class="text-lg font-bold text-white select-text rate-display">-</span>
-                                </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <p class="text-indigo-100 text-xs uppercase font-medium opacity-80"
+                                    data-lang-key="interestRateLabel">Interest Rate (%)</p>
+                                <span class="text-lg font-bold text-white select-text rate-display">-</span>
                             </div>
                         </div>
                     </div>
@@ -1479,7 +1473,7 @@
                         <div class="summary-collapse-inner">
                             <div class="space-y-4 pt-1">
                                 <div class="summary-grid items-center">
-                                    <div>
+                                    <div class="col-span-2">
                                         <div class="flex items-center gap-1 mb-1">
                                             <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                                 data-lang-key="firstInstAmountLabel">First Installment</span>
@@ -1488,12 +1482,6 @@
                                         </div>
                                         <span class="text-lg font-bold text-white select-text" id="summary-first-inst">-</span>
                                         <p class="text-indigo-200 text-xs font-medium mt-0.5" id="summary-first-date"></p>
-                                    </div>
-                                    <div class="text-end">
-                                        <p class="text-indigo-100 text-xs uppercase font-medium mb-1 opacity-80"
-                                            data-lang-key="regularInstLabel">Regular Installment</p>
-                                        <span class="text-lg font-bold text-white select-text"
-                                            id="summary-regular-inst">-</span>
                                     </div>
                                 </div>
 

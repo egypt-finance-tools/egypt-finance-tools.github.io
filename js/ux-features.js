@@ -399,7 +399,8 @@
         const barVal = document.getElementById('ux-bar-inst-val');
         if (!barVal) return;
 
-        const mainInst = document.getElementById('summary-std-inst') || document.getElementById('monthly-installment');
+        // v2.9.32: the hero is always the installment now; the std row is gone.
+        const mainInst = document.getElementById('summary-hero-value') || document.getElementById('monthly-installment');
         if (mainInst && mainInst.textContent && mainInst.textContent.trim() !== '-') {
             barVal.textContent = mainInst.textContent.trim();
         } else if (mainInst && mainInst.value && mainInst.value.trim()) {
@@ -408,6 +409,10 @@
             barVal.textContent = '-';
         }
     }
+    // v2.9.32: expose it — app.js (commitCalculation + appCalculate) calls
+    // this by name; inside this IIFE it was invisible there, so the bar's
+    // installment value never refreshed and stayed '-'.
+    window.updateMobileBottomBarValues = updateMobileBottomBarValues;
 
     /* v2.9.9: the Solve-for pills above the form are the single solver
        control (the radios live inside the pill labels). */

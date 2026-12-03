@@ -1416,19 +1416,9 @@ function setText(id, value) {
         _updateFreqLabels();
         _updateFreqBadgeText();
 
-        // Update summary card labels immediately.
-        const stdInstLabel = document.querySelector('#std-installments-view [data-lang-key="monthlyInstallmentLabel"]');
-        if (stdInstLabel) {
-            stdInstLabel.textContent = f === 3
-                ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                : t(AppState.lang, 'monthlyInstallmentLabel');
-        }
-        const regInstLabel = document.querySelector('[data-lang-key="regularInstLabel"]');
-        if (regInstLabel) {
-            regInstLabel.textContent = f === 3
-                ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                : t(AppState.lang, 'regularInstLabel');
-        }
+        // v2.9.32: the hero label follows the frequency (the duplicated
+        // std/regular rows are gone).
+        updateSummaryHero();
 
         validateInput('period', false);
         if (convertPeriod && coreInputsFilled()) {
@@ -1604,7 +1594,7 @@ function setText(id, value) {
                 const isAdvanced = document.getElementById('advanced-toggle').checked;
                 const heroLabel = freq === 3
                     ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                    : isAdvanced ? t(AppState.lang, 'regularInstLabel') : t(AppState.lang, 'monthlyInstallmentLabel');
+                    : t(AppState.lang, 'monthlyInstallmentLabel');
                 text += `${heroLabel}: ${displayFmt(res.M)}\n`;
                 text += `${t(AppState.lang, 'totalSumLabel')}: ${displayFmt(res.P + res.TI)}\n`;
                 text += `${t(AppState.lang, 'loanAmountLabel')}: ${displayFmt(res.P)}\n`;
@@ -2175,6 +2165,10 @@ function setText(id, value) {
 
             clearResultStale();
             updateSummaryHero();
+            // v2.9.32: sync the mobile bottom bar here too — the Calculate
+            // button calls appCalculate() directly (not commitCalculation),
+            // so the bar's installment value was never refreshed on Calculate.
+            if (typeof updateMobileBottomBarValues === 'function') updateMobileBottomBarValues();
 
             document.querySelectorAll('.rate-display').forEach(el => { el.textContent = R.toFixed(2) + '%'; });
             setText('summary-principal', displayFmt(P));
@@ -2197,18 +2191,6 @@ function setText(id, value) {
                 // Use the actual m1_Date (not the input field) for display
                 setText('summary-first-date', formatDisplayDate(m1_Date));
 
-                const regInstEl = document.getElementById('summary-regular-inst');
-                regInstEl.textContent = displayFmt(M);
-                regInstEl.className = "text-lg font-bold text-white select-text";
-
-                // Update regular installment label for quarterly
-                const regInstLabel = document.querySelector('[data-lang-key="regularInstLabel"]');
-                if (regInstLabel) {
-                    regInstLabel.textContent = freq === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'regularInstLabel');
-                }
-
                 const adminFeesVal = safeParseFloat(document.getElementById('admin-fees')?.value) || 0;
                 const fees = (P * adminFeesVal) / 100;
                 setText('summary-admin-fees', displayFmt(fees));
@@ -2226,16 +2208,6 @@ function setText(id, value) {
                 if (totalStampEl) {
                     totalStampEl.textContent = totalStamp > 0 ? displayFmt(totalStamp) : '-';
                 }
-            }
-
-            // Always update the standard installment view (visible when advanced is off)
-            setText('summary-std-inst', displayFmt(M));
-            // Update its label for quarterly
-            const stdInstLabel = document.querySelector('#std-installments-view [data-lang-key="monthlyInstallmentLabel"]');
-            if (stdInstLabel) {
-                stdInstLabel.textContent = freq === 3
-                    ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                    : t(AppState.lang, 'monthlyInstallmentLabel');
             }
 
             // Handle Final Installment Disclosure & Period Equalization Banner
@@ -2399,7 +2371,7 @@ function setText(id, value) {
         updateLoanEndDateHint();
         document.querySelectorAll('.flat-rate-display').forEach(el => el.textContent = '-');
         document.querySelectorAll('.rate-display').forEach(el => el.textContent = '-');
-        ['summary-first-inst', 'summary-regular-inst', 'summary-std-inst', 'summary-admin-fees', 'summary-net-loan', 'summary-total-stamp', 'summary-final-inst'].forEach(id => {
+        ['summary-first-inst', 'summary-admin-fees', 'summary-net-loan', 'summary-total-stamp', 'summary-final-inst'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.textContent = '-';
         });
