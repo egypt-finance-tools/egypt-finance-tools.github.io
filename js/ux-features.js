@@ -31,7 +31,6 @@
             updateMobileBottomBarLabels();
         }
     };
-    window.UXManager = UXManager;
 
     /* -------------------------------------------------------------------------
        FEATURE 1: MODERN THEME & DE-AI-IFICATION
@@ -412,6 +411,9 @@
     // v2.9.32: expose it — app.js (commitCalculation + appCalculate) calls
     // this by name; inside this IIFE it was invisible there, so the bar's
     // installment value never refreshed and stayed '-'.
+    // --- Cross-file seam (Phase 2, v2.9.40): ux-features.js window.*
+    // exposures live here in one block.
+    window.UXManager = UXManager;
     window.updateMobileBottomBarValues = updateMobileBottomBarValues;
 
     /* v2.9.9: the Solve-for pills above the form are the single solver

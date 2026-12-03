@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.39  
+**Version:** 2.9.40  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -116,6 +116,30 @@ LoanCalc.calculate();
 - **Date Inputs Mirroring:** Date inputs (`DD/MM/YYYY`) must maintain Latin character sequence (`direction: ltr`) even when Arabic locale (`dir="rtl"`) is active, but calendar picker icons must mirror to the opposite edge. Specific overrides in `app.css` intentionally use `!important` to supersede Tailwind's physical utility classes (`pr-10`, `left-0`, etc.). **Do not remove these overrides without thoroughly checking Arabic RTL layout.**
 - **Writing New Styles:** Always prefer **CSS Logical Properties** (`padding-inline-start`, `margin-inline-end`, `inset-inline-start`) instead of physical directions (`padding-left`, `margin-right`, `left`). This ensures components automatically mirror for RTL without requiring `!important` overrides.
 - **Print Styles:** Rules in `js/export.js` and `app.css` under `@media print` legitimately use `!important` to force browser print engines to produce clean, high-contrast, black-and-white documents without background interference.
+
+### 4.7 Cross-file seam (`window.*` exposures)
+
+All scripts are classic scripts in explicit `defer` order (no ES modules —
+`file://` CORS blocks them), so cross-file calls go through `window.*`
+properties or bare globals. Since v2.9.40 (Phase 2 of the #8 structural
+refactor) the seam contract is: **one canonical assignment per `window.*`
+name, all assignments in one exposures block at the end of each file's
+IIFE** (`ui.js` has no single IIFE — its block is at the end of the file).
+The contract lives in `~/workspace/.uitest/structural-8-seam.md` (83 sites,
+82 unique names) and is enforced by `v2940_test.js`.
+
+Rules: do not add a second assignment of a name; do not add a `typeof`
+guard around a seam call (a missing exposure must throw loudly, not
+silently degrade — that is what the v2.9.32 bottom-bar bug taught us);
+expose a new cross-file service by adding one line to the file's end
+block and recording it in the seam contract.
+
+Documented exceptions: `window.t` is assigned twice on purpose
+(`translations.js` + the `ui.js:13` fallback inside the one load-bearing
+guard); `window.getScrollbarWidth` / `window.isTouchOrMobile` stay inside
+the `ScrollLock` IIFE in `modals.js` because the functions are not visible
+at the file's end block; `window.LoanCalc` (§4.5) is kept pending the
+user's delete-vs-keep decision.
 
 ---
 

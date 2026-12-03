@@ -89,7 +89,6 @@ function syncEarlySettlementConstraints() {
         }
     }
 }
-window.syncEarlySettlementConstraints = syncEarlySettlementConstraints;
 
 /**
  * Initialize early settlement mode: wire toggle, date picker, fee input,

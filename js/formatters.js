@@ -288,7 +288,6 @@ function autoFitInputText(input, maxFontSize = null, minFontSize = null) {
         input.style.fontSize = targetSizeStr;
     }
 }
-window.autoFitInputText = autoFitInputText;
 
 /**
  * Auto-fits all elements marked with .autofit-input or [data-autofit="true"].
@@ -303,7 +302,6 @@ function autoFitAllInputs(scope = document) {
         autoFitInputText(inp, max, min);
     });
 }
-window.autoFitAllInputs = autoFitAllInputs;
 
 // Event delegation for live typing in any autofit input
 if (typeof document !== 'undefined') {

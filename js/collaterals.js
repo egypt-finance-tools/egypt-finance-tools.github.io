@@ -898,15 +898,12 @@
         updateMaxLoanChip: updateMaxLoanChip,
         updateSelfCoveringChip: updateMaxLoanChip,
         updateHold: updateCollateralHoldAmount,
-        calculateHoldAmount: calculateHoldAmount,
         applyMaxLoanAmount: applyMaxLoanAmount,
         applySelfCoveringLoanAmount: applySelfCoveringLoanAmount,
         init: initCollaterals
     };
 
     // Backward-compatible global bindings
-    window.getCollaterals = getCollaterals;
-    window.setMainCollateralsFromCd1 = setMainCollateralsFromCd1;
     window.renderCollaterals = renderCollaterals;
     window.recalcCollateralMetrics = recalcCollateralMetrics;
     window.updateCollateralWarnings = updateCollateralWarnings;

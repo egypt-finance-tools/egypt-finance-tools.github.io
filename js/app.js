@@ -36,12 +36,6 @@
         schedule: []
     };
 
-    // Multi-collateral system state (delegated to js/collaterals.js)
-    window.getCollaterals = () => (CollateralManager.get());
-    window.setMainCollateralsFromCd1 = (cd1List) => {
-        CollateralManager.setFromCd1(cd1List);
-    };
-
     /**
      * Dispatch polite screen-reader announcements to dedicated live regions
      */
@@ -487,7 +481,6 @@ function setText(id, value) {
             }
         }
     }
-    window.setLoanType = setLoanType;
 
     // --- Collateral Management (Delegated to js/collaterals.js) ---
     const renderCollaterals = (id) => CollateralManager.render(id);
@@ -708,7 +701,6 @@ function setText(id, value) {
             if (summaryEndDateEl) summaryEndDateEl.textContent = '';
         }
     }
-    window.updateLoanEndDateHint = updateLoanEndDateHint;
 
     // --- Menu Helpers ---
     function openMenu(menu) {
@@ -1917,19 +1909,6 @@ function setText(id, value) {
     }
     window.addEventListener('languageUpdated', updateSummaryHero);
 
-    // Commit bridge for controls that make a complete, deliberate choice
-    // (e.g. tenor chips): calculate when the form is complete, otherwise
-    // just mark the shown result stale.
-    window.commitCalculation = function () {
-        if (coreInputsFilled()) appCalculate();
-        else markResultStale();
-        // v2.9.23 (#55): sync the mobile bottom bar here, so tenor-chip
-        // and stepper recalculations (which call commitCalculation
-        // directly) update it too — it used to update only on the
-        // Calculate button, via a guessed 80ms timeout.
-        updateMobileBottomBarValues();
-    };
-
     /**
      * v2.9.28 (§4): moved here from earlysettlement.js — it touches no
      * early-settlement internals, only the ES + SS results panels and
@@ -1961,7 +1940,6 @@ function setText(id, value) {
             if (ssError) ssError.classList.add('hidden');
         }
     }
-    window.updateSubsidiaryErrors = updateSubsidiaryErrors;
 
     // Target key -> form-field label key (used by the missing-fields toast).
     const FIELD_LABEL_KEYS = { amount: 'loanAmountLabel', rate: 'interestRateLabel', period: 'loanPeriodLabel', installment: 'monthlyInstallmentLabel' };
@@ -2848,5 +2826,29 @@ function setText(id, value) {
             };
         }
     });
+
+    // --- Cross-file seam (Phase 2, v2.9.40): app.js window.* exposures live
+    // here in one block at the end of the IIFE. The frozen debug facade above is kept
+    // as-is (its delete-vs-keep is an open user decision, not this phase's).
+    // Multi-collateral system state (delegated to js/collaterals.js)
+    window.getCollaterals = () => (CollateralManager.get());
+    window.setMainCollateralsFromCd1 = (cd1List) => {
+        CollateralManager.setFromCd1(cd1List);
+    };
+    window.setLoanType = setLoanType;
+    window.updateLoanEndDateHint = updateLoanEndDateHint;
+    // Commit bridge for controls that make a complete, deliberate choice
+    // (e.g. tenor chips): calculate when the form is complete, otherwise
+    // just mark the shown result stale.
+    window.commitCalculation = function () {
+        if (coreInputsFilled()) appCalculate();
+        else markResultStale();
+        // v2.9.23 (#55): sync the mobile bottom bar here, so tenor-chip
+        // and stepper recalculations (which call commitCalculation
+        // directly) update it too — it used to update only on the
+        // Calculate button, via a guessed 80ms timeout.
+        updateMobileBottomBarValues();
+    };
+    window.updateSubsidiaryErrors = updateSubsidiaryErrors;
 
 })(); // End IIFE

@@ -27,9 +27,6 @@ let toastHideTimer = null;
 
 // Debug mode flag - set to true during development
 const DEBUG_MODE = false;
-// v2.9.22 (Stage 7): expose the dev switch on window so the t()
-// fallback can show a visible marker for a missing key in dev.
-window.DEBUG_MODE = DEBUG_MODE;
 
 // Flag to prevent double reloads
 let isReloading = false;
@@ -178,12 +175,6 @@ const haptic = (() => {
 
     return fn;
 })();
-
-// v2.9.18 (#25): `const haptic` is a global lexical binding, not a
-// window property — but modals.js, pwa-install.js and iscore-directory.js
-// all check `typeof window.haptic === 'function'`, so their haptics were
-// silently dead. Expose it.
-window.haptic = haptic;
 
 function ensureDropdownFocusStyles() {
     const triggers = ['#freq-trigger', '#theme-toggle', '#lang-toggle'];
@@ -549,7 +540,6 @@ function setPanelVisible(el, visible, opts = {}) {
         el.classList.remove('opacity-100', 'max-h-96', 'hidden');
     }
 }
-window.setPanelVisible = setPanelVisible;
 
 function dismissStampTooltips() {
     const tooltips = document.querySelectorAll('.stamp-tooltip');
@@ -578,7 +568,6 @@ function escapeHtml(str) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
-window.escapeHtml = escapeHtml;
 
 // Note: renderHistoryList and HistoryManager are maintained in js/history.js
 
@@ -904,4 +893,18 @@ function closeScheduleUI() {
         apply();
     }
 })();
+// --- Cross-file seam (Phase 2, v2.9.40): ui.js window.* exposures live
+// here in one block at the end of the file. (ui.js has no single IIFE;
+// the window.t fallback near the top stays where it is -- it is the
+// load-bearing guard fallback, not a plain exposure.)
+// v2.9.22 (Stage 7): expose the dev switch on window so the t()
+// fallback can show a visible marker for a missing key in dev.
+window.DEBUG_MODE = DEBUG_MODE;
+// v2.9.18 (#25): `const haptic` is a global lexical binding, not a
+// window property — but modals.js, pwa-install.js and iscore-directory.js
+// all check `typeof window.haptic === 'function'`, so their haptics were
+// silently dead. Expose it.
+window.haptic = haptic;
+window.setPanelVisible = setPanelVisible;
+window.escapeHtml = escapeHtml;
 
