@@ -104,17 +104,7 @@
                 chip.title = `${val} ${unitName} (${years} ${isAr ? 'سنوات' : 'yrs'})`;
 
                 if (!chip.__ux_bound) {
-                    chip.__ux_bound = true;
-                    chip.addEventListener('click', () => {
-                        const periodInput = document.getElementById('loan-period');
-                        if (periodInput) {
-                            periodInput.value = val;
-                            periodInput.dispatchEvent(new Event('input', { bubbles: true }));
-                            updateActiveTenorChip(val);
-                            if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-                            if (typeof window.commitCalculation === 'function') window.commitCalculation();
-                        }
-                    });
+                    bindTenorChip(chip, val);
                 }
             });
         } else {
@@ -129,17 +119,7 @@
                 const years = isQ ? (val / 4) : (val / 12);
                 chip.title = `${val} ${unitName} (${years} ${isAr ? 'سنوات' : 'yrs'})`;
 
-                chip.__ux_bound = true;
-                chip.addEventListener('click', () => {
-                    const periodInput = document.getElementById('loan-period');
-                    if (periodInput) {
-                        periodInput.value = val;
-                        periodInput.dispatchEvent(new Event('input', { bubbles: true }));
-                        updateActiveTenorChip(val);
-                        if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-                        if (typeof window.commitCalculation === 'function') window.commitCalculation();
-                    }
-                });
+                bindTenorChip(chip, val);
                 container.appendChild(chip);
             });
         }
@@ -149,6 +129,26 @@
         if (periodInput) {
             updateActiveTenorChip(parseInt(periodInput.value, 10));
         }
+    }
+
+    /**
+     * v2.9.28 (§7): the tenor-chip click binding, shared by the in-place
+     * update branch and the recreate branch (the handler was byte-identical
+     * in both). Sets chip.__ux_bound = true; the in-place branch keeps its
+     * guard so re-renders never double-bind.
+     */
+    function bindTenorChip(chip, val) {
+        chip.__ux_bound = true;
+        chip.addEventListener('click', () => {
+            const periodInput = document.getElementById('loan-period');
+            if (periodInput) {
+                periodInput.value = val;
+                periodInput.dispatchEvent(new Event('input', { bubbles: true }));
+                updateActiveTenorChip(val);
+                if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
+                if (typeof window.commitCalculation === 'function') window.commitCalculation();
+            }
+        });
     }
 
     function updateActiveTenorChip(currentVal) {

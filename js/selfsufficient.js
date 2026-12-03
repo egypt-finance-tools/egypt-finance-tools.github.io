@@ -152,11 +152,17 @@ function updateRemainingBadge(cd, cardEl) {
  *
  * @param {number} loanPeriod
  */
+// v2.9.28 (§3): memoised key for the advisory banner — the rendered
+// state is fully determined by loanPeriod, minMaturity, hasCandidates
+// and lang (bkISO is in the key because minMaturity derives from bkDate).
+let _lastAdvisoryKey = null;
+
 function updateTenorAdvisoryAndMatchButton(loanPeriod) {
     const bkISO = document.getElementById('ss-booking-date-native')?.value;
     const bkDate = parseISODate(bkISO) || new Date();
 
-    // Keep Loan End Date display synchronized
+    // Keep Loan End Date display synchronized (cheap — one text write —
+    // so it still runs on memoised calls).
     ssUpdateLoanEndDateDisplay(bkDate, loanPeriod);
 
     const candidateTenors = ssCd1List
@@ -172,9 +178,14 @@ function updateTenorAdvisoryAndMatchButton(loanPeriod) {
     const advisoryIcon = document.getElementById('ss-tenor-advisory-icon');
     const advisoryText = document.getElementById('ss-tenor-advisory-text');
     const lang = getSsLang();
+    const hasCandidates = candidateTenors.length > 0;
+    const minMaturity = hasCandidates ? Math.min(...candidateTenors) : null;
 
-    if (candidateTenors.length > 0) {
-        const minMaturity = Math.min(...candidateTenors);
+    const advisoryKey = [bkISO, loanPeriod, minMaturity, hasCandidates, lang].join('|');
+    if (advisoryKey === _lastAdvisoryKey) return;
+    _lastAdvisoryKey = advisoryKey;
+
+    if (hasCandidates) {
         if (matchBtn && matchText) {
             matchBtn.classList.remove('hidden');
             matchText.textContent = t(lang, 'matchCd1TenorBtn').replace('{n}', minMaturity);
