@@ -40,6 +40,7 @@ const PRE_CACHE = [
   './js/ss-offer.js',
   './js/history.js',
   './js/export.js',
+  './js/iscore-data.js',
   './js/iscore-directory.js',
   './js/pwa-install.js',
   './js/menus.js',
