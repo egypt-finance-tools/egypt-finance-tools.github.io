@@ -37,6 +37,7 @@ const PRE_CACHE = [
   './js/collaterals.js',
   './js/earlysettlement.js',
   './js/selfsufficient.js',
+  './js/ss-offer.js',
   './js/history.js',
   './js/export.js',
   './js/iscore-directory.js',

@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.46  
+**Version:** 2.9.47  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -15,7 +15,8 @@ this section is an index, not a second copy of the history. A release
 commit cannot cite its own hash, so the newest entry's hash is added by
 the next release's backfill. -->
 
-- **v2.9.46** — 2026-12-04 — #8 Phase 4: desktop calendar split into `js/datepicker-desktop.js` (datepicker.js 2,013 → 1,446 lines). *(hash: backfilled by the next release)*
+- **v2.9.47** — 2026-12-04 — #8 Phase 5: SS offer copy/HTML/print block split into `js/ss-offer.js` (selfsufficient.js 1,947 → 1,434 lines). *(hash: backfilled by the next release)*
+- **v2.9.46** — 2026-12-04 — `0d13e2d` — #8 Phase 4: desktop calendar split into `js/datepicker-desktop.js` (datepicker.js 2,013 → 1,446 lines).
 - **v2.9.45** — 2026-12-04 — `4064a82` — #8 Phase 3b: loan-type/frequency machine split into `js/loan-type.js` (app.js 2,515 → 2,081 lines).
 - **v2.9.44** — 2026-12-03 — `73cffab` — App Guide content pass: i-Score directory + History cards added; Advanced-mode and PWA-install notes.
 - **v2.9.43** — 2026-12-03 — `d69b2fe` — Date-picker weekday headers now carry ال (الأحد…السبت); Changelog section started in this file.
@@ -58,6 +59,7 @@ Loan-Calculator/
     ├── datepicker-desktop.js # Desktop calendar shell (Phase 4, v2.9.46)
     ├── earlysettlement.js  # Early settlement calculations, accrued interest & fees
     ├── selfsufficient.js   # Self-Sufficient mode (CD interest funding new loan/CD)
+    ├── ss-offer.js         # SS client offer copy/HTML/print (Phase 5, v2.9.47)
     ├── export.js           # Print report generation (hidden iframe) & Excel (.xlsx) export
     ├── menus.js            # Theme & language menus (Phase 3a, v2.9.42)
     ├── loan-type.js        # Loan-type / frequency machine (Phase 3b, v2.9.45)
@@ -81,7 +83,7 @@ Scripts must load and execute in this specific order to satisfy dependency chain
 6. `js/datepicker.js` — Pop-up calendar picker widget; `js/datepicker-desktop.js` (Phase 4, v2.9.46) holds the desktop calendar shell.
 7. `js/collaterals.js` — Multi-collateral cards, CD rows, cashflow warnings & self-covering loan amount.
 8. `js/earlysettlement.js` — Module for loan payoff & accrued interest calculations.
-9. `js/selfsufficient.js` — Module for Certificate of Deposit (CD) investment optimization.
+9. `js/selfsufficient.js` — Module for Certificate of Deposit (CD) investment optimization; `js/ss-offer.js` (Phase 5, v2.9.47) holds the client offer copy/HTML/print block.
 10. `js/history.js` — LocalStorage persistence, history modal rendering & calculation restore.
 11. `js/export.js` — Module for Excel generation and print report rendering.
 12. `js/menus.js` — Theme & language menus: dropdown open/close, keyboard navigation, theme/language switching (moved from `app.js`, Phase 3a).
@@ -148,8 +150,8 @@ properties or bare globals. Since v2.9.40 (Phase 2 of the #8 structural
 refactor) the seam contract is: **one canonical assignment per `window.*`
 name, all assignments in one exposures block at the end of each file's
 IIFE** (`ui.js` has no single IIFE — its block is at the end of the file).
-The contract lives in `~/workspace/.uitest/structural-8-seam.md` (88 sites,
-87 unique names) and is enforced by `v2940_test.js`. Phase 3a (v2.9.42) added `window.MenuManager` (js/menus.js) and `window.LoanCalcApp` (app.js end block: `getState` / `setLang` / `updateThemeMenuState` / `updateLangMenuState`), which the menus module uses to reach AppState. Phase 3b (v2.9.45) added `window.LoanTypeManager` (js/loan-type.js: `setLoanType` / `setFrequency` / `setupFrequencyListeners` / `setupLoanTypeListeners`) and extended `window.LoanCalcApp` with `getFormInputs` / `getDateInputs` / `getCoreKeys` / `validateInput` / `coreInputsFilled` / `appCalculate` / `updateSummaryHero`; `window.setLoanType` moved to loan-type.js with its function. Phase 4 (v2.9.46) added `window.DatePickerDesktop` (js/datepicker-desktop.js: `open`) and `window.DatePickerDesktopContext` (datepicker.js end block: GridController by reference, the shared helpers by name, and the shared mutable picker state via `state` accessors); the desktop shell reaches datepicker.js state only through that context.
+The contract lives in `~/workspace/.uitest/structural-8-seam.md` (89 sites,
+88 unique names) and is enforced by `v2940_test.js`. Phase 3a (v2.9.42) added `window.MenuManager` (js/menus.js) and `window.LoanCalcApp` (app.js end block: `getState` / `setLang` / `updateThemeMenuState` / `updateLangMenuState`), which the menus module uses to reach AppState. Phase 3b (v2.9.45) added `window.LoanTypeManager` (js/loan-type.js: `setLoanType` / `setFrequency` / `setupFrequencyListeners` / `setupLoanTypeListeners`) and extended `window.LoanCalcApp` with `getFormInputs` / `getDateInputs` / `getCoreKeys` / `validateInput` / `coreInputsFilled` / `appCalculate` / `updateSummaryHero`; `window.setLoanType` moved to loan-type.js with its function. Phase 4 (v2.9.46) added `window.DatePickerDesktop` (js/datepicker-desktop.js: `open`) and `window.DatePickerDesktopContext` (datepicker.js end block: GridController by reference, the shared helpers by name, and the shared mutable picker state via `state` accessors); the desktop shell reaches datepicker.js state only through that context. Phase 5 (v2.9.47) added `window.SelfSufficientOfferContext` (selfsufficient.js end block: `getLastSolution` / `getLastInputs` accessors over the live `_ssLastSolution` / `_ssLastInputs` bindings + `getLang` by reference) and moved `window.copySelfSufficientOffer` / `window.generateSelfSufficientHtml` / `window.printSelfSufficientOffer` to js/ss-offer.js with their functions; the offer reads live SS state only through that context, and `SelfSufficientManager.copyOffer` / `printOffer` are lazy wrappers over the moved `window.*` functions.
 
 Rules: do not add a second assignment of a name; do not add a `typeof`
 guard around a seam call (a missing exposure must throw loudly, not
