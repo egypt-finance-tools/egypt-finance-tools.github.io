@@ -154,11 +154,11 @@ a {
 /* Scroll lock: applied to root to hide scrollbar and freeze viewport scrolling
    without breaking position:sticky context on body child elements */
 html.scroll-lock {
-    overflow: hidden !important;
+    overflow: hidden;
 }
 
 body.scroll-lock {
-    overflow: visible !important;
+    overflow: visible;
 }
 
 input:-webkit-autofill,
@@ -332,16 +332,16 @@ html.dark .freq-check {
 
 html.dark .max-loan-chip,
 html.dark .max-loan-chip {
-    background-color: rgba(99, 102, 241, 0.2) !important;
-    border: 1px solid rgba(165, 180, 252, 0.45) !important;
-    color: #e0e7ff !important;
+    background-color: rgba(99, 102, 241, 0.2);
+    border: 1px solid rgba(165, 180, 252, 0.45);
+    color: #e0e7ff;
 }
 
 html.dark .max-loan-chip:hover,
 html.dark .max-loan-chip:hover {
-    background-color: rgba(99, 102, 241, 0.35) !important;
-    border-color: rgba(199, 210, 254, 0.65) !important;
-    color: #ffffff !important;
+    background-color: rgba(99, 102, 241, 0.35);
+    border-color: rgba(199, 210, 254, 0.65);
+    color: #ffffff;
 }
 
 .max-loan-chip #max-loan-chip-val {
@@ -711,24 +711,24 @@ html[data-orientation="landscape"] #schedule-container table td:last-child {
 
 /* Fixed Height & Smooth Scroll for What's New & App Guide Modal */
 #whats-new-modal .modal-container {
-    height: 82vh !important;
-    height: 82dvh !important;
-    max-height: 85vh !important;
-    max-height: 85dvh !important;
+    height: 82vh;
+    height: 82dvh;
+    max-height: 85vh;
+    max-height: 85dvh;
 }
 
 @media (min-width: 768px) {
     #whats-new-modal .modal-container {
-        height: 560px !important;
-        max-height: 560px !important;
+        height: 560px;
+        max-height: 560px;
     }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
     #whats-new-modal .modal-container {
-        height: 92vh !important;
-        height: 92dvh !important;
-        max-height: 92vh !important;
+        height: 92vh;
+        height: 92dvh;
+        max-height: 92vh;
     }
 }
 
@@ -741,17 +741,17 @@ html[data-orientation="landscape"] #schedule-container table td:last-child {
 
 /* Check for Updates button styling in About modal */
 #force-update-btn {
-    border: 1px solid #e5e7eb !important;
+    border: 1px solid #e5e7eb;
 }
 
 html.dark #force-update-btn {
-    border: 1px solid #374151 !important;
-    background-color: rgba(31, 41, 55, 0.85) !important;
+    border: 1px solid #374151;
+    background-color: rgba(31, 41, 55, 0.85);
 }
 
 html.dark #force-update-btn:hover {
-    border-color: #4b5563 !important;
-    background-color: rgba(55, 65, 81, 0.95) !important;
+    border-color: #4b5563;
+    background-color: rgba(55, 65, 81, 0.95);
 }
 
 /* Stamp Row Highlight in Amortization Schedule */
@@ -772,7 +772,7 @@ html.dark .stamp-row:hover {
     background-color: rgba(147, 51, 234, 0.35) !important;
 }
 .stamp-row td {
-    background-color: transparent !important;
+    background-color: transparent;
 }
 .stamp-row td:first-child {
     font-weight: 700 !important;
@@ -1115,11 +1115,11 @@ html.dark .btn-icon:hover {
 /* Native date picker input inside button must not inherit text padding */
 .input-group.relative input[type="date"],
 button input[type="date"] {
-    padding: 0 !important;
-    margin: 0 !important;
-    border: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    width: 100%;
+    height: 100%;
 }
 
 /* LTR Date Inputs (Default): Date on left, calendar icon on right */
@@ -1174,31 +1174,31 @@ html[dir="rtl"] .input-group.relative > button {
     transition-property: opacity, transform;
     transition-duration: 300ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-    background-color: #1f2937 !important; /* Always solid dark charcoal (gray-800) in light mode */
-    color: #ffffff !important;
-    border: 1px solid #374151 !important; /* gray-700 */
+    background-color: #1f2937; /* Always solid dark charcoal (gray-800) in light mode */
+    color: #ffffff;
+    border: 1px solid #374151; /* gray-700 */
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
 }
 
 html.dark #message-box,
 html.dark #message-box.toast-normal {
-    background-color: #374151 !important; /* gray-700 in dark mode */
-    border-color: #4b5563 !important; /* gray-600 */
-    color: #ffffff !important;
+    background-color: #374151; /* gray-700 in dark mode */
+    border-color: #4b5563; /* gray-600 */
+    color: #ffffff;
 }
 
 #message-box.toast-error,
 html.dark #message-box.toast-error {
-    background-color: #dc2626 !important; /* red-600 */
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    color: #ffffff !important;
+    background-color: #dc2626; /* red-600 */
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
 }
 
 #message-box.toast-success,
 html.dark #message-box.toast-success {
-    background-color: #16a34a !important; /* green-600 */
-    border: 1px solid #22c55e !important; /* green-500 */
-    color: #ffffff !important;
+    background-color: #16a34a; /* green-600 */
+    border: 1px solid #22c55e; /* green-500 */
+    color: #ffffff;
 }
 
 /* Fallback utility classes for dynamically injected elements */
@@ -1233,7 +1233,7 @@ html.dark #message-box.toast-success {
     }
 
     #summary-column {
-        top: calc(var(--nav-height, 4rem) + 1rem) !important; /* 64px fixed navbar + 16px clearance */
+        top: calc(var(--nav-height, 4rem) + 1rem); /* 64px fixed navbar + 16px clearance */
     }
 }
 
@@ -3102,8 +3102,8 @@ html.dark .desktop-calendar-btn.confirm:hover {
 }
 
 html.dark .modal-container {
-    background-color: #1f2937 !important;
-    border-color: #374151 !important;
+    background-color: #1f2937;
+    border-color: #374151;
 }
 
 @media (max-width: 767px) {
@@ -3341,27 +3341,27 @@ html.dark .dark\:border-indigo-900\/40,
 }
 
 html.dark .history-card {
-    background-color: #374151 !important; /* elevated card above dark:bg-gray-800 modal */
-    border-color: #4b5563 !important;     /* gray-600 */
+    background-color: #374151; /* elevated card above dark:bg-gray-800 modal */
+    border-color: #4b5563;     /* gray-600 */
 }
 
 html.dark .history-card:hover {
-    border-color: #6366f1 !important;     /* indigo-500 */
-    background-color: #1f2937 !important; /* gray-800 */
+    border-color: #6366f1;     /* indigo-500 */
+    background-color: #1f2937; /* gray-800 */
 }
 
 html.dark .history-card .delete-btn {
-    background-color: rgba(185, 28, 28, 0.25) !important;
-    color: #fca5a5 !important;
+    background-color: rgba(185, 28, 28, 0.25);
+    color: #fca5a5;
 }
 
 html.dark .history-card .delete-btn:hover {
-    background-color: rgba(185, 28, 28, 0.5) !important;
-    color: #ffffff !important;
+    background-color: rgba(185, 28, 28, 0.5);
+    color: #ffffff;
 }
 
 #history-modal .modal-content {
-    padding-bottom: 1.5rem !important;
+    padding-bottom: 1.5rem;
 }
 
 /* ============================================= */
