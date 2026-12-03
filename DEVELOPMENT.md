@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.40  
+**Version:** 2.9.42  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -40,6 +40,7 @@ Loan-Calculator/
     ├── earlysettlement.js  # Early settlement calculations, accrued interest & fees
     ├── selfsufficient.js   # Self-Sufficient mode (CD interest funding new loan/CD)
     ├── export.js           # Print report generation (hidden iframe) & Excel (.xlsx) export
+    ├── menus.js            # Theme & language menus (Phase 3a, v2.9.42)
     ├── app.js              # Application orchestrator, event wiring & calculation dispatch
     ├── logic.test.html     # Browser-based test suite for financial math calculations
     ├── logic.test.js       # Mathematical test cases and assertions
@@ -63,7 +64,8 @@ Scripts must load and execute in this specific order to satisfy dependency chain
 9. `js/selfsufficient.js` — Module for Certificate of Deposit (CD) investment optimization.
 10. `js/history.js` — LocalStorage persistence, history modal rendering & calculation restore.
 11. `js/export.js` — Module for Excel generation and print report rendering.
-12. `js/app.js` — Core application bootstrap: initializes state, connects listeners, bridges modules.
+12. `js/menus.js` — Theme & language menus: dropdown open/close, keyboard navigation, theme/language switching (moved from `app.js`, Phase 3a).
+13. `js/app.js` — Core application bootstrap: initializes state, connects listeners, bridges modules.
 
 
 ---
@@ -125,8 +127,8 @@ properties or bare globals. Since v2.9.40 (Phase 2 of the #8 structural
 refactor) the seam contract is: **one canonical assignment per `window.*`
 name, all assignments in one exposures block at the end of each file's
 IIFE** (`ui.js` has no single IIFE — its block is at the end of the file).
-The contract lives in `~/workspace/.uitest/structural-8-seam.md` (83 sites,
-82 unique names) and is enforced by `v2940_test.js`.
+The contract lives in `~/workspace/.uitest/structural-8-seam.md` (85 sites,
+84 unique names) and is enforced by `v2940_test.js`. Phase 3a (v2.9.42) added `window.MenuManager` (js/menus.js) and `window.LoanCalcApp` (app.js end block: `getState` / `setLang` / `updateThemeMenuState` / `updateLangMenuState`), which the menus module uses to reach AppState.
 
 Rules: do not add a second assignment of a name; do not add a `typeof`
 guard around a seam call (a missing exposure must throw loudly, not
