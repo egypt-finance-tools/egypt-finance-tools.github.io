@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.43  
+**Version:** 2.9.44  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -15,7 +15,8 @@ this section is an index, not a second copy of the history. A release
 commit cannot cite its own hash, so the newest entry's hash is added by
 the next release's backfill. -->
 
-- **v2.9.43** — 2026-12-03 — Date-picker weekday headers now carry ال (الأحد…السبت); Changelog section started in this file. *(hash: backfilled by the next release)*
+- **v2.9.44** — 2026-12-03 — App Guide content pass: i-Score directory + History cards added; Advanced-mode and PWA-install notes. *(hash: backfilled by the next release)*
+- **v2.9.43** — 2026-12-03 — `d69b2fe` — Date-picker weekday headers now carry ال (الأحد…السبت); Changelog section started in this file.
 - **v2.9.42** — 2026-12-03 — `a647d84` — #8 Phase 3a: app.js menus split into `js/menus.js`.
 - **v2.9.41** — 2026-12-03 — `43ff428` — i-Score nav chip (magnifier + 'iScore', neutral) + dark list-background fix.
 - **v2.9.40** — 2026-12-03 — `229117a` — #8 Phase 2: one seam per service; 5 duplicate window.* sites deleted.
