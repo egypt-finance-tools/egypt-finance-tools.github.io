@@ -1409,7 +1409,7 @@
         let d = `<button type="button" class="dropdown-option ${isAllSel ? 'selected font-semibold' : ''}" data-cat="الكل" role="option" aria-selected="${isAllSel}">
             <span class="truncate">${esc(tr('iscoreAllEntities'))}</span>
             <span class="iscore-menu-count">${all}</span>
-            <svg class="check-icon w-4 h-4 ms-auto text-teal-600 dark:text-teal-400 ${isAllSel ? '' : 'hidden'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <svg class="check-icon w-4 h-4 ms-auto text-teal-600 dark:text-teal-400 ${isAllSel ? '' : 'hidden'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><use href="#icon-check"/></svg>
         </button>`;
 
         let firstGroup = true;
@@ -1424,7 +1424,7 @@
                 d += `<button type="button" class="dropdown-option ${isSel ? 'selected font-semibold' : ''} ${n ? '' : 'opacity-40 pointer-events-none'}" data-cat="${esc(x)}" role="option" aria-selected="${isSel}" ${n ? '' : 'disabled'}>
                     <span class="truncate">${esc(catLabel(x))}</span>
                     <span class="iscore-menu-count">${n}</span>
-                    <svg class="check-icon w-4 h-4 ms-auto text-teal-600 dark:text-teal-400 ${isSel ? '' : 'hidden'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <svg class="check-icon w-4 h-4 ms-auto text-teal-600 dark:text-teal-400 ${isSel ? '' : 'hidden'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><use href="#icon-check"/></svg>
                 </button>`;
             });
         });

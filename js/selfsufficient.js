@@ -204,7 +204,7 @@ function updateTenorAdvisoryAndMatchButton(loanPeriod) {
             } else {
                 // Reassurance horizon style
                 advisoryBox.className = 'col-span-2 p-2.5 rounded-lg text-xs leading-snug border transition-all bg-green-50 dark:bg-green-950/40 border-green-300 dark:border-green-800/60 text-green-800 dark:text-green-300';
-                advisoryIcon.innerHTML = '<svg class="w-4 h-4 flex-shrink-0 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+                advisoryIcon.innerHTML = '<svg class="w-4 h-4 flex-shrink-0 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><use href="#icon-check"/></svg>';
                 advisoryText.className = 'font-medium text-green-900 dark:text-green-200';
                 advisoryText.textContent = t(lang, 'reassuranceMaturityMatched');
             }
