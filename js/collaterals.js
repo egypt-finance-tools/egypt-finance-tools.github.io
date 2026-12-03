@@ -211,14 +211,18 @@
                 const r = typeof safeParseFloat === 'function' ? safeParseFloat(rateInput?.value) : parseFloat(rateInput?.value);
                 const grp = rateInput?.parentElement;
                 const errEl = row.querySelector(`#col-rate-error-${col.id}`);
-                if (!isNaN(r) && r > 100) {
+                // v2.9.28 (§11): a negative rate is invalid too (reachable
+                // only via programmatic sets — validateRateInput strips '-'
+                // from typed input — so this is defence-in-depth).
+                if (!isNaN(r) && (r > 100 || r < 0)) {
+                    const tooHigh = r > 100;
                     if (grp) grp.classList.add('error-state');
                     if (rateInput) {
                         rateInput.setAttribute('aria-invalid', 'true');
                         rateInput.setAttribute('aria-describedby', `col-rate-error-${col.id}`);
-                        rateInput.title = typeof t === 'function' ? t(lang, 'maxRate') : '';
+                        rateInput.title = typeof t === 'function' ? t(lang, tooHigh ? 'maxRate' : 'minRate') : '';
                     }
-                    if (errEl) errEl.textContent = `${colItemName}: ${typeof t === 'function' ? t(lang, 'maxRate') : ''}`;
+                    if (errEl) errEl.textContent = `${colItemName}: ${typeof t === 'function' ? t(lang, tooHigh ? 'maxRate' : 'minRate') : ''}`;
                 } else {
                     if (grp) grp.classList.remove('error-state');
                     if (rateInput) {
@@ -229,6 +233,11 @@
                     if (errEl) errEl.textContent = '';
                 }
             };
+
+            // v2.9.28 (§11): validate the rendered value too — render sets
+            // rateInput.value from the data (history restore, SS auto-fill)
+            // without dispatching input, so a bad stored rate showed no error.
+            validateColRate();
 
             if (amountInput) {
                 amountInput.addEventListener('input', (e) => {

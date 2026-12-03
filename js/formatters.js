@@ -131,6 +131,48 @@ function validateRateInput(input) {
     input.value = val;
 }
 
+/**
+ * v2.9.28 (§8a): one percent-cap binding for the TD rate, admin-fees and
+ * stamp-rate fields. Invalid = value > 100 or value < 0 (NaN/empty is
+ * valid — emptiness is handled by validateInput elsewhere). Invalid shows
+ * error-state on the group + aria-invalid; the message goes to the
+ * dedicated error element (TD rate, when it exists) or to the input's
+ * title (admin fees / stamp rate). getLang is evaluated at event time so
+ * the message follows the current language.
+ */
+function bindPercentCap(input, opts = {}) {
+    if (!input) return;
+    const group = opts.group || input.parentElement;
+    const errorEl = opts.errorEl || null;
+    const errorId = opts.errorId || null;
+    const useTitle = !!opts.useTitle;
+    const getLang = typeof opts.getLang === 'function' ? opts.getLang : () => 'en';
+    input.addEventListener('input', () => {
+        if (typeof validateRateInput === 'function') validateRateInput(input);
+        const val = parseFloat(input.value);
+        const tooHigh = !isNaN(val) && val > 100;
+        const tooLow = !isNaN(val) && val < 0;
+        if (tooHigh || tooLow) {
+            if (group) group.classList.add('error-state');
+            input.setAttribute('aria-invalid', 'true');
+            const msg = typeof t === 'function' ? t(getLang(), tooHigh ? 'maxRate' : 'minRate') : '';
+            if (useTitle) {
+                input.title = msg;
+            } else if (errorEl) {
+                errorEl.classList.remove('hidden');
+                if (errorId) input.setAttribute('aria-describedby', errorId);
+            }
+        } else {
+            if (group) group.classList.remove('error-state');
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+            if (useTitle) input.title = '';
+            else if (errorEl) errorEl.classList.add('hidden');
+        }
+    });
+    input.addEventListener('blur', () => { if (typeof formatRateInputBlur === 'function') formatRateInputBlur(input); });
+}
+
 /* ================= DATE INPUT ================= */
 /* All date primitives live in js/date-utils.js (audit F12, v2.9.25).
  * Do NOT add date-related functions here — edit date-utils.js instead. */
@@ -293,5 +335,6 @@ if (typeof window !== 'undefined') {
     window.updateInputState = updateInputState;
     window.autoFitInputText = autoFitInputText;
     window.autoFitAllInputs = autoFitAllInputs;
+    window.bindPercentCap = bindPercentCap;
 
 })();

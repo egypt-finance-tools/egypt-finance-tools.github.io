@@ -1193,24 +1193,7 @@ function setText(id, value) {
         const tdRateGroup = document.getElementById('group-td-rate');
         const tdRateError = document.getElementById('error-td-rate');
         if (tdRateInput && tdRateGroup) {
-            tdRateInput.addEventListener('input', () => {
-                if (typeof validateRateInput === 'function') validateRateInput(tdRateInput);
-                const val = parseFloat(tdRateInput.value);
-                if (!isNaN(val) && val > 100) {
-                    tdRateGroup.classList.add('error-state');
-                    tdRateInput.setAttribute('aria-invalid', 'true');
-                    if (tdRateError) {
-                        tdRateError.classList.remove('hidden');
-                        tdRateInput.setAttribute('aria-describedby', 'error-td-rate');
-                    }
-                } else {
-                    tdRateGroup.classList.remove('error-state');
-                    tdRateInput.removeAttribute('aria-invalid');
-                    tdRateInput.removeAttribute('aria-describedby');
-                    if (tdRateError) tdRateError.classList.add('hidden');
-                }
-            });
-            tdRateInput.addEventListener('blur', () => { if (typeof formatRateInputBlur === 'function') formatRateInputBlur(tdRateInput); });
+            if (typeof bindPercentCap === 'function') bindPercentCap(tdRateInput, { group: tdRateGroup, errorEl: tdRateError, errorId: 'error-td-rate', getLang: () => AppState.lang });
         }
 
         // TD Amount
@@ -1220,39 +1203,13 @@ function setText(id, value) {
         // Admin Fees
         const adminInput = document.getElementById('admin-fees');
         if (adminInput) {
-            adminInput.addEventListener('input', () => {
-                if (typeof validateRateInput === 'function') validateRateInput(adminInput);
-                const val = parseFloat(adminInput.value);
-                if (!isNaN(val) && val > 100) {
-                    adminInput.parentElement.classList.add('error-state');
-                    adminInput.setAttribute('aria-invalid', 'true');
-                    adminInput.title = t(AppState.lang, 'maxRate');
-                } else {
-                    adminInput.parentElement.classList.remove('error-state');
-                    adminInput.removeAttribute('aria-invalid');
-                    adminInput.title = '';
-                }
-            });
-            adminInput.addEventListener('blur', () => { if (typeof formatRateInputBlur === 'function') formatRateInputBlur(adminInput); });
+            if (typeof bindPercentCap === 'function') bindPercentCap(adminInput, { useTitle: true, getLang: () => AppState.lang });
         }
 
         // Stamp Rate - validation for percentage input
         const stampRateInput = document.getElementById('stamp-rate');
         if (stampRateInput) {
-            stampRateInput.addEventListener('input', () => {
-                if (typeof validateRateInput === 'function') validateRateInput(stampRateInput);
-                const val = parseFloat(stampRateInput.value);
-                if (!isNaN(val) && val > 100) {
-                    stampRateInput.parentElement.classList.add('error-state');
-                    stampRateInput.setAttribute('aria-invalid', 'true');
-                    stampRateInput.title = t(AppState.lang, 'maxRate');
-                } else {
-                    stampRateInput.parentElement.classList.remove('error-state');
-                    stampRateInput.removeAttribute('aria-invalid');
-                    stampRateInput.title = '';
-                }
-            });
-            stampRateInput.addEventListener('blur', () => { if (typeof formatRateInputBlur === 'function') formatRateInputBlur(stampRateInput); });
+            if (typeof bindPercentCap === 'function') bindPercentCap(stampRateInput, { useTitle: true, getLang: () => AppState.lang });
         }
     }
 
