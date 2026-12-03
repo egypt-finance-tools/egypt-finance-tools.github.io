@@ -756,61 +756,61 @@ html.dark #force-update-btn:hover {
 
 /* Stamp Row Highlight in Amortization Schedule */
 .stamp-row {
-    background-color: #f3e8ff !important; /* purple-100 */
-    border-inline-start: 4px solid #9333ea !important;
+    background-color: #f3e8ff; /* purple-100 */
+    border-inline-start: 4px solid #9333ea;
     cursor: pointer;
     transition: background-color 0.15s ease-in-out;
 }
 .stamp-row:hover {
-    background-color: #e9d5ff !important; /* purple-200 */
+    background-color: #e9d5ff; /* purple-200 */
 }
 html.dark .stamp-row {
-    background-color: rgba(147, 51, 234, 0.22) !important;
-    border-inline-start: 4px solid #c084fc !important;
+    background-color: rgba(147, 51, 234, 0.22);
+    border-inline-start: 4px solid #c084fc;
 }
 html.dark .stamp-row:hover {
-    background-color: rgba(147, 51, 234, 0.35) !important;
+    background-color: rgba(147, 51, 234, 0.35);
 }
 .stamp-row td {
     background-color: transparent;
 }
 .stamp-row td:first-child {
-    font-weight: 700 !important;
-    color: #7e22ce !important;
+    font-weight: 700;
+    color: #7e22ce;
 }
 html.dark .stamp-row td:first-child {
-    color: #d8b4fe !important;
+    color: #d8b4fe;
 }
 
 /* Schedule Button States */
 .schedule-btn-inactive {
-    background-color: #0891b2 !important;
-    color: #ffffff !important;
-    border: 1px solid transparent !important;
+    background-color: #0891b2;
+    color: #ffffff;
+    border: 1px solid transparent;
 }
 .schedule-btn-inactive:hover:not(:disabled) {
-    background-color: #0e7490 !important;
-    color: #ffffff !important;
+    background-color: #0e7490;
+    color: #ffffff;
 }
 
 .schedule-btn-active {
-    background-color: #e0f2fe !important;
-    color: #0369a1 !important;
-    border: 1px solid #7dd3fc !important;
+    background-color: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
 }
 .schedule-btn-active:hover:not(:disabled) {
-    background-color: #bae6fd !important;
-    color: #0c4a6e !important;
+    background-color: #bae6fd;
+    color: #0c4a6e;
 }
 
 html.dark .schedule-btn-active {
-    background-color: rgba(12, 74, 110, 0.5) !important;
-    color: #7dd3fc !important;
-    border: 1px solid #0284c7 !important;
+    background-color: rgba(12, 74, 110, 0.5);
+    color: #7dd3fc;
+    border: 1px solid #0284c7;
 }
 html.dark .schedule-btn-active:hover:not(:disabled) {
-    background-color: rgba(14, 116, 144, 0.65) !important;
-    color: #bae6fd !important;
+    background-color: rgba(14, 116, 144, 0.65);
+    color: #bae6fd;
 }
 
 /* Cashflow Deficit (Red Hue) Styles */
