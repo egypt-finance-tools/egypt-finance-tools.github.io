@@ -470,7 +470,7 @@ const txt = {
         flatRateLabel: "معدل الفائدة الثابت",
         firstInstLabel: "تاريخ القسط الأول",
         firstInstAmountLabel: "القسط الأول",
-        regularInstLabel: "القسط الشهري",
+        regularInstLabel: "القسط المنتظم",
         adminFeesLabel: "مصاريف إدارية (%)",
         stampRateLabel: "الدمغة النسبية (%)",
         stampRateHint: "دمغة ربع سنوية على أعلى رصيد أصل",

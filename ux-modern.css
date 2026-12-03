@@ -54,6 +54,7 @@ html[data-ux-modern="true"] * {
 html[data-ux-modern="true"] #calculate-button,
 html[data-ux-modern="true"] #save-button:not(:disabled) {
     background-color: #2563eb;
+    color: #ffffff;
 }
 
 html[data-ux-modern="true"] #calculate-button:hover,
@@ -503,13 +504,6 @@ html[data-ux-modern="true"] #loan-end-date-hint {
 html.dark[data-ux-modern="true"] #loan-end-date-hint {
     background-color: #111827;
     border-color: #1f2937;
-}
-
-html[data-ux-modern="true"] #summary-end-date {
-    color: #cbd5e1;
-}
-html.dark[data-ux-modern="true"] #summary-end-date {
-    color: #94a3b8;
 }
 
 /* ==============================================================================

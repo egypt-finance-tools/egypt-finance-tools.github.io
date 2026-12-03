@@ -199,7 +199,7 @@ function drawChart(principal, interest, lang, animate = true) {
                     <span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] sm:rounded-[5px] shadow-sm flex-shrink-0 group-hover:scale-110 transition-transform" style="background-color: #3b82f6;"></span>
                     <div class="flex flex-col min-w-0 flex-1">
                         <span class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">${pLabel}</span>
-                        <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100" dir="ltr">${pPct} <span class="font-normal text-gray-500 dark:text-gray-400 text-[10px] sm:text-xs truncate">(${pAmt})</span></div>
+                        <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100"><span dir="ltr">${pPct} <span class="font-normal text-gray-500 dark:text-gray-400 text-[10px] sm:text-xs truncate">(${pAmt})</span></span></div>
                     </div>
                 </div>
 
@@ -209,7 +209,7 @@ function drawChart(principal, interest, lang, animate = true) {
                     <span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-[4px] sm:rounded-[5px] shadow-sm flex-shrink-0 group-hover:scale-110 transition-transform" style="background-color: #ef4444;"></span>
                     <div class="flex flex-col min-w-0 flex-1">
                         <span class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors truncate">${iLabel}</span>
-                        <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100" dir="ltr">${iPct} <span class="font-normal text-gray-500 dark:text-gray-400 text-[10px] sm:text-xs truncate">(${iAmt})</span></div>
+                        <div class="text-xs sm:text-sm font-bold text-gray-900 dark:text-gray-100"><span dir="ltr">${iPct} <span class="font-normal text-gray-500 dark:text-gray-400 text-[10px] sm:text-xs truncate">(${iAmt})</span></span></div>
                     </div>
                 </div>
                 ` : ''}

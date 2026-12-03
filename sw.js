@@ -17,7 +17,7 @@ const PRE_CACHE = [
   './icon.ico',
   './tailwind.css',
   // v2.9.20 (#36): fonts.css is precached too — it carries the embedded
-  // Roboto + Noto Naskh Arabic the whole look depends on. Before this,
+  // Roboto + Noto Sans Arabic the whole look depends on. Before this,
   // an offline-first load could render in system fonts (the Windows
   // font the user rejected) because fonts.css was only runtime-cached.
   './fonts.css',

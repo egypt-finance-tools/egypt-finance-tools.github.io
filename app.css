@@ -981,6 +981,17 @@ html.dark .field-label {
     color: #9ca3af;
 }
 
+/* v2.9.30: field-label icons go slate (finishes the §1.7 de-rainbow —
+   the per-field orange/purple/indigo icons were the last rainbow).
+   The icon inherits the label's slate, so it stays readable in both
+   themes; semantic colours live only in the schedule (stamp purple). */
+.field-label > svg {
+    color: #64748b;
+}
+html.dark .field-label > svg {
+    color: #94a3b8;
+}
+
 /* Error Text - validation error message */
 .error-text {
     font-size: 0.75rem;
@@ -3605,13 +3616,13 @@ html.dark .freq-notice-badge {
 
 /* ================= v2.9.10 ================= */
 
-/* Embedded fonts (Roboto + Noto Naskh Arabic, same files as the
+/* Embedded fonts (Roboto + Noto Sans Arabic, same files as the
    directories) so the app looks identical on every device, including
    Windows, instead of the system font (Segoe UI on Windows). Same
    selector list as the rule at the top of this file, later in the
    cascade, so it wins. */
 html, body, input, select, textarea, button, table {
-    font-family: 'Noto Naskh Arabic', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, Tahoma, sans-serif;
+    font-family: 'Noto Sans Arabic', Roboto, system-ui, -apple-system, 'Segoe UI', Arial, Tahoma, sans-serif;
 }
 
 /* Field steppers: small +/- buttons inside the input group.
@@ -3725,7 +3736,7 @@ html.dark .global-toolbar-btn:disabled {
     bottom: 9rem;
     inset-inline-end: 1rem;
     z-index: 46;
-    display: none;
+    display: inline-flex;
     align-items: center;
     gap: 0.3rem;
     padding: 0.6rem 0.9rem;
@@ -3737,8 +3748,24 @@ html.dark .global-toolbar-btn:disabled {
     font-weight: 600;
     box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
     cursor: pointer;
+    /* v2.9.30: fade + slide instead of popping in — visibility flips
+       only after the fade-out finishes, immediately on fade-in. */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s linear 0.25s;
 }
-.back-to-top.is-visible { display: inline-flex; }
+.back-to-top.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .back-to-top, .back-to-top.is-visible { transition: none; }
+}
 .back-to-top:active { transform: scale(0.96); }
 html.dark .back-to-top {
     border-color: #4338ca;
