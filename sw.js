@@ -33,6 +33,7 @@ const PRE_CACHE = [
   './js/tooltip.js',
   './js/dateinput.js',
   './js/datepicker.js',
+  './js/datepicker-desktop.js',
   './js/collaterals.js',
   './js/earlysettlement.js',
   './js/selfsufficient.js',
