@@ -1189,11 +1189,14 @@ function setText(id, value) {
         });
 
         // TD Rate - validation for percentage input (numbers only, max 100%)
-        const tdRateInput = document.getElementById('td-rate');
-        const tdRateGroup = document.getElementById('group-td-rate');
-        const tdRateError = document.getElementById('error-td-rate');
+        // v2.9.28 (§8a fix): the input is id="td2-rate" — the old
+        // "td-rate" lookup returned null and the guard below silently
+        // skipped the binding, so this field had no validation at all.
+        const tdRateInput = document.getElementById('td2-rate');
+        const tdRateGroup = document.getElementById('group-td2-rate');
+        const tdRateError = document.getElementById('error-td2-rate');
         if (tdRateInput && tdRateGroup) {
-            if (typeof bindPercentCap === 'function') bindPercentCap(tdRateInput, { group: tdRateGroup, errorEl: tdRateError, errorId: 'error-td-rate', getLang: () => AppState.lang });
+            if (typeof bindPercentCap === 'function') bindPercentCap(tdRateInput, { group: tdRateGroup, errorEl: tdRateError, errorId: 'error-td2-rate', getLang: () => AppState.lang });
         }
 
         // TD Amount
