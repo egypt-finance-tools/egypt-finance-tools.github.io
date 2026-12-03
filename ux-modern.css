@@ -163,8 +163,8 @@ html.dark[data-ux-modern="true"] #settlement-total {
    FEATURE 3: QUICK TENOR STEPPER CHIPS
    ============================================================================== */
 .ux-tenor-chips-container {
-    display: grid !important;
-    grid-template-columns: repeat(5, 1fr) !important;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
     gap: 0.35rem;
     margin-top: 0.5rem;
     /* v2.9.23 (#53): no fixed heights — the old 3.65rem box (exactly 2
@@ -187,7 +187,7 @@ html.dark[data-ux-modern="true"] #settlement-total {
     font-size: 0.72rem;
     font-weight: 600;
     line-height: 1.65rem;
-    white-space: nowrap !important;
+    white-space: nowrap;
     border-radius: 9999px;
     border: 1px solid #cbd5e1;
     background: #f8fafc;
@@ -217,9 +217,9 @@ html.dark .ux-tenor-chip:hover {
 }
 
 .ux-tenor-chip.is-active {
-    background: #2563eb !important;
-    border-color: #2563eb !important;
-    color: #ffffff !important;
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
 }
 
 /* ==============================================================================
@@ -305,7 +305,7 @@ html.dark .ux-tenor-chip:hover {
 /* Strict Desktop Guard: Ensure mobile summary bar NEVER appears on desktop (>= 1024px) */
 @media (min-width: 1024px) {
     .ux-mobile-bottom-bar {
-        display: none !important;
+        display: none;
     }
 }
 
@@ -408,68 +408,68 @@ html.dark .ux-workflow-tab.is-active {
 
 /* In segmented nav mode, isolate view to the active card */
 html[data-ux-nav="true"] .ux-segmented-hidden {
-    display: none !important;
+    display: none;
 }
 
 /* Button edge padding guard for mobile containers with overflow-hidden */
 #early-settlement-calc-btn,
 #self-sufficient-calc-btn {
-    width: calc(100% - 6px) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
+    width: calc(100% - 6px);
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* ==============================================================================
    TUTORIAL / INTRODUCTION TOOLTIP MODERN EXECUTIVE STYLING
    ============================================================================== */
 html[data-ux-modern="true"] .tutorial-tooltip {
-    background: #0f172a !important;
-    color: #f8fafc !important;
-    border: 1px solid #334155 !important;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2) !important;
-    border-radius: 12px !important;
-    padding: 12px 16px !important;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+    border-radius: 12px;
+    padding: 12px 16px;
 }
 
 html.dark[data-ux-modern="true"] .tutorial-tooltip {
-    background: #1e293b !important;
-    border-color: #475569 !important;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6) !important;
+    background: #1e293b;
+    border-color: #475569;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
 }
 
 /* Tutorial tooltip arrow - from top (when positioned below modern solver selector) */
 html[data-ux-modern="true"] .tutorial-tooltip.from-top::before {
-    top: -8px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-    border-bottom: 8px solid #0f172a !important;
-    border-left: 8px solid transparent !important;
-    border-right: 8px solid transparent !important;
-    border-top: none !important;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-bottom: 8px solid #0f172a;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: none;
 }
 html.dark[data-ux-modern="true"] .tutorial-tooltip.from-top::before {
-    border-bottom-color: #1e293b !important;
+    border-bottom-color: #1e293b;
 }
 
 /* Dismiss button */
 html[data-ux-modern="true"] .tutorial-tooltip-btn {
-    background: #2563eb !important;
-    color: #ffffff !important;
-    border: none !important;
-    border-radius: 8px !important;
-    font-weight: 600 !important;
-    padding: 6px 14px !important;
-    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.4) !important;
-    transition: all 0.15s ease !important;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 6px 14px;
+    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.4);
+    transition: all 0.15s ease;
 }
 html[data-ux-modern="true"] .tutorial-tooltip-btn:hover {
-    background: #1d4ed8 !important;
-    transform: translateY(-1px) !important;
+    background: #1d4ed8;
+    transform: translateY(-1px);
 }
 
 /* De-pulsify: smooth, institutional entry animation */
 html[data-ux-modern="true"] .tutorial-tooltip.pulse {
-    animation: tooltip-modern-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    animation: tooltip-modern-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes tooltip-modern-enter {
@@ -485,31 +485,31 @@ html[data-ux-modern="true"] .tutorial-tooltip.pulse {
 
 /* Smooth tooltip exit animation on close/dismiss */
 html[data-ux-modern="true"] .tutorial-tooltip.is-dismissing {
-    opacity: 0 !important;
-    transform: translateY(-8px) scale(0.92) !important;
-    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    pointer-events: none !important;
-    animation: none !important;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+    transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+    animation: none;
 }
 
 /* ==============================================================================
    LOAN END DATE HINT MODERN STYLING
    ============================================================================== */
 html[data-ux-modern="true"] #loan-end-date-hint {
-    background-color: #f8fafc !important;
-    border-color: #e2e8f0 !important;
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
 }
 
 html.dark[data-ux-modern="true"] #loan-end-date-hint {
-    background-color: #111827 !important;
-    border-color: #1f2937 !important;
+    background-color: #111827;
+    border-color: #1f2937;
 }
 
 html[data-ux-modern="true"] #summary-end-date {
-    color: #cbd5e1 !important;
+    color: #cbd5e1;
 }
 html.dark[data-ux-modern="true"] #summary-end-date {
-    color: #94a3b8 !important;
+    color: #94a3b8;
 }
 
 /* ==============================================================================
