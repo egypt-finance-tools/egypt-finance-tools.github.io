@@ -410,7 +410,7 @@ function handleDateBlur(input, nativeInput, errorCallback) {
 
     // Update display with placeholders for empty segments
     input.value = dateBuildValue(segments.day, segments.month, segments.year, true);
-    if (typeof autoFitInputText === 'function') autoFitInputText(input);
+    autoFitInputText(input);
 
     validateDateInputAndSync(input, nativeInput, errorCallback);
 }
@@ -518,7 +518,7 @@ function initDateInput(displayInput, nativeInput) {
         if (!nativeInput.value) {
             displayInput.value = '';
             displayInput.dataset.iso = '';
-            if (typeof autoFitInputText === 'function') autoFitInputText(displayInput);
+            autoFitInputText(displayInput);
             return;
         }
 
@@ -527,9 +527,9 @@ function initDateInput(displayInput, nativeInput) {
         if (_parsed) displayInput.value = formatDisplayDate(_parsed);
         displayInput.dataset.iso = nativeInput.value;
         displayInput.classList.remove('text-red-500');
-        if (typeof autoFitInputText === 'function') autoFitInputText(displayInput);
+        autoFitInputText(displayInput);
     });
 
-    if (typeof autoFitInputText === 'function') autoFitInputText(displayInput);
+    autoFitInputText(displayInput);
 }
 

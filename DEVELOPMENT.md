@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.38  
+**Version:** 2.9.39  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -78,10 +78,10 @@ Scripts must load and execute in this specific order to satisfy dependency chain
 ### 4.2 Module Bridging (`initModule`)
 Feature modules (`selfsufficient.js`, `earlysettlement.js`, `export.js`) are decoupled from `app.js` using initialization hooks called from `app.js`:
 ```javascript
-// Example in js/app.js:
-if (typeof initExport === 'function') {
-    initExport(AppState, dateInputs);
-}
+// Example in js/app.js (v2.9.39: cross-file calls are direct — the fixed
+// defer load order guarantees the callee exists; the old typeof guard
+// is gone, so a failed script load fails loudly instead of silently):
+initExport(AppState, dateInputs);
 ```
 This keeps internal logic isolated while enabling clean access to the reactive `AppState` and inputs.
 

@@ -145,8 +145,8 @@
                 periodInput.value = val;
                 periodInput.dispatchEvent(new Event('input', { bubbles: true }));
                 updateActiveTenorChip(val);
-                if (typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-                if (typeof window.commitCalculation === 'function') window.commitCalculation();
+                window.updateLoanEndDateHint();
+                window.commitCalculation();
             }
         });
     }
@@ -208,9 +208,9 @@
             // "9.00" while stepping, so the field looks inconsistent.
             input.value = (key === 'rate' || key === 'installment') ? next.toFixed(2) : String(next);
             input.dispatchEvent(new Event('input', { bubbles: true }));
-            if (key === 'period' && typeof window.updateLoanEndDateHint === 'function') window.updateLoanEndDateHint();
-            if (typeof window.commitCalculation === 'function') window.commitCalculation();
-            if (withHaptic && typeof haptic !== 'undefined') haptic('light');
+            if (key === 'period') window.updateLoanEndDateHint();
+            window.commitCalculation();
+            if (withHaptic) haptic('light');
             return true;
         };
 
@@ -293,7 +293,7 @@
         }
         btn.addEventListener('click', () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
         });
         window.addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update, { passive: true });

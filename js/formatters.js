@@ -148,14 +148,14 @@ function bindPercentCap(input, opts = {}) {
     const useTitle = !!opts.useTitle;
     const getLang = typeof opts.getLang === 'function' ? opts.getLang : () => 'en';
     input.addEventListener('input', () => {
-        if (typeof validateRateInput === 'function') validateRateInput(input);
+        validateRateInput(input);
         const val = parseFloat(input.value);
         const tooHigh = !isNaN(val) && val > 100;
         const tooLow = !isNaN(val) && val < 0;
         if (tooHigh || tooLow) {
             if (group) group.classList.add('error-state');
             input.setAttribute('aria-invalid', 'true');
-            const msg = typeof t === 'function' ? t(getLang(), tooHigh ? 'maxRate' : 'minRate') : '';
+            const msg = t(getLang(), tooHigh ? 'maxRate' : 'minRate');
             if (useTitle) {
                 input.title = msg;
             } else if (errorEl) {
@@ -170,7 +170,7 @@ function bindPercentCap(input, opts = {}) {
             else if (errorEl) errorEl.classList.add('hidden');
         }
     });
-    input.addEventListener('blur', () => { if (typeof formatRateInputBlur === 'function') formatRateInputBlur(input); });
+    input.addEventListener('blur', () => { formatRateInputBlur(input); });
 }
 
 /* ================= DATE INPUT ================= */

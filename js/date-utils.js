@@ -219,7 +219,7 @@ function dateBuildValue(day, month, year, usePlaceholders = false) {
     if (usePlaceholders) {
         const hasDoc = typeof document !== 'undefined' && document.documentElement;
         const lang = hasDoc ? (document.documentElement.lang || 'en') : 'en';
-        const tr = (typeof t === 'function') ? t : (l, k) => k;
+        const tr = t;
         const displayDay = day || tr(lang, 'datePlaceholderDay');
         const displayMonth = month || tr(lang, 'datePlaceholderMonth');
         const displayYear = year || tr(lang, 'datePlaceholderYear');
@@ -338,6 +338,6 @@ function seedDateField(dateObj, nativeEl, displayEl) {
         displayEl.value = dateBuildValue(d, m, y, false);
         displayEl.dataset.iso = iso;
         displayEl.classList.remove('text-red-500');
-        if (typeof autoFitInputText === 'function') autoFitInputText(displayEl);
+        autoFitInputText(displayEl);
     }
 }

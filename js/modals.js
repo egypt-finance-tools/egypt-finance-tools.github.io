@@ -27,7 +27,7 @@
             if (desktopPopover && !desktopPopover.classList.contains('hidden')) {
                 return true;
             }
-            if (typeof window !== 'undefined' && typeof window.isDatePickerOpen === 'function' && window.isDatePickerOpen()) {
+            if (typeof window !== 'undefined'  && window.isDatePickerOpen()) {
                 return true;
             }
             return false;
@@ -323,7 +323,7 @@
             if (deltaY > 120 && deltaY > deltaX * 1.5) {
                 container.style.transition = 'transform 0.3s ease-out';
                 container.style.transform = 'translateY(100%)';
-                if (typeof window.haptic === 'function') window.haptic('light');
+                window.haptic('light');
                 toggleModal(modal, false);
                 setTimeout(() => {
                     container.style.transform = '';

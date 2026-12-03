@@ -247,7 +247,7 @@ function setupOrientationListener() {
         document.documentElement.classList.toggle('portrait', !isLandscape);
 
         // Redraw chart if active to adapt to new orientation canvas width
-        if (typeof AppState !== 'undefined' && AppState.lastRes && AppState.lastRes.P && typeof drawChart === 'function') {
+        if (typeof AppState !== 'undefined' && AppState.lastRes && AppState.lastRes.P) {
             drawChart(AppState.lastRes.P, AppState.lastRes.TI, document.documentElement.lang, false);
         }
     };
@@ -472,7 +472,7 @@ function showToast(message, type = 'normal') {
     if (document.body.classList.contains('scroll-lock')) {
         // v2.9.22 (Stage 7): one shared scrollbar-width computation
         // (defined in modals.js); the inline copy had already drifted.
-        const scrollbarWidth = (typeof window.getScrollbarWidth === 'function') ? window.getScrollbarWidth() : 0;
+        const scrollbarWidth = window.getScrollbarWidth();
         if (scrollbarWidth > 0) {
             msgBox.style[paddingProp] = `${scrollbarWidth}px`;
         }
@@ -726,7 +726,7 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
             // Get stamp value
             const stampValue = row.dataset.stamp;
             const currentLang = document.documentElement.lang || 'en';
-            const stampLabel = typeof t === 'function' ? t(currentLang, 'colStamp') : 'Stamp Duty';
+            const stampLabel = t(currentLang, 'colStamp');
 
             // Get row position
             const rect = row.getBoundingClientRect();
@@ -772,7 +772,7 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
             });
 
             // Haptic feedback
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
 
             // Auto-remove after 2s
             setTimeout(() => {
@@ -821,11 +821,9 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
         }
 
         // Register with BackHandler for Android back button support
-        if (typeof BackHandler !== 'undefined') {
-            BackHandler.push('schedule-container', () => {
-                if (typeof closeScheduleUI === 'function') closeScheduleUI();
-            });
-        }
+        BackHandler.push('schedule-container', () => {
+            closeScheduleUI();
+        });
     }
 }
 
@@ -881,9 +879,7 @@ function closeScheduleUI() {
     }
 
     // Unregister from BackHandler
-    if (typeof BackHandler !== 'undefined') {
-        BackHandler.pop('schedule-container');
-    }
+    BackHandler.pop('schedule-container');
 }
 
 
@@ -893,9 +889,7 @@ function closeScheduleUI() {
     const apply = () => {
         try {
             const savedLang = localStorage.getItem('language') || (navigator.language.startsWith('ar') ? 'ar' : 'en');
-            if (typeof updateLangUI === 'function') {
-                updateLangUI(savedLang);
-            }
+            updateLangUI(savedLang);
             if (document.body) {
                 document.body.classList.add('lang-ready');
             }

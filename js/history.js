@@ -64,9 +64,7 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
         } catch (e) {
             console.warn('[History] Failed to save history (storage full?)', e);
-            if (typeof window.showToast === 'function' && typeof window.t === 'function') {
-                try { window.showToast(window.t(document.documentElement.lang || 'en', 'storageFull'), 'error'); } catch (_) { /* toast is best-effort */ }
-            }
+            try { window.showToast(window.t(document.documentElement.lang || 'en', 'storageFull'), 'error'); } catch (_) { /* toast is best-effort */ }
             return false;
         }
         return true;
@@ -106,14 +104,9 @@
         // Fallback escaper is the real one (same as js/ui.js escapeHtml),
         // never an identity function — unescaped history rendering would
         // be an XSS hole if ui.js failed to load.
-        const escapeFn = (typeof escapeHtml === 'function') ? escapeHtml : (s) => String(s == null ? '' : s)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
-        const formatFn = (typeof fmt === 'function') ? fmt : (n) => Number(n).toFixed(2);
-        const transFn = (typeof t === 'function') ? t : (l, k) => k;
+        const escapeFn = escapeHtml;
+        const formatFn = fmt;
+        const transFn = t;
 
         if (!Array.isArray(history) || history.length === 0) {
             historyList.innerHTML = `<p class="text-center text-gray-500 py-8 text-sm">${escapeFn(transFn(lang, 'noHistorySaved'))}</p>`;
@@ -184,8 +177,8 @@
         const saveBtn = document.getElementById('save-button');
 
         const getLang = () => (options.getLang ? options.getLang() : (document.documentElement.lang || 'en'));
-        const doHaptic = (type) => { if (typeof haptic !== 'undefined') haptic(type); };
-        const doModal = (el, show) => { if (typeof toggleModal === 'function') toggleModal(el, show); };
+        const doHaptic = (type) => { haptic(type); };
+        const doModal = (el, show) => { toggleModal(el, show); };
 
         if (historyBtn && historyModal) {
             historyBtn.addEventListener('click', () => {

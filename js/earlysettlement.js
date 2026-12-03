@@ -37,9 +37,7 @@ function getLoanPeriod() {
         const freq = _esAppState.lastRes?.freq || 1;
         // v2.9.17 (#23): addMonthsClamped, not raw setMonth — a 31 Mar
         // first installment minus 1 month is 28 Feb, not 3 Mar.
-        startDate = (typeof addMonthsClamped === 'function')
-            ? addMonthsClamped(new Date(schedule[0].rawDate), -freq)
-            : new Date(schedule[0].rawDate.getFullYear(), schedule[0].rawDate.getMonth() - freq, Math.min(schedule[0].rawDate.getDate(), 28));
+        startDate = addMonthsClamped(new Date(schedule[0].rawDate), -freq);
     }
 
     const firstInstallmentDate = schedule[0]?.rawDate || null;
@@ -117,7 +115,7 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
     // --- Toggle expand/collapse ---
     if (earlySettlementToggle && earlySettlementSection) {
         earlySettlementToggle.addEventListener('change', (e) => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             animateToggleBounce(e.target);
 
             if (e.target.checked) {
@@ -143,16 +141,14 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
     if (settlementDateDisplay && settlementDateNative) {
         syncEarlySettlementConstraints();
 
-        if (typeof initDateInput === 'function') {
-            initDateInput(settlementDateDisplay, settlementDateNative);
-        }
+        initDateInput(settlementDateDisplay, settlementDateNative);
 
         // Date picker button
         if (settlementDatePickerBtn) {
             settlementDatePickerBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 const period = getLoanPeriod();
                 const options = { launcher: settlementDatePickerBtn };
                 if (period) {
@@ -164,17 +160,13 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
                     const maxSettlementDate = new Date(period.endDate.getFullYear(), period.endDate.getMonth(), period.endDate.getDate() - 1);
                     options.maxDate = maxSettlementDate >= period.startDate ? maxSettlementDate : period.endDate;
                 }
-                if (typeof openDatePicker === 'function') {
-                    openDatePicker(settlementDateDisplay, _esAppState?.lang || 'en', (selectedDate) => {
-                        if (selectedDate) {
-                            settlementDateDisplay.value = formatDateFn(selectedDate);
-                            settlementDateNative.value = formatISODate(selectedDate);
-                            settlementDateNative.dispatchEvent(new Event('change'));
-                        }
-                    }, options);
-                } else {
-                    settlementDateNative.showPicker();
-                }
+                openDatePicker(settlementDateDisplay, _esAppState?.lang || 'en', (selectedDate) => {
+                    if (selectedDate) {
+                        settlementDateDisplay.value = formatDateFn(selectedDate);
+                        settlementDateNative.value = formatISODate(selectedDate);
+                        settlementDateNative.dispatchEvent(new Event('change'));
+                    }
+                }, options);
             });
         }
 
@@ -182,7 +174,7 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
         const esCalcBtn = document.getElementById('early-settlement-calc-btn');
         if (esCalcBtn) {
             esCalcBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 if (earlySettlementToggle?.checked) updateEarlySettlement(true);
             });
         }
@@ -191,9 +183,9 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
         const esResetBtn = document.getElementById('early-settlement-reset-btn');
         if (esResetBtn) {
             esResetBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('medium');
+                haptic('medium');
                 resetEarlySettlement(true);
-                if (typeof showToast === 'function' && _esAppState) {
+                if (_esAppState) {
                     showToast(t(_esAppState.lang, 'toastSectionReset'));
                 }
             });
@@ -203,13 +195,13 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
     // --- Settlement fee input handler - with max 100% validation ---
     if (settlementFeeInput) {
         settlementFeeInput.addEventListener('input', () => {
-            if (typeof validateRateInput === 'function') validateRateInput(settlementFeeInput);
+            validateRateInput(settlementFeeInput);
             const val = parseFloat(settlementFeeInput.value);
             if (!isNaN(val) && (val > 100 || val < 0)) settlementFeeInput.parentElement.classList.add('error-state');
             else settlementFeeInput.parentElement.classList.remove('error-state');
         });
         settlementFeeInput.addEventListener('blur', () => {
-            if (typeof formatRateInputBlur === 'function') formatRateInputBlur(settlementFeeInput);
+            formatRateInputBlur(settlementFeeInput);
         });
     }
 }
@@ -297,10 +289,7 @@ function updateEarlySettlement(showError = false) {
     const stampRate = parseFloat((stampRateInput?.value || '0').replace(/,/g, '')) || 0;
 
     // Calculate
-    if (typeof calculateEarlySettlement !== 'function') {
-        console.error('calculateEarlySettlement not found');
-        return;
-    }
+
 
     // v2.9.19 (F2): pass the frequency explicitly (lastRes carries it).
     const freq = (_esAppState && _esAppState.lastRes && _esAppState.lastRes.freq) || 1;

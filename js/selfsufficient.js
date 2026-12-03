@@ -69,9 +69,7 @@ function ssAccrualStartDate(bookingDate) {
  */
 function ssDefaultCdInterestDate(bookingDate) {
     const accrual = ssAccrualStartDate(bookingDate);
-    return (typeof addMonthsClamped === 'function')
-        ? addMonthsClamped(accrual, 1)
-        : new Date(accrual.getFullYear(), accrual.getMonth() + 1, accrual.getDate());
+    return addMonthsClamped(accrual, 1);
 }
 
 /**
@@ -90,9 +88,7 @@ function ssDefaultCdMaturityDate(bookingDate, cdInterestDate = null) {
         : accrual.getDate();
     const targetBase = new Date(accrual.getFullYear(), accrual.getMonth(), targetDay);
     if (targetBase.getMonth() !== accrual.getMonth()) targetBase.setDate(0);
-    const mat = (typeof addMonthsClamped === 'function')
-        ? addMonthsClamped(targetBase, 36)
-        : new Date(accrual.getFullYear() + 3, accrual.getMonth(), targetDay);
+    const mat = addMonthsClamped(targetBase, 36);
     return mat;
 }
 
@@ -111,12 +107,7 @@ function ssCalculateRemainingMonths(bookingDate, maturityDate) {
     if (months <= 0) return 0;
 
     // Use addMonthsClamped (from logic.js) or fallback to test if maturityDate reaches the full month
-    const clampedTarget = (typeof addMonthsClamped === 'function')
-        ? addMonthsClamped(bk, months)
-        : (() => {
-            const y = bk.getFullYear(), m = bk.getMonth() + months, d = bk.getDate();
-            return new Date(y, m, Math.min(d, new Date(y, m + 1, 0).getDate()));
-        })();
+    const clampedTarget = addMonthsClamped(bk, months);
 
     if (mat < clampedTarget) {
         months -= 1;
@@ -339,7 +330,7 @@ function renderSsCd1List(newIdToAnimate = null) {
         row.className = `ss-cd-card p-2.5 bg-white dark:bg-gray-900 rounded-lg border border-green-200 dark:border-green-900/60 shadow-xs transition-all space-y-2.5 ${cd.id === newIdToAnimate ? 'item-enter' : ''}`;
 
         const rawLabel = lang === 'ar' ? `شهادة ${index + 1}` : `Certificate #${index + 1}`;
-        const cdLabel = (typeof escapeHtml === 'function') ? escapeHtml(rawLabel) : rawLabel;
+        const cdLabel = escapeHtml(rawLabel);
 
         row.innerHTML = `
             <!-- Card Header: Title & Action Button -->
@@ -468,14 +459,7 @@ function renderSsCd1List(newIdToAnimate = null) {
 
         const adjustAmountFontSize = (input) => {
             if (!input) return;
-            if (typeof autoFitInputText === 'function') {
-                autoFitInputText(input, 14, 10.5);
-            } else {
-                const len = input.value.length;
-                if (len >= 13) input.style.fontSize = '11px';
-                else if (len >= 11) input.style.fontSize = '12px';
-                else input.style.fontSize = '';
-            }
+            autoFitInputText(input, 14, 10.5);
         };
 
         // Seed Next Coupon date if available
@@ -490,7 +474,7 @@ function renderSsCd1List(newIdToAnimate = null) {
         if (amountInput) {
             adjustAmountFontSize(amountInput);
             amountInput.addEventListener('input', (e) => {
-                if (typeof formatCurrencyInput === 'function') formatCurrencyInput(e.target);
+                formatCurrencyInput(e.target);
                 adjustAmountFontSize(e.target);
                 cd.amount = e.target.value;
                 validateSsCdRedemption();
@@ -502,7 +486,7 @@ function renderSsCd1List(newIdToAnimate = null) {
         if (redemptionInput) {
             adjustAmountFontSize(redemptionInput);
             redemptionInput.addEventListener('input', (e) => {
-                if (typeof formatCurrencyInput === 'function') formatCurrencyInput(e.target);
+                formatCurrencyInput(e.target);
                 adjustAmountFontSize(e.target);
                 cd.redemption = e.target.value;
                 validateSsCdRedemption();
@@ -512,13 +496,13 @@ function renderSsCd1List(newIdToAnimate = null) {
         if (rateInput) {
             adjustAmountFontSize(rateInput);
             rateInput.addEventListener('input', (e) => {
-                if (typeof validateRateInput === 'function') validateRateInput(e.target);
+                validateRateInput(e.target);
                 adjustAmountFontSize(e.target);
                 cd.rate = e.target.value;
                 ssAutoFillLoanRate();
             });
             rateInput.addEventListener('blur', (e) => {
-                if (typeof formatRateInputBlur === 'function') formatRateInputBlur(e.target);
+                formatRateInputBlur(e.target);
                 adjustAmountFontSize(e.target);
                 cd.rate = e.target.value;
                 ssAutoFillLoanRate();
@@ -539,17 +523,15 @@ function renderSsCd1List(newIdToAnimate = null) {
 
             // If coupon day is on or before accrual date, coupon falls in the following month
             if (target <= accrual) {
-                target = (typeof addMonthsClamped === 'function')
-                    ? addMonthsClamped(new Date(accrual.getFullYear(), accrual.getMonth(), mDay), 1)
-                    : new Date(accrual.getFullYear(), accrual.getMonth() + 1, mDay);
+                target = addMonthsClamped(new Date(accrual.getFullYear(), accrual.getMonth(), mDay), 1);
             }
 
             cd.dateISO = formatISODate(target);
             seedDateField(target, dateNative, dateDisplay);
-            if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
+            updateSelfSufficient();
         };
 
-        if (matDisplay && matNative && typeof initDateInput === 'function') {
+        if (matDisplay && matNative) {
             initDateInput(matDisplay, matNative);
             matNative.addEventListener('change', () => {
                 cd.maturityISO = matNative.value;
@@ -564,29 +546,25 @@ function renderSsCd1List(newIdToAnimate = null) {
             matPickerBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (typeof haptic !== 'undefined') haptic('light');
-                if (typeof openDatePicker === 'function') {
-                    openDatePicker(matDisplay, getSsLang(), (selectedDate) => {
-                        if (selectedDate) {
-                            seedDateField(selectedDate, matNative, matDisplay);
-                            cd.maturityISO = matNative.value;
-                            syncInterestDateFromMaturityDate(cd.maturityISO);
-                            updateRemainingBadge(cd, row);
-                            const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
-                            updateTenorAdvisoryAndMatchButton(p);
-                        }
-                    }, { launcher: matPickerBtn });
-                } else {
-                    matNative.showPicker();
-                }
+                haptic('light');
+                openDatePicker(matDisplay, getSsLang(), (selectedDate) => {
+                    if (selectedDate) {
+                        seedDateField(selectedDate, matNative, matDisplay);
+                        cd.maturityISO = matNative.value;
+                        syncInterestDateFromMaturityDate(cd.maturityISO);
+                        updateRemainingBadge(cd, row);
+                        const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
+                        updateTenorAdvisoryAndMatchButton(p);
+                    }
+                }, { launcher: matPickerBtn });
             });
         }
 
-        if (dateDisplay && dateNative && typeof initDateInput === 'function') {
+        if (dateDisplay && dateNative) {
             initDateInput(dateDisplay, dateNative);
             dateNative.addEventListener('change', () => {
                 cd.dateISO = dateNative.value;
-                if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
+                updateSelfSufficient();
             });
         }
 
@@ -594,24 +572,20 @@ function renderSsCd1List(newIdToAnimate = null) {
             pickerBtn.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                if (typeof haptic !== 'undefined') haptic('light');
-                if (typeof openDatePicker === 'function') {
-                    openDatePicker(dateDisplay, getSsLang(), (selectedDate) => {
-                        if (selectedDate) {
-                            seedDateField(selectedDate, dateNative, dateDisplay);
-                            cd.dateISO = dateNative.value;
-                            if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
-                        }
-                    }, { launcher: pickerBtn });
-                } else {
-                    dateNative.showPicker();
-                }
+                haptic('light');
+                openDatePicker(dateDisplay, getSsLang(), (selectedDate) => {
+                    if (selectedDate) {
+                        seedDateField(selectedDate, dateNative, dateDisplay);
+                        cd.dateISO = dateNative.value;
+                        updateSelfSufficient();
+                    }
+                }, { launcher: pickerBtn });
             });
         }
 
         if (removeBtn) {
             removeBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 row.classList.remove('item-enter');
                 row.classList.add('item-exit');
                 setTimeout(() => {
@@ -626,7 +600,7 @@ function renderSsCd1List(newIdToAnimate = null) {
 
         if (clearBtn) {
             clearBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 cd.amount = '';
                 cd.redemption = '';
                 cd.rate = '';
@@ -643,16 +617,14 @@ function renderSsCd1List(newIdToAnimate = null) {
                 const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
                 updateTenorAdvisoryAndMatchButton(p);
                 ssAutoFillLoanRate();
-                if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
+                updateSelfSufficient();
             });
         }
 
         listEl.appendChild(row);
     });
 
-    if (typeof autoFitAllInputs === 'function') {
-        autoFitAllInputs(listEl);
-    }
+    autoFitAllInputs(listEl);
 }
 
 /**
@@ -670,17 +642,12 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     if (ssToggle) {
         const ssSection = document.getElementById('self-sufficient-section');
         ssToggle.addEventListener('change', (e) => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             animateToggleBounce(e.target);
 
             if (e.target.checked) {
                 // 1. Ensure loan type is secured (as SS mode requires secured collateral)
-                if (typeof window.setLoanType === 'function') {
-                    window.setLoanType('secured', { immediate: true });
-                } else {
-                    const securedBtn = document.getElementById('loan-type-secured-btn');
-                    if (securedBtn) securedBtn.click();
-                }
+                window.setLoanType('secured', { immediate: true });
 
                 // 2. Expand immediately with 300ms animation (identical to early-settlement & advanced-section)
                 ssSection.classList.remove('max-h-0', 'opacity-0');
@@ -688,7 +655,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
                 ssSection.style.maxHeight = (targetHeight + 200) + 'px';
                 ssSection.classList.add('opacity-100');
                 requestAnimationFrame(() => {
-                    if (typeof autoFitAllInputs === 'function') autoFitAllInputs(ssSection);
+                    autoFitAllInputs(ssSection);
                 });
 
                 // Allow dynamic growth after transition completes without setting 'none' (which breaks close transitions)
@@ -735,7 +702,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssCalcBtn = document.getElementById('self-sufficient-calc-btn');
     if (ssCalcBtn) {
         ssCalcBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             updateSelfSufficient(true);
         });
     }
@@ -744,11 +711,9 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssResetBtn = document.getElementById('self-sufficient-reset-btn');
     if (ssResetBtn) {
         ssResetBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             resetSelfSufficient(true);
-            if (typeof showToast === 'function') {
-                showToast(t(getSsLang(), 'toastSectionReset'), 'info');
-            }
+            showToast(t(getSsLang(), 'toastSectionReset'), 'info');
         });
     }
 
@@ -756,7 +721,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssCopyBtn = document.getElementById('ss-copy-btn');
     if (ssCopyBtn) {
         ssCopyBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             copySelfSufficientOffer();
         });
     }
@@ -764,7 +729,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssPrintBtn = document.getElementById('ss-print-btn');
     if (ssPrintBtn) {
         ssPrintBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             printSelfSufficientOffer();
         });
     }
@@ -773,7 +738,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const addCd1Btn = document.getElementById('ss-add-cd-btn');
     if (addCd1Btn) {
         addCd1Btn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
             const bkDate = parseISODate(bkISO) || new Date();
             const defaultDate = bkDate ? ssDefaultCdInterestDate(bkDate) : new Date();
@@ -798,7 +763,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const clearCd1Btn = document.getElementById('ss-clear-cd-btn');
     if (clearCd1Btn) {
         clearCd1Btn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
             const bkDate = parseISODate(bkISO) || new Date();
             const defaultDate = bkDate ? ssDefaultCdInterestDate(bkDate) : new Date();
@@ -817,7 +782,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
             updateTenorAdvisoryAndMatchButton(p);
             ssAutoFillLoanRate();
-            if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
+            updateSelfSufficient();
         });
     }
 
@@ -858,7 +823,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const matchCd1Btn = document.getElementById('ss-match-cd1-btn');
     if (matchCd1Btn) {
         matchCd1Btn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             const bkISO = document.getElementById('ss-booking-date-native')?.value;
             const bkDate = parseISODate(bkISO) || new Date();
 
@@ -875,7 +840,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
                 if (periodInput) {
                     periodInput.value = String(minMaturity);
                     updateTenorAdvisoryAndMatchButton(minMaturity);
-                    if (typeof updateSelfSufficient === 'function') updateSelfSufficient();
+                    updateSelfSufficient();
                 }
             }
         });
@@ -887,7 +852,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
 
     if (ssBDNative && !ssBDNative.value) seedDateField(new Date(), ssBDNative, ssBDDisplay);
 
-    if (ssBDDisplay && ssBDNative && typeof initDateInput === 'function') {
+    if (ssBDDisplay && ssBDNative) {
         initDateInput(ssBDDisplay, ssBDNative);
     }
 
@@ -896,17 +861,13 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
         ssBDPickerBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (typeof haptic !== 'undefined') haptic('light');
-            if (typeof openDatePicker === 'function') {
-                openDatePicker(ssBDDisplay, getSsLang(), (selectedDate) => {
-                    if (selectedDate) {
-                        seedDateField(selectedDate, ssBDNative, ssBDDisplay);
-                        ssBDNative.dispatchEvent(new Event('change'));
-                    }
-                }, { launcher: ssBDPickerBtn });
-            } else {
-                ssBDNative.showPicker();
-            }
+            haptic('light');
+            openDatePicker(ssBDDisplay, getSsLang(), (selectedDate) => {
+                if (selectedDate) {
+                    seedDateField(selectedDate, ssBDNative, ssBDDisplay);
+                    ssBDNative.dispatchEvent(new Event('change'));
+                }
+            }, { launcher: ssBDPickerBtn });
         });
     }
 
@@ -945,24 +906,20 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
         });
     }
 
-    if (ssCD2Display && ssCD2Native && typeof initDateInput === 'function') initDateInput(ssCD2Display, ssCD2Native);
+    if (ssCD2Display && ssCD2Native) initDateInput(ssCD2Display, ssCD2Native);
 
     const ssCD2PickerBtn = document.getElementById('ss-cd2-interest-date-picker-btn');
     if (ssCD2PickerBtn && ssCD2Display && ssCD2Native) {
         ssCD2PickerBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (typeof haptic !== 'undefined') haptic('light');
-            if (typeof openDatePicker === 'function') {
-                openDatePicker(ssCD2Display, getSsLang(), (selectedDate) => {
-                    if (selectedDate) {
-                        seedDateField(selectedDate, ssCD2Native, ssCD2Display);
-                        ssCD2Native.dispatchEvent(new Event('change'));
-                    }
-                }, { launcher: ssCD2PickerBtn });
-            } else {
-                ssCD2Native.showPicker();
-            }
+            haptic('light');
+            openDatePicker(ssCD2Display, getSsLang(), (selectedDate) => {
+                if (selectedDate) {
+                    seedDateField(selectedDate, ssCD2Native, ssCD2Display);
+                    ssCD2Native.dispatchEvent(new Event('change'));
+                }
+            }, { launcher: ssCD2PickerBtn });
         });
     }
 
@@ -1020,7 +977,7 @@ function updateSelfSufficient(showError = false) {
                 ssError.textContent = t(getSsLang(), 'errorRedemptionExceedsNominal');
                 ssError.classList.remove('hidden');
             }
-            if (typeof haptic !== 'undefined') haptic('error');
+            haptic('error');
             document.querySelectorAll('#ss-cd1-list .error-state').forEach(el => {
                 const grp = el.closest('.input-group') || el;
                 grp.classList.remove('animate-shake');
@@ -1080,10 +1037,7 @@ function updateSelfSufficient(showError = false) {
     const adminFees = parseFloat(document.getElementById('ss-admin-fees').value) || 0;
 
     // 3. Call solver with multi-CD1 array
-    if (typeof solveTdLoan !== 'function') {
-        console.error('solveTdLoan not found');
-        return;
-    }
+
 
     const cd1FirstDate = validCd1s[0]?.date || null;
     const cd2FirstDate = parseISODate(document.getElementById('ss-cd2-interest-date-native')?.value);
@@ -1241,13 +1195,11 @@ function updateSelfSufficient(showError = false) {
         const currentAmount = safeParseFloat(_ssFormInputs.amount.value);
         if (currentAmount !== solution.grossLoan) {
             _ssFormInputs.amount.value = String(solution.grossLoan);
-            if (typeof formatCurrencyInput === 'function') formatCurrencyInput(_ssFormInputs.amount);
+            formatCurrencyInput(_ssFormInputs.amount);
         }
 
         // Auto-fill CD1 into main collaterals table
-        if (typeof window.setMainCollateralsFromCd1 === 'function') {
-            window.setMainCollateralsFromCd1(validCd1s);
-        }
+        window.setMainCollateralsFromCd1(validCd1s);
 
         updateSelfSufficient._fromSolver = true;
         try {
@@ -1365,9 +1317,7 @@ function resetSelfSufficient(keepExpanded = false) {
  */
 function copySelfSufficientOffer() {
     if (!_ssLastSolution || !_ssLastInputs) {
-        if (typeof showToast === 'function') {
-            showToast(t(getSsLang(), 'errorCheckInputs'), 'error');
-        }
+        showToast(t(getSsLang(), 'errorCheckInputs'), 'error');
         return;
     }
 
@@ -1473,10 +1423,8 @@ Date: ${dateStr}
         if (textSpan) {
             textSpan.textContent = isAr ? 'تم النسخ!' : 'Copied!';
         }
-        if (typeof showToast === 'function') {
-            showToast(t(lang, 'ssOfferCopied'), 'success');
-        }
-        if (typeof haptic !== 'undefined') haptic('light');
+        showToast(t(lang, 'ssOfferCopied'), 'success');
+        haptic('light');
 
         setTimeout(() => {
             if (copyIcon && checkIcon) {
@@ -1490,9 +1438,7 @@ Date: ${dateStr}
     };
 
     const onFail = () => {
-        if (typeof showToast === 'function') {
-            showToast(t(lang, 'ssOfferCopyError'), 'error');
-        }
+        showToast(t(lang, 'ssOfferCopyError'), 'error');
     };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1651,9 +1597,7 @@ function generateSelfSufficientHtml(params) {
  */
 function printSelfSufficientOffer() {
     if (!_ssLastSolution || !_ssLastInputs) {
-        if (typeof showToast === 'function') {
-            showToast(t(getSsLang(), 'errorCheckInputs'), 'error');
-        }
+        showToast(t(getSsLang(), 'errorCheckInputs'), 'error');
         return;
     }
 
@@ -1675,9 +1619,7 @@ function printSelfSufficientOffer() {
     };
 
     setSsPrintLoading(true);
-    if (typeof showToast === 'function') {
-        showToast(t(lang, 'ssPrintOfferStarting'));
-    }
+    showToast(t(lang, 'ssPrintOfferStarting'));
     if (typeof announceExportStatus === 'function') {
         announceExportStatus(t(lang, 'ssPrintOfferStarting'));
     }
@@ -1872,9 +1814,7 @@ function printSelfSufficientOffer() {
     });
 
         // Show success toast before launching print dialog so it is visible as dialog opens
-        if (typeof showToast === 'function') {
-            showToast(isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.', 'success');
-        }
+        showToast(isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.', 'success');
         if (typeof announceExportStatus === 'function') {
             announceExportStatus(isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.');
         }
@@ -1887,17 +1827,13 @@ function printSelfSufficientOffer() {
                 frame.contentWindow.print();
             } catch (err) {
                 console.error('Print dialog error:', err);
-                if (typeof showToast === 'function') {
-                    showToast(t(lang, 'exportPdfError'), 'error');
-                }
+                showToast(t(lang, 'exportPdfError'), 'error');
             }
         }, 250);
     } catch (e) {
         console.error('Error generating print offer:', e);
         setSsPrintLoading(false);
-        if (typeof showToast === 'function') {
-            showToast(t(lang, 'exportPdfError'), 'error');
-        }
+        showToast(t(lang, 'exportPdfError'), 'error');
     }
 }
 

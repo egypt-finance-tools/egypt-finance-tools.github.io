@@ -37,9 +37,9 @@
     };
 
     // Multi-collateral system state (delegated to js/collaterals.js)
-    window.getCollaterals = () => (typeof CollateralManager !== 'undefined' ? CollateralManager.get() : []);
+    window.getCollaterals = () => (CollateralManager.get());
     window.setMainCollateralsFromCd1 = (cd1List) => {
-        if (typeof CollateralManager !== 'undefined') CollateralManager.setFromCd1(cd1List);
+        CollateralManager.setFromCd1(cd1List);
     };
 
     /**
@@ -56,7 +56,7 @@
     }
 
     // Use global fmt from logic.js if available, else fallback
-    const displayFmt = (n) => (typeof fmt === 'function') ? fmt(n) : n.toFixed(2);
+    const displayFmt = (n) => fmt(n);
 
 
     // v2.9.18 (#32): set an element's text only if it exists. The success
@@ -110,7 +110,7 @@ function setText(id, value) {
         AppState.activeKey = key;
         const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
         if (radio) radio.checked = true;
-        if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
     }
     let themeOptionsCache = null;
     let langOptionsCache = null;
@@ -152,9 +152,9 @@ function setText(id, value) {
         if (!formInputs.amount) return;
 
         // 2. Initialize PWA & UI (Safe Call)
-        if (typeof initPWA === 'function') initPWA();
-        if (typeof initOfflineIndicator === 'function') initOfflineIndicator();
-        if (typeof BackHandler !== 'undefined' && BackHandler.init) BackHandler.init();
+        initPWA();
+        initOfflineIndicator();
+        if (BackHandler.init) BackHandler.init();
 
         // 2.3 Prevent pinch-to-zoom on phones only (even if the browser
         // ignores the viewport meta). Desktop zoom stays enabled - see
@@ -193,15 +193,15 @@ function setText(id, value) {
         }
 
         // 5. Initialize Theme & Lang
-        if (typeof initTheme === 'function') initTheme(AppState.lastRes);
-        if (typeof updateLangUI === 'function') updateLangUI(AppState.lang);
+        initTheme(AppState.lastRes);
+        updateLangUI(AppState.lang);
 
         // 6. INITIALIZE RADIO STATE
         const checkedRadio = document.querySelector('input[name="calc-target"]:checked');
         setActiveKey(checkedRadio ? checkedRadio.value : AppState.activeKey);
         // v2.9.11: the hero label must reflect the restored target from
         // the first paint (its data-lang-key covers the default only).
-        if (typeof updateSummaryHero === 'function') updateSummaryHero();
+        updateSummaryHero();
 
         updateThemeMenuState(AppState.theme);
 
@@ -321,7 +321,7 @@ function setText(id, value) {
             }
 
             // Sync frequency with collateral basis
-            const curBasis = typeof CollateralManager !== 'undefined' && CollateralManager.getAccrualBasis ? CollateralManager.getAccrualBasis() : 'monthly';
+            const curBasis = CollateralManager.getAccrualBasis ? CollateralManager.getAccrualBasis() : 'monthly';
             const targetFreq = curBasis === 'quarterly' ? '3' : '1';
             if (freqSel && freqSel.value !== targetFreq) {
                 // v2.9.19 (F5): go through setFrequency; no expando, no
@@ -339,7 +339,7 @@ function setText(id, value) {
             renderCollaterals();
 
             // Enforce minimum rate requirement (max CD rate + 2%) when switching to Secured tab
-            if (!options.skipConversion && typeof CollateralManager !== 'undefined' && CollateralManager.getSummary) {
+            if (!options.skipConversion  && CollateralManager.getSummary) {
                 const summary = CollateralManager.getSummary();
                 if (summary && summary.hasRate && summary.minRate > 0 && AppState.activeKey !== 'rate' && formInputs.rate) {
                     const curRate = safeParseFloat(formInputs.rate.value);
@@ -412,7 +412,7 @@ function setText(id, value) {
 
             // Close frequency dropdown if open before collapse
             const freqDropdown = document.getElementById('freq-dropdown');
-            if (freqDropdown && typeof closeMenu === 'function' && typeof isMenuOpen === 'function' && isMenuOpen(freqDropdown)) {
+            if (freqDropdown   && isMenuOpen(freqDropdown)) {
                 closeMenu(freqDropdown);
                 const freqChevron = document.getElementById('freq-chevron');
                 if (freqChevron) freqChevron.style.transform = 'rotate(0deg)';
@@ -477,11 +477,7 @@ function setText(id, value) {
             const selfCoveringChipContainer = document.getElementById('self-covering-chip-container');
             if (selfCoveringChipContainer) selfCoveringChipContainer.classList.add('hidden');
 
-            if (typeof updateMaxLoanChip === 'function') {
-                updateMaxLoanChip();
-            } else if (typeof CollateralManager !== 'undefined' && CollateralManager.updateMaxLoanChip) {
-                CollateralManager.updateMaxLoanChip();
-            }
+            updateMaxLoanChip();
 
             if (!options.immediate && !options.skipRecalc && prevType !== type) {
                 CORE_KEYS.forEach(k => validateInput(k, false));
@@ -494,13 +490,13 @@ function setText(id, value) {
     window.setLoanType = setLoanType;
 
     // --- Collateral Management (Delegated to js/collaterals.js) ---
-    const renderCollaterals = (id) => (typeof CollateralManager !== 'undefined') && CollateralManager.render(id);
-    const recalcCollateralMetrics = (auto) => (typeof CollateralManager !== 'undefined') && CollateralManager.recalc(auto);
-    const updateCollateralWarnings = () => (typeof CollateralManager !== 'undefined') && CollateralManager.updateWarnings();
-    const updateCollateralCashflow = () => (typeof CollateralManager !== 'undefined') && CollateralManager.updateCashflow();
-    const updateMaxLoanChip = () => (typeof CollateralManager !== 'undefined') && (CollateralManager.updateMaxLoanChip ? CollateralManager.updateMaxLoanChip() : CollateralManager.updateSelfCoveringChip());
-    const applyMaxLoanAmount = () => (typeof CollateralManager !== 'undefined') && CollateralManager.applyMaxLoanAmount();
-    const applySelfCoveringLoanAmount = () => (typeof CollateralManager !== 'undefined') && CollateralManager.applySelfCoveringLoanAmount();
+    const renderCollaterals = (id) => CollateralManager.render(id);
+    const recalcCollateralMetrics = (auto) => CollateralManager.recalc(auto);
+    const updateCollateralWarnings = () => CollateralManager.updateWarnings();
+    const updateCollateralCashflow = () => CollateralManager.updateCashflow();
+    const updateMaxLoanChip = () => (CollateralManager.updateMaxLoanChip ? CollateralManager.updateMaxLoanChip() : CollateralManager.updateSelfCoveringChip());
+    const applyMaxLoanAmount = () => CollateralManager.applyMaxLoanAmount();
+    const applySelfCoveringLoanAmount = () => CollateralManager.applySelfCoveringLoanAmount();
 
 
     function getNextEditableCoreInput(currentEl) {
@@ -549,13 +545,13 @@ function setText(id, value) {
         if (localStorage.getItem(TOOLTIP_KEY)) return;
 
         // Never trigger if any modal or date picker is currently open
-        if (typeof ScrollLock !== 'undefined' && ScrollLock.isAnyModalOrPickerOpen()) return;
+        if (ScrollLock.isAnyModalOrPickerOpen()) return;
         const openModals = document.querySelectorAll('.modal:not(.pointer-events-none)');
         if (openModals.length > 0) return;
 
         // Wait a bit for the page to settle
         setTimeout(() => {
-            if (typeof ScrollLock !== 'undefined' && ScrollLock.isAnyModalOrPickerOpen()) return;
+            if (ScrollLock.isAnyModalOrPickerOpen()) return;
             const openModalsNow = document.querySelectorAll('.modal:not(.pointer-events-none)');
             if (openModalsNow.length > 0) return;
             if (document.querySelector('.tutorial-tooltip')) return;
@@ -614,7 +610,7 @@ function setText(id, value) {
                 tooltip.classList.remove('pulse');
                 tooltip.classList.add('is-dismissing');
                 localStorage.setItem(TOOLTIP_KEY, 'true');
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 setTimeout(() => {
                     if (tooltip.parentElement) tooltip.remove();
                 }, 250);
@@ -693,18 +689,12 @@ function setText(id, value) {
                     m1Date = parseISODate(firstNative);
                 }
                 if (m1Date && !isNaN(m1Date.getTime())) {
-                    finalDate = typeof addMonthsClamped === 'function'
-                        ? addMonthsClamped(m1Date, (periodVal - 1) * freq)
-                        : new Date(m1Date.getFullYear(), m1Date.getMonth() + (periodVal - 1) * freq, m1Date.getDate());
+                    finalDate = addMonthsClamped(m1Date, (periodVal - 1) * freq);
                 } else {
-                    finalDate = typeof addMonthsClamped === 'function'
-                        ? addMonthsClamped(baseDate, periodVal * freq)
-                        : new Date(baseDate.getFullYear(), baseDate.getMonth() + periodVal * freq, baseDate.getDate());
+                    finalDate = addMonthsClamped(baseDate, periodVal * freq);
                 }
             } else {
-                finalDate = typeof addMonthsClamped === 'function'
-                    ? addMonthsClamped(baseDate, periodVal * freq)
-                    : new Date(baseDate.getFullYear(), baseDate.getMonth() + periodVal * freq, baseDate.getDate());
+                finalDate = addMonthsClamped(baseDate, periodVal * freq);
             }
 
             const endFormatted = formatDisplayDate(finalDate);
@@ -883,7 +873,7 @@ function setText(id, value) {
             themeBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 hideToast();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
 
                 // Close lang menu if open
                 const langMenu = document.getElementById('lang-menu');
@@ -918,7 +908,7 @@ function setText(id, value) {
                 const isReverse = isCurrentDark && !isNewDark;
 
                 const finalize = () => {
-                    if (typeof haptic !== 'undefined') haptic('medium');
+                    haptic('medium');
                     const label = t(AppState.lang, AppState.theme === 'system' ? 'themeSystem' : (AppState.theme === 'dark' ? 'themeDark' : 'themeLight'));
                     showToast(label);
                 };
@@ -942,7 +932,7 @@ function setText(id, value) {
                     void overlay.offsetHeight;
                     AppState.theme = newTheme;
                     localStorage.setItem('theme', AppState.theme);
-                    if (typeof applyTheme === 'function') applyTheme(AppState.theme, AppState.lastRes, false);
+                    applyTheme(AppState.theme, AppState.lastRes, false);
                     updateThemeMenuState(AppState.theme);
                     requestAnimationFrame(() => {
                         overlay.style.opacity = '0';
@@ -968,7 +958,7 @@ function setText(id, value) {
                         const transition = document.startViewTransition(() => {
                             AppState.theme = newTheme;
                             localStorage.setItem('theme', AppState.theme);
-                            if (typeof applyTheme === 'function') applyTheme(AppState.theme, AppState.lastRes, true, true);
+                            applyTheme(AppState.theme, AppState.lastRes, true, true);
                             updateThemeMenuState(AppState.theme);
                         });
 
@@ -996,7 +986,7 @@ function setText(id, value) {
                     } catch (err) {
                         AppState.theme = newTheme;
                         localStorage.setItem('theme', AppState.theme);
-                        if (typeof applyTheme === 'function') applyTheme(AppState.theme, AppState.lastRes, false);
+                        applyTheme(AppState.theme, AppState.lastRes, false);
                         updateThemeMenuState(AppState.theme);
                         finalize();
                     }
@@ -1029,7 +1019,7 @@ function setText(id, value) {
             langBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 hideToast();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
 
                 // Close theme menu if open
                 const themeMenu = document.getElementById('theme-menu');
@@ -1057,7 +1047,7 @@ function setText(id, value) {
                     closeMenu(langMenu);
                     return;
                 }
-                if (typeof haptic !== 'undefined') haptic('medium');
+                haptic('medium');
                 setLang(newLang);
                 updateLangMenuState(newLang);
                 closeMenu(langMenu);
@@ -1085,25 +1075,25 @@ function setText(id, value) {
         const securedBtn = document.getElementById('loan-type-secured-btn');
         if (unsecuredBtn) {
             unsecuredBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 setLoanType('unsecured');
-                if (typeof coreInputsFilled === 'function' && coreInputsFilled()) {
+                if (coreInputsFilled()) {
                     appCalculate();
                 }
             });
         }
         if (securedBtn) {
             securedBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 setLoanType('secured');
-                if (typeof coreInputsFilled === 'function' && coreInputsFilled()) {
+                if (coreInputsFilled()) {
                     appCalculate();
                 }
             });
         }
 
         // Initialize Multi-Collateral Manager
-        if (typeof CollateralManager !== 'undefined' && CollateralManager.init) {
+        if (CollateralManager.init) {
             CollateralManager.init({
                 getLang: () => AppState.lang,
                 getLoanType: () => AppState.loanType,
@@ -1135,7 +1125,7 @@ function setText(id, value) {
                 // v2.9.10: the hero now asks the new question; its answer
                 // is unknown until the next Calculate.
                 updateSummaryHero();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
             });
         });
 
@@ -1145,14 +1135,14 @@ function setText(id, value) {
 
             input.addEventListener('input', () => {
                 if (key === 'amount' || key === 'installment') {
-                    if (typeof formatCurrencyInput === 'function') formatCurrencyInput(input);
-                    if (key === 'amount' && typeof CollateralManager !== 'undefined' && CollateralManager.updateHold) {
+                    formatCurrencyInput(input);
+                    if (key === 'amount'  && CollateralManager.updateHold) {
                         CollateralManager.updateHold();
                     }
                 } else if (key === 'period') {
-                    if (typeof validatePeriodInput === 'function') validatePeriodInput(input);
+                    validatePeriodInput(input);
                 } else if (key === 'rate') {
-                    if (typeof validateRateInput === 'function') validateRateInput(input);
+                    validateRateInput(input);
                 }
                 validateInput(key);
                 // Refresh chip when rate or period changes (self-covering formula depends on them)
@@ -1175,14 +1165,14 @@ function setText(id, value) {
                 // Solve-for pills above the form.
                 if (input.value.trim() !== '') {
                     validateInput(key);
-                    if (key === 'rate' && typeof formatRateInputBlur === 'function') formatRateInputBlur(input);
+                    if (key === 'rate') formatRateInputBlur(input);
                 }
             });
 
             // v2.9.9: the target field is read-only — focusing it explains
             // how to edit it instead of silently flipping the target.
             input.addEventListener('focus', () => {
-                if (key === AppState.activeKey && typeof showToast === 'function') {
+                if (key === AppState.activeKey) {
                     showToast(t(AppState.lang, 'changeSolveForHint'), 'normal');
                 }
             });
@@ -1196,31 +1186,29 @@ function setText(id, value) {
         const tdRateGroup = document.getElementById('group-td2-rate');
         const tdRateError = document.getElementById('error-td2-rate');
         if (tdRateInput && tdRateGroup) {
-            if (typeof bindPercentCap === 'function') bindPercentCap(tdRateInput, { group: tdRateGroup, errorEl: tdRateError, errorId: 'error-td2-rate', getLang: () => AppState.lang });
+            bindPercentCap(tdRateInput, { group: tdRateGroup, errorEl: tdRateError, errorId: 'error-td2-rate', getLang: () => AppState.lang });
         }
 
         // TD Amount
         const tdAmount = document.getElementById('td-amount');
-        if (tdAmount) tdAmount.addEventListener('input', (e) => { if (typeof formatCurrencyInput === 'function') formatCurrencyInput(e.target); });
+        if (tdAmount) tdAmount.addEventListener('input', (e) => { formatCurrencyInput(e.target); });
 
         // Admin Fees
         const adminInput = document.getElementById('admin-fees');
         if (adminInput) {
-            if (typeof bindPercentCap === 'function') bindPercentCap(adminInput, { useTitle: true, getLang: () => AppState.lang });
+            bindPercentCap(adminInput, { useTitle: true, getLang: () => AppState.lang });
         }
 
         // Stamp Rate - validation for percentage input
         const stampRateInput = document.getElementById('stamp-rate');
         if (stampRateInput) {
-            if (typeof bindPercentCap === 'function') bindPercentCap(stampRateInput, { useTitle: true, getLang: () => AppState.lang });
+            bindPercentCap(stampRateInput, { useTitle: true, getLang: () => AppState.lang });
         }
     }
 
     function setupDateInputListeners() {
         if (dateInputs.startDisplay && dateInputs.startNative) {
-            if (typeof initDateInput === 'function') {
-                initDateInput(dateInputs.startDisplay, dateInputs.startNative);
-            }
+            initDateInput(dateInputs.startDisplay, dateInputs.startNative);
 
             // Additional handler for auto-calculating first payment date
             dateInputs.startNative.addEventListener('change', (e) => {
@@ -1244,18 +1232,14 @@ function setText(id, value) {
                 startPickerBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (typeof haptic !== 'undefined') haptic('light');
-                    if (typeof openDatePicker === 'function') {
-                        openDatePicker(dateInputs.startDisplay, AppState.lang, (selectedDate) => {
-                            if (selectedDate) {
-                                // Sync to native input for form compatibility
-                                seedDateField(selectedDate, dateInputs.startNative, dateInputs.startDisplay);
-                                dateInputs.startNative.dispatchEvent(new Event('change'));
-                            }
-                        }, { launcher: startPickerBtn });
-                    } else {
-                        dateInputs.startNative.showPicker();
-                    }
+                    haptic('light');
+                    openDatePicker(dateInputs.startDisplay, AppState.lang, (selectedDate) => {
+                        if (selectedDate) {
+                            // Sync to native input for form compatibility
+                            seedDateField(selectedDate, dateInputs.startNative, dateInputs.startDisplay);
+                            dateInputs.startNative.dispatchEvent(new Event('change'));
+                        }
+                    }, { launcher: startPickerBtn });
                 });
             }
         }
@@ -1265,9 +1249,7 @@ function setText(id, value) {
             if (dateInputs.startNative && dateInputs.startNative.value) {
                 dateInputs.firstNative.min = dateInputs.startNative.value;
             }
-            if (typeof initDateInput === 'function') {
-                initDateInput(dateInputs.firstDisplay, dateInputs.firstNative);
-            }
+            initDateInput(dateInputs.firstDisplay, dateInputs.firstNative);
 
             // Date picker button click handler
             const firstPickerBtn = document.getElementById('first-inst-date-picker-btn');
@@ -1275,23 +1257,19 @@ function setText(id, value) {
                 firstPickerBtn.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    if (typeof haptic !== 'undefined') haptic('light');
-                    if (typeof openDatePicker === 'function') {
-                        // Pass booking date as minDate so pre-grant dates are greyed out.
-                        // normalizeConstraint expects a Date object or DD/MM/YYYY string (not ISO).
-                        const grantDateISO = dateInputs.startNative ? dateInputs.startNative.value : '';
-                        const minDateObj = grantDateISO ? new Date(grantDateISO + 'T00:00:00') : null;
-                        const opts = { launcher: firstPickerBtn };
-                        if (minDateObj) opts.minDate = minDateObj;
-                        openDatePicker(dateInputs.firstDisplay, AppState.lang, (selectedDate) => {
-                            if (selectedDate) {
-                                seedDateField(selectedDate, dateInputs.firstNative, dateInputs.firstDisplay);
-                                dateInputs.firstNative.dispatchEvent(new Event('change'));
-                            }
-                        }, opts);
-                    } else {
-                        dateInputs.firstNative.showPicker();
-                    }
+                    haptic('light');
+                    // Pass booking date as minDate so pre-grant dates are greyed out.
+                    // normalizeConstraint expects a Date object or DD/MM/YYYY string (not ISO).
+                    const grantDateISO = dateInputs.startNative ? dateInputs.startNative.value : '';
+                    const minDateObj = grantDateISO ? new Date(grantDateISO + 'T00:00:00') : null;
+                    const opts = { launcher: firstPickerBtn };
+                    if (minDateObj) opts.minDate = minDateObj;
+                    openDatePicker(dateInputs.firstDisplay, AppState.lang, (selectedDate) => {
+                        if (selectedDate) {
+                            seedDateField(selectedDate, dateInputs.firstNative, dateInputs.firstDisplay);
+                            dateInputs.firstNative.dispatchEvent(new Event('change'));
+                        }
+                    }, opts);
                 });
             }
         }
@@ -1303,7 +1281,7 @@ function setText(id, value) {
             advToggle.addEventListener('change', (e) => {
                 const advancedSection = document.getElementById('advanced-section');
                 const dateLabel = document.getElementById('date-label');
-                if (typeof haptic !== 'undefined') haptic('medium');
+                haptic('medium');
 
                 // Visual toggle bounce animation
                 animateToggleBounce(e.target);
@@ -1314,9 +1292,9 @@ function setText(id, value) {
                     advancedSection.classList.remove('max-h-0', 'opacity-0');
                     advancedSection.style.maxHeight = (advancedSection.scrollHeight + 40) + 'px';
                     advancedSection.classList.add('opacity-100');
-                    if (typeof updateLangUI === 'function') updateLangUI(AppState.lang);
+                    updateLangUI(AppState.lang);
                     requestAnimationFrame(() => {
-                        if (typeof autoFitAllInputs === 'function') autoFitAllInputs(advancedSection);
+                        autoFitAllInputs(advancedSection);
                     });
                 } else {
                     // Collapse smoothly with real scrollHeight
@@ -1325,14 +1303,14 @@ function setText(id, value) {
                     advancedSection.classList.add('max-h-0', 'opacity-0');
                     advancedSection.style.maxHeight = '0px';
                     advancedSection.classList.remove('opacity-100');
-                    if (typeof updateLangUI === 'function') updateLangUI(AppState.lang);
+                    updateLangUI(AppState.lang);
                 }
 
                 updateSummaryView(e.target.checked);
                 
                 if (e.target.checked) {
                     // When toggling ON: Do NOT recalculate. Close schedule if open so user doesn't see stale results.
-                    if (typeof closeScheduleUI === 'function') closeScheduleUI();
+                    closeScheduleUI();
                 } else {
                     // When toggling OFF: Recalculate immediately with basic terms.
                     if (coreInputsFilled()) appCalculate();
@@ -1341,19 +1319,13 @@ function setText(id, value) {
         }
 
         // Self-Sufficient module (selfsufficient.js)
-        if (typeof initSelfSufficient === 'function') {
-            initSelfSufficient(AppState, dateInputs, formInputs, animateToggleBounce, appCalculate);
-        }
+        initSelfSufficient(AppState, dateInputs, formInputs, animateToggleBounce, appCalculate);
 
         // Early Settlement module (earlysettlement.js)
-        if (typeof initEarlySettlement === 'function') {
-            initEarlySettlement(AppState, formInputs, animateToggleBounce, formatDisplayDate);
-        }
+        initEarlySettlement(AppState, formInputs, animateToggleBounce, formatDisplayDate);
 
         // Export module (export.js)
-        if (typeof initExport === 'function') {
-            initExport(AppState, dateInputs);
-        }
+        initExport(AppState, dateInputs);
     }
 
     // v2.9.19 (F5): one function owns a frequency change — the select,
@@ -1373,11 +1345,9 @@ function setText(id, value) {
         // collateral accrual basis, so the cashflow math never compares
         // a monthly CD return against a quarterly installment (or vice
         // versa). Both sides are guarded, so this cannot loop.
-        if (typeof window.CollateralManager !== 'undefined' && typeof window.CollateralManager.getAccrualBasis === 'function' && typeof window.CollateralManager.setAccrualBasis === 'function') {
-            const wantBasis = f === 3 ? 'quarterly' : 'monthly';
-            if (window.CollateralManager.getAccrualBasis() !== wantBasis) {
-                window.CollateralManager.setAccrualBasis(wantBasis);
-            }
+        const wantBasis = f === 3 ? 'quarterly' : 'monthly';
+        if (window.CollateralManager.getAccrualBasis() !== wantBasis) {
+            window.CollateralManager.setAccrualBasis(wantBasis);
         }
 
         // Convert the period value when switching units. The conversion
@@ -1513,48 +1483,48 @@ function setText(id, value) {
         // Main Buttons
         const calcBtn = document.getElementById('calculate-button');
         if (calcBtn) calcBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             appCalculate();
         });
 
         const resetBtn = document.getElementById('reset-button');
         if (resetBtn) resetBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             resetLoanDetails(false);
         });
 
         const globalResetBtn = document.getElementById('global-reset-btn');
         if (globalResetBtn) globalResetBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('heavy');
+            haptic('heavy');
             resetApp();
         });
 
         // Schedule & Export
         const schedBtn = document.getElementById('schedule-button');
         if (schedBtn) schedBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('light');
+            haptic('light');
             const isAdv = document.getElementById('advanced-toggle')?.checked;
             const schedCont = document.getElementById('schedule-container');
             if (schedCont.classList.contains('hidden')) {
-                if (typeof showScheduleUI === 'function') showScheduleUI(AppState.schedule, AppState.lang, true, isAdv);
+                showScheduleUI(AppState.schedule, AppState.lang, true, isAdv);
             } else {
-                if (typeof closeScheduleUI === 'function') closeScheduleUI();
+                closeScheduleUI();
             }
         });
 
         const closeSchedBtn = document.getElementById('close-schedule-btn');
-        if (closeSchedBtn) closeSchedBtn.addEventListener('click', () => { if (typeof haptic !== 'undefined') haptic('light'); if (typeof closeScheduleUI === 'function') closeScheduleUI(); });
+        if (closeSchedBtn) closeSchedBtn.addEventListener('click', () => { haptic('light'); closeScheduleUI(); });
 
         const pdfBtn = document.getElementById('export-pdf-button');
         if (pdfBtn) pdfBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
-            if (typeof window.printReport === 'function') window.printReport();
+            haptic('medium');
+            window.printReport();
         });
 
         const xlsxBtn = document.getElementById('export-xlsx-button');
         if (xlsxBtn) xlsxBtn.addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
-            if (typeof window.exportExcel === 'function') window.exportExcel();
+            haptic('medium');
+            window.exportExcel();
         });
 
         // Modals
@@ -1562,10 +1532,10 @@ function setText(id, value) {
 
         // Updates
         const updateBtn = document.getElementById('force-update-btn');
-        if (updateBtn) updateBtn.addEventListener('click', () => { if (typeof haptic !== 'undefined') haptic('light'); checkUpdates(); });
+        if (updateBtn) updateBtn.addEventListener('click', () => { haptic('light'); checkUpdates(); });
 
         // Install (Delegated to js/pwa-install.js)
-        if (typeof setupInstallListeners === 'function') setupInstallListeners(() => AppState.lang);
+        setupInstallListeners(() => AppState.lang);
 
         // Keyboard
         document.addEventListener('keydown', handleKeyboard);
@@ -1574,7 +1544,7 @@ function setText(id, value) {
         const copySummaryBtn = document.getElementById('copy-summary-btn');
         if (copySummaryBtn) {
             copySummaryBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 if (!AppState.lastRes || !AppState.lastRes.P) {
                     showToast(t(AppState.lang, 'noCalcToShare'), "error");
                     return;
@@ -1735,8 +1705,8 @@ function setText(id, value) {
     function setLang(l) {
         AppState.lang = l;
         localStorage.setItem('language', l);
-        if (typeof updateLangUI === 'function') updateLangUI(l);
-        if (typeof haptic !== 'undefined') haptic('medium');
+        updateLangUI(l);
+        haptic('medium');
         Object.keys(formInputs).forEach(key => validateInput(key));
 
         // Update tutorial tooltip if visible (translate and reposition)
@@ -1759,25 +1729,19 @@ function setText(id, value) {
         updateCollateralWarnings();
         // v2.9.28 (§13e): re-derive the cashflow badge on language switch
         // so it follows the language without clobbering deficit state.
-        if (typeof updateCollateralCashflow === 'function') updateCollateralCashflow();
-        if (typeof window.renderSsCd1List === 'function') window.renderSsCd1List();
-        if (typeof window.updateTenorAdvisoryAndMatchButton === 'function') {
-            const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
-            window.updateTenorAdvisoryAndMatchButton(p);
-        }
-        if (typeof window.ssUpdateFirstInstDateDisplay === 'function') {
-            window.ssUpdateFirstInstDateDisplay();
-        }
-        if (typeof window.refreshSelfSufficientLang === 'function') {
-            window.refreshSelfSufficientLang(l);
-        }
+        updateCollateralCashflow();
+        window.renderSsCd1List();
+        const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
+        window.updateTenorAdvisoryAndMatchButton(p);
+        window.ssUpdateFirstInstDateDisplay();
+        window.refreshSelfSufficientLang(l);
         if (AppState.lastRes && AppState.lastRes.P) {
             const freq = AppState.lastRes.freq || 1;
             setText('summary-period', periodWithUnit(AppState.lastRes.N, AppState.lastRes.freq || 1));
 
             const isAdvancedMode = document.getElementById('advanced-toggle')?.checked || false;
-            if (typeof showScheduleUI === 'function') showScheduleUI(AppState.schedule, AppState.lang, false, isAdvancedMode);
-            if (typeof drawChart === 'function') drawChart(AppState.lastRes.P, AppState.lastRes.TI, AppState.lang);
+            showScheduleUI(AppState.schedule, AppState.lang, false, isAdvancedMode);
+            drawChart(AppState.lastRes.P, AppState.lastRes.TI, AppState.lang);
             updateSummaryDynamicTexts(l);
         }
         updateLoanEndDateHint();
@@ -1949,7 +1913,7 @@ function setText(id, value) {
         labelEl.textContent = t(AppState.lang, freq === 3 ? 'quarterlyInstallmentLabel' : 'monthlyInstallmentLabel');
         const res = AppState.lastRes;
         if (!res) { valueEl.textContent = '-'; return; }
-        valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.M) : res.M;
+        valueEl.textContent = displayFmt(res.M);
     }
     window.addEventListener('languageUpdated', updateSummaryHero);
 
@@ -1957,13 +1921,13 @@ function setText(id, value) {
     // (e.g. tenor chips): calculate when the form is complete, otherwise
     // just mark the shown result stale.
     window.commitCalculation = function () {
-        if (typeof coreInputsFilled === 'function' && coreInputsFilled()) appCalculate();
+        if (coreInputsFilled()) appCalculate();
         else markResultStale();
         // v2.9.23 (#55): sync the mobile bottom bar here, so tenor-chip
         // and stepper recalculations (which call commitCalculation
         // directly) update it too — it used to update only on the
         // Calculate button, via a guessed 80ms timeout.
-        if (typeof updateMobileBottomBarValues === 'function') updateMobileBottomBarValues();
+        updateMobileBottomBarValues();
     };
 
     /**
@@ -2016,10 +1980,10 @@ function setText(id, value) {
         // gets its red error state so the user can see it at a glance.
         const missingKeys = CORE_KEYS.filter(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));
         if (missingKeys.length > 0) {
-            missingKeys.forEach(key => { if (typeof validateInput === 'function') validateInput(key, true); });
+            missingKeys.forEach(key => { validateInput(key, true); });
             const names = missingKeys.map(key => t(AppState.lang, FIELD_LABEL_KEYS[key] || key)).join(AppState.lang === 'ar' ? '، ' : ', ');
             showToast(t(AppState.lang, 'fillRequiredFields').replace('{fields}', names), 'error');
-            if (typeof haptic !== 'undefined') haptic('error');
+            haptic('error');
             markResultStale();
             return;
         }
@@ -2032,7 +1996,7 @@ function setText(id, value) {
 
         if (!isValid) {
             showToast(t(AppState.lang, 'errorCheckInputs'), 'error');
-            if (typeof haptic !== 'undefined') haptic('error');
+            haptic('error');
 
             // Visual shake animation for inputs with errors
             Object.keys(inputGroups).forEach(key => {
@@ -2047,9 +2011,9 @@ function setText(id, value) {
         }
 
         // Block calculation in Secured mode if any collateral has Redemption Value > Nominal Value
-        if (AppState.loanType === 'secured' && typeof CollateralManager !== 'undefined' && CollateralManager.hasRedemptionErrors && CollateralManager.hasRedemptionErrors()) {
+        if (AppState.loanType === 'secured'  && CollateralManager.hasRedemptionErrors && CollateralManager.hasRedemptionErrors()) {
             showToast(t(AppState.lang, 'errorRedemptionExceedsNominal'), 'error');
-            if (typeof haptic !== 'undefined') haptic('error');
+            haptic('error');
             document.querySelectorAll('#collaterals-list .error-state').forEach(el => {
                 const grp = el.closest('.input-group') || el;
                 grp.classList.remove('animate-shake');
@@ -2060,10 +2024,7 @@ function setText(id, value) {
             return;
         }
 
-        if (typeof calculateLoan !== 'function' || typeof generateSchedule !== 'function') {
-            console.error("Logic functions missing");
-            return;
-        }
+
 
         const isAdvanced = document.getElementById('advanced-toggle').checked;
 
@@ -2080,7 +2041,7 @@ function setText(id, value) {
                     dateInputs.firstNative.value < dateInputs.startNative.value);
             if (firstDateInvalid) {
                 showToast(t(AppState.lang, 'errorFirstInstBeforeBooking'), 'error');
-                if (typeof haptic !== 'undefined') haptic('error');
+                haptic('error');
                 dateInputs.firstDisplay.classList.add('text-red-500');
                 dateInputs.firstDisplay._dateValid = false;
                 return;
@@ -2168,7 +2129,7 @@ function setText(id, value) {
             // v2.9.32: sync the mobile bottom bar here too — the Calculate
             // button calls appCalculate() directly (not commitCalculation),
             // so the bar's installment value was never refreshed on Calculate.
-            if (typeof updateMobileBottomBarValues === 'function') updateMobileBottomBarValues();
+            updateMobileBottomBarValues();
 
             document.querySelectorAll('.rate-display').forEach(el => { el.textContent = R.toFixed(2) + '%'; });
             setText('summary-principal', displayFmt(P));
@@ -2222,9 +2183,7 @@ function setText(id, value) {
                     if (instRadio) {
                         instRadio.checked = true;
                         AppState.activeKey = 'installment';
-                        if (typeof updateInputState === 'function') {
-                            updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
-                        }
+                        updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
                     }
                     if (AppState.lastRes && AppState.lastRes.equalM) {
                         formInputs.installment.value = displayFmt(AppState.lastRes.equalM);
@@ -2238,31 +2197,29 @@ function setText(id, value) {
             updateMaxLoanChip();
 
             // Generate and display Calculation Fingerprint
-            if (typeof generateFingerprint === 'function') {
-                const fingerprintInputs = {
-                    amount: P,
-                    rate: R,
-                    period: N,
-                    freq: freq,
-                    // v2.9.18 (#8): the solved target is part of the
-                    // fingerprint — a rate solve and an installment solve
-                    // of the same numbers are different calculations.
-                    target: AppState.activeKey,
-                    // Use native ISO dates for stable canonicalization (avoid locale/format issues)
-                    startDate: dateInputs.startNative?.value || '',
-                    // Include other cost factors for audit
-                    adminFees: safeParseFloat(document.getElementById('admin-fees')?.value) || 0,
-                    stampRate: safeParseFloat(document.getElementById('stamp-rate')?.value) || 0,
-                    firstInstDate: dateInputs.firstNative?.value || ''
-                };
-                const fingerprint = generateFingerprint(fingerprintInputs, APP_VERSION);
-                const fingerprintEl = document.getElementById('fingerprint-value');
-                const fingerprintContainer = document.getElementById('calculation-fingerprint');
-                if (fingerprintEl) fingerprintEl.textContent = fingerprint;
-                if (fingerprintContainer) fingerprintContainer.classList.remove('hidden');
-            }
+            const fingerprintInputs = {
+                amount: P,
+                rate: R,
+                period: N,
+                freq: freq,
+                // v2.9.18 (#8): the solved target is part of the
+                // fingerprint — a rate solve and an installment solve
+                // of the same numbers are different calculations.
+                target: AppState.activeKey,
+                // Use native ISO dates for stable canonicalization (avoid locale/format issues)
+                startDate: dateInputs.startNative?.value || '',
+                // Include other cost factors for audit
+                adminFees: safeParseFloat(document.getElementById('admin-fees')?.value) || 0,
+                stampRate: safeParseFloat(document.getElementById('stamp-rate')?.value) || 0,
+                firstInstDate: dateInputs.firstNative?.value || ''
+            };
+            const fingerprint = generateFingerprint(fingerprintInputs, APP_VERSION);
+            const fingerprintEl = document.getElementById('fingerprint-value');
+            const fingerprintContainer = document.getElementById('calculation-fingerprint');
+            if (fingerprintEl) fingerprintEl.textContent = fingerprint;
+            if (fingerprintContainer) fingerprintContainer.classList.remove('hidden');
 
-            if (typeof drawChart === 'function') drawChart(P, totalActualInterest, AppState.lang);
+            drawChart(P, totalActualInterest, AppState.lang);
 
 
             document.getElementById('schedule-button').disabled = false;
@@ -2270,7 +2227,7 @@ function setText(id, value) {
             document.getElementById('export-xlsx-button').disabled = false;
             document.getElementById('save-button').disabled = false;
 
-            if (typeof haptic !== 'undefined') haptic('success');
+            haptic('success');
             showToast(t(AppState.lang, 'calcSuccess'), 'success');
 
             // Visual success animation - pulse the calculate button
@@ -2319,11 +2276,11 @@ function setText(id, value) {
                 }
             }
 
-            if (typeof CollateralManager !== 'undefined' && CollateralManager.updateHold) {
+            if (CollateralManager.updateHold) {
                 CollateralManager.updateHold();
             }
 
-            if (typeof showScheduleUI === 'function') showScheduleUI(AppState.schedule, AppState.lang, false, isAdvanced);
+            showScheduleUI(AppState.schedule, AppState.lang, false, isAdvanced);
 
             // Reset subsidiary calculators to ensure results are fresh
             const esResults = document.getElementById('settlement-results');
@@ -2341,10 +2298,8 @@ function setText(id, value) {
             const ssError = document.getElementById('error-self-sufficient');
             if (ssError) ssError.classList.add('hidden');
 
-            if (typeof syncEarlySettlementConstraints === 'function') {
-                syncEarlySettlementConstraints();
-            }
-            if (document.getElementById('early-settlement-toggle')?.checked && typeof updateEarlySettlement === 'function') {
+            syncEarlySettlementConstraints();
+            if (document.getElementById('early-settlement-toggle')?.checked) {
                 updateEarlySettlement(false);
             }
         } else {
@@ -2389,7 +2344,7 @@ function setText(id, value) {
         const chartEmptyState = document.getElementById('chart-empty-state');
         const chartWrapper = document.getElementById('chart-collapsible-wrapper');
         const destroyActiveChart = () => {
-            if (typeof ChartEngine !== 'undefined' && ChartEngine.getInstance) {
+            if (ChartEngine.getInstance) {
                 const inst = ChartEngine.getInstance();
                 if (inst && typeof inst.destroy === 'function') inst.destroy();
             }
@@ -2410,7 +2365,7 @@ function setText(id, value) {
             destroyActiveChart();
         }
 
-        if (typeof closeScheduleUI === 'function') closeScheduleUI();
+        closeScheduleUI();
 
         const schedBtn = document.getElementById('schedule-button');
         if (schedBtn) {
@@ -2459,7 +2414,7 @@ function setText(id, value) {
         updateSummaryView(false);
 
         // Reset Collaterals state properly via CollateralManager
-        if (typeof CollateralManager !== 'undefined' && CollateralManager.reset) {
+        if (CollateralManager.reset) {
             CollateralManager.reset();
         }
 
@@ -2474,7 +2429,7 @@ function setText(id, value) {
         AppState.activeKey = 'installment';
         const defaultRadio = document.querySelector('input[name="calc-target"][value="installment"]');
         if (defaultRadio) defaultRadio.checked = true;
-        if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
         clearResultStale();
 
         Object.values(errorLabels).forEach(e => {
@@ -2492,9 +2447,7 @@ function setText(id, value) {
         clearMainCalculationResults();
 
         // Sync Early Settlement constraints with cleared schedule (without collapsing ES section)
-        if (typeof syncEarlySettlementConstraints === 'function') {
-            syncEarlySettlementConstraints();
-        }
+        syncEarlySettlementConstraints();
         const esResults = document.getElementById('settlement-results');
         if (esResults) {
             setPanelVisible(esResults, false);
@@ -2510,15 +2463,15 @@ function setText(id, value) {
      */
     function resetApp() {
         resetLoanDetails(true);
-        if (typeof resetSelfSufficient === 'function') resetSelfSufficient(false);
-        if (typeof resetEarlySettlement === 'function') resetEarlySettlement(false);
+        resetSelfSufficient(false);
+        resetEarlySettlement(false);
         showToast(t(AppState.lang, 'toastAllReset'), 'info');
     }
 
     // --- Modal Logic ---
     function setupModalListeners() {
         // History Modal & Storage Management (Delegated to js/history.js)
-        if (typeof HistoryManager !== 'undefined' && HistoryManager.init) {
+        if (HistoryManager.init) {
             HistoryManager.init({
                 getLang: () => AppState.lang,
                 onRestore: (item) => {
@@ -2526,7 +2479,7 @@ function setText(id, value) {
                     const radio = document.querySelector(`input[name="calc-target"][value="${AppState.activeKey}"]`);
                     if (radio) radio.checked = true;
 
-                    if (typeof updateInputState === 'function') updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+                    updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
                     formInputs.amount.value = item.values.amount;
                     formInputs.rate.value = item.values.rate;
                     formInputs.period.value = item.values.period;
@@ -2574,10 +2527,10 @@ function setText(id, value) {
 
                     // Restore Loan Type & Collaterals
                     if (item.values && item.values.loanType) {
-                        if (item.values.collateralAccrualBasis && typeof CollateralManager !== 'undefined' && CollateralManager.setAccrualBasis) {
+                        if (item.values.collateralAccrualBasis  && CollateralManager.setAccrualBasis) {
                             CollateralManager.setAccrualBasis(item.values.collateralAccrualBasis);
                         }
-                        if (item.values.collaterals && Array.isArray(item.values.collaterals) && typeof CollateralManager !== 'undefined') {
+                        if (item.values.collaterals && Array.isArray(item.values.collaterals)) {
                             CollateralManager.setRaw(item.values.collaterals);
                         }
                         setLoanType(item.values.loanType, { skipRecalc: true, skipConversion: true });
@@ -2586,12 +2539,8 @@ function setText(id, value) {
                     appCalculate();
 
                     // Restore Self-Sufficient Mode & Early Settlement states if present
-                    if (typeof setSelfSufficientState === 'function') {
-                        setSelfSufficientState(item.values ? item.values.selfSufficient : null);
-                    }
-                    if (typeof setEarlySettlementState === 'function') {
-                        setEarlySettlementState(item.values ? item.values.earlySettlement : null);
-                    }
+                    setSelfSufficientState(item.values ? item.values.selfSufficient : null);
+                    setEarlySettlementState(item.values ? item.values.earlySettlement : null);
                 },
                 onSave: () => {
                     if (!AppState.lastRes || !AppState.lastRes.P) return;
@@ -2609,15 +2558,14 @@ function setText(id, value) {
                                 freq: document.getElementById('installment-freq')?.value || '1',
                                 startDate: dateInputs.startNative?.value || '',
                                 loanType: AppState.loanType,
-                                collaterals: typeof CollateralManager !== 'undefined' ? CollateralManager.getRaw() : [],
-                                collateralAccrualBasis: typeof CollateralManager !== 'undefined' && CollateralManager.getAccrualBasis ? CollateralManager.getAccrualBasis() : 'monthly',
+                                collaterals: CollateralManager.getRaw(),
+                                collateralAccrualBasis: CollateralManager.getAccrualBasis ? CollateralManager.getAccrualBasis() : 'monthly',
                                 isAdvanced: isAdvanced,
                                 firstInstDate: dateInputs.firstNative?.value || '',
                                 adminFees: document.getElementById('admin-fees')?.value || '',
                                 stampRate: document.getElementById('stamp-rate')?.value || '',
-                                earlySettlement: typeof getEarlySettlementState === 'function' ? getEarlySettlementState() : null,
-                                selfSufficient: typeof getSelfSufficientState === 'function' ? getSelfSufficientState() : null
-                            },
+                                earlySettlement: getEarlySettlementState(),
+                                selfSufficient: getSelfSufficientState()},
                             res: AppState.lastRes
                         };
                         HistoryManager.save(entry);
@@ -2635,21 +2583,21 @@ function setText(id, value) {
         const iscoreCloseBtn = document.getElementById('close-iscore');
         if (iscoreModal && iscoreBtn) {
             iscoreBtn.addEventListener('click', () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 toggleModal(iscoreModal, true);
-                if (window.IScoreDirectory && typeof window.IScoreDirectory.onOpen === 'function') {
+                if (window.IScoreDirectory) {
                     window.IScoreDirectory.onOpen();
                 }
             });
             if (iscoreCloseBtn) {
                 iscoreCloseBtn.addEventListener('click', () => {
-                    if (typeof haptic !== 'undefined') haptic('light');
+                    haptic('light');
                     toggleModal(iscoreModal, false);
                 });
             }
             iscoreModal.addEventListener('click', (e) => {
                 if (e.target === iscoreModal || e.target.classList.contains('modal-overlay')) {
-                    if (typeof haptic !== 'undefined') haptic('light');
+                    haptic('light');
                     toggleModal(iscoreModal, false);
                 }
             });
@@ -2658,15 +2606,15 @@ function setText(id, value) {
         // About Modal
         const aboutModal = document.getElementById('about-modal');
         if (aboutModal) {
-            document.getElementById('about-btn').addEventListener('click', () => { if (typeof haptic !== 'undefined') haptic('light'); toggleModal(aboutModal, true); });
-            document.getElementById('close-about').addEventListener('click', () => { if (typeof haptic !== 'undefined') haptic('light'); toggleModal(aboutModal, false); });
+            document.getElementById('about-btn').addEventListener('click', () => { haptic('light'); toggleModal(aboutModal, true); });
+            document.getElementById('close-about').addEventListener('click', () => { haptic('light'); toggleModal(aboutModal, false); });
 
             aboutModal.addEventListener('click', (e) => {
-                if (e.target === aboutModal || e.target.classList.contains('modal-overlay')) { if (typeof haptic !== 'undefined') haptic('light'); toggleModal(aboutModal, false); }
+                if (e.target === aboutModal || e.target.classList.contains('modal-overlay')) { haptic('light'); toggleModal(aboutModal, false); }
             });
 
             document.getElementById('share-btn').addEventListener('click', async () => {
-                if (typeof haptic !== 'undefined') haptic('medium');
+                haptic('medium');
                 // Use clean URL without hash or query params for sharing
                 const shareUrl = window.location.origin + window.location.pathname;
 
@@ -2688,14 +2636,14 @@ function setText(id, value) {
             const openWhatsNewBtn = document.getElementById('open-whats-new-btn');
 
             const dismissWhatsNew = () => {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 if (whatsNewModal && !whatsNewModal.classList.contains('pointer-events-none')) {
                     toggleModal(whatsNewModal, false);
                 }
 
                 // Fail-safe: ensure scroll is restored after exit transition
                 setTimeout(() => {
-                    if (typeof ScrollLock !== 'undefined' && !ScrollLock.isAnyModalOrPickerOpen()) {
+                    if (!ScrollLock.isAnyModalOrPickerOpen()) {
                         ScrollLock.forceUnlock();
                     }
                 }, 350);
@@ -2717,7 +2665,7 @@ function setText(id, value) {
 
             if (openWhatsNewBtn) {
                 openWhatsNewBtn.addEventListener('click', () => {
-                    if (typeof haptic !== 'undefined') haptic('light');
+                    haptic('light');
                     if (aboutModal && !aboutModal.classList.contains('pointer-events-none')) {
                         toggleModal(aboutModal, false);
                     }
@@ -2813,7 +2761,7 @@ function setText(id, value) {
     function handleKeyboard(e) {
         if (e.key === 'Escape') {
             // Skip if date picker is open - it handles its own Escape key
-            if (typeof isDatePickerOpen === 'function' && isDatePickerOpen()) return;
+            if (isDatePickerOpen()) return;
 
             // Close dropdown menus
             const themeMenu = document.getElementById('theme-menu');
@@ -2829,7 +2777,7 @@ function setText(id, value) {
             if (whatsNewModal && !whatsNewModal.classList.contains('pointer-events-none')) toggleModal(whatsNewModal, false);
             else if (aboutModal && !aboutModal.classList.contains('pointer-events-none')) toggleModal(aboutModal, false);
             else if (historyModal && !historyModal.classList.contains('pointer-events-none')) toggleModal(historyModal, false);
-            else if (schedContainer && !schedContainer.classList.contains('hidden') && typeof closeScheduleUI === 'function') closeScheduleUI();
+            else if (schedContainer && !schedContainer.classList.contains('hidden')) closeScheduleUI();
         }
 
         if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
@@ -2839,7 +2787,7 @@ function setText(id, value) {
             if (el.closest('#early-settlement-section')) {
                 e.preventDefault();
                 el.blur();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 updateEarlySettlement(true);
                 return;
             }
@@ -2847,7 +2795,7 @@ function setText(id, value) {
             if (el.closest('#self-sufficient-section')) {
                 e.preventDefault();
                 el.blur();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 updateSelfSufficient(true);
                 return;
             }
@@ -2870,7 +2818,7 @@ function setText(id, value) {
     // --- Unified Developer Facade & Diagnostics ---
     window.LoanCalc = Object.freeze({
         get version() {
-            return typeof APP_VERSION !== 'undefined' ? APP_VERSION : '';
+            return APP_VERSION;
         },
         getState() {
             return Object.assign({}, AppState);
@@ -2880,24 +2828,22 @@ function setText(id, value) {
         },
         calculate: () => appCalculate(),
         logic: {
-            calculateLoan: (typeof calculateLoan === 'function') ? calculateLoan : null,
-            calculateAmortizationSchedule: (typeof generateSchedule === 'function') ? generateSchedule : null,
-            format: (typeof fmt === 'function') ? fmt : null
-        },
+            calculateLoan: calculateLoan,
+            calculateAmortizationSchedule: generateSchedule,
+            format: fmt},
         ui: {
-            showSchedule: (typeof showScheduleUI === 'function') ? showScheduleUI : null,
-            toggleModal: (typeof toggleModal === 'function') ? toggleModal : null,
-            showToast: (typeof showToast === 'function') ? showToast : null
-        },
+            showSchedule: showScheduleUI,
+            toggleModal: toggleModal,
+            showToast: showToast},
         diagnostics() {
             return {
-                version: typeof APP_VERSION !== 'undefined' ? APP_VERSION : 'unknown',
+                version: APP_VERSION,
                 lang: document.documentElement.lang,
                 dir: document.documentElement.dir,
                 theme: document.documentElement.getAttribute('data-theme'),
                 activeKey: AppState.activeKey,
                 loanType: AppState.loanType,
-                hasCollaterals: (typeof CollateralManager !== 'undefined' ? CollateralManager.get().length : 0),
+                hasCollaterals: (CollateralManager.get().length),
                 serviceWorkerActive: !!(navigator.serviceWorker && navigator.serviceWorker.controller)
             };
         }

@@ -85,7 +85,7 @@
     // ═══════════════════════════════════════════════════════════════════════════
 
     function getMonthNames(lang) {
-        if (typeof txt !== 'undefined' && txt[lang]?.monthNames) {
+        if (txt[lang]?.monthNames) {
             return txt[lang].monthNames;
         }
         return lang === 'ar'
@@ -94,7 +94,7 @@
     }
 
     function getDayNamesShort(lang) {
-        if (typeof txt !== 'undefined' && txt[lang]?.dayNamesShort) {
+        if (txt[lang]?.dayNamesShort) {
             return txt[lang].dayNamesShort;
         }
         return lang === 'ar'
@@ -103,31 +103,11 @@
     }
 
     function getTranslation(key) {
-        if (typeof t === 'function') {
-            return t(currentLang, key);
-        }
-        const fallbacks = {
-            confirmDate: currentLang === 'ar' ? 'تأكيد' : 'Confirm',
-            cancelDate: currentLang === 'ar' ? 'إلغاء' : 'Cancel',
-            todayDate: currentLang === 'ar' ? 'اليوم' : 'Today',
-            lblYear: currentLang === 'ar' ? 'السنة' : 'Year',
-            lblMonth: currentLang === 'ar' ? 'الشهر' : 'Month',
-            lblDay: currentLang === 'ar' ? 'اليوم' : 'Day',
-            lblDayOfWeek: currentLang === 'ar' ? 'اليوم في الأسبوع' : 'Day of Date',
-            selectDate: currentLang === 'ar' ? 'اختر التاريخ' : 'Select date',
-            clearDate: currentLang === 'ar' ? 'مسح' : 'Clear',
-            prevMonth: currentLang === 'ar' ? 'الشهر السابق' : 'Previous month',
-            nextMonth: currentLang === 'ar' ? 'الشهر التالي' : 'Next month',
-            switchToWheel: currentLang === 'ar' ? 'اختر الشهر والسنة' : 'Choose month and year',
-            switchToCalendar: currentLang === 'ar' ? 'عرض التقويم' : 'Show calendar',
-            invalidDateHint: currentLang === 'ar' ? 'تاريخ غير صحيح. استخدم يوم/شهر/سنة.' : 'Invalid date. Use DD/MM/YYYY.',
-            dateRangeHint: currentLang === 'ar' ? 'التاريخ يجب أن يكون بين {min} و {max}.' : 'Date must be between {min} and {max}.'
-        };
-        return fallbacks[key] || key;
+        return t(currentLang, key);
     }
 
     function getDayNamesFull(lang) {
-        if (typeof txt !== 'undefined' && txt[lang]?.dayNamesFull) {
+        if (txt[lang]?.dayNamesFull) {
             return txt[lang].dayNamesFull;
         }
         return lang === 'ar'
@@ -295,7 +275,7 @@
         document.getElementById('date-picker-cancel').addEventListener('click', () => closePicker(false));
         document.getElementById('date-picker-confirm').addEventListener('click', () => closePicker(true));
         document.getElementById('date-picker-today').addEventListener('click', () => {
-            if (typeof haptic !== 'undefined') haptic('medium');
+            haptic('medium');
             selectToday();
         });
 
@@ -411,7 +391,7 @@
             if (diff > 100) {
                 modal.style.transition = 'transform 0.3s ease-out';
                 modal.style.transform = 'translateY(100%)';
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 setTimeout(() => {
                     closePicker(false, true);
                     modal.style.transform = '';
@@ -684,7 +664,7 @@
 
             // Haptic feedback when passing through a new item
             if (clampedIndex !== lastHapticIndex) {
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
                 lastHapticIndex = clampedIndex;
 
                 // Update aria-selected
@@ -949,7 +929,7 @@
         }
 
         updateMobileNavLabel();
-        if (!opts.silent && typeof haptic !== 'undefined') haptic('light');
+        if (!opts.silent) haptic('light');
         if (!opts.noFocus) focusActiveMobileTarget();
     }
 
@@ -977,12 +957,12 @@
         prevBtn.addEventListener('click', () => {
             if (mobileView !== 'calendar') return;
             const direction = GridController.shiftMonth(-1);
-            if (direction) { renderMobileCalendar(direction); if (typeof haptic !== 'undefined') haptic('light'); }
+            if (direction) { renderMobileCalendar(direction); haptic('light'); }
         }, { signal });
         nextBtn.addEventListener('click', () => {
             if (mobileView !== 'calendar') return;
             const direction = GridController.shiftMonth(1);
-            if (direction) { renderMobileCalendar(direction); if (typeof haptic !== 'undefined') haptic('light'); }
+            if (direction) { renderMobileCalendar(direction); haptic('light'); }
         }, { signal });
 
         // Swipe horizontally to change month. A swipe must not also register as a tap.
@@ -1003,7 +983,7 @@
                 swallowClick = true;
                 setTimeout(() => { swallowClick = false; }, 0);
                 const direction = GridController.shiftMonth(dx < 0 ? 1 : -1); // grid is always LTR
-                if (direction) { renderMobileCalendar(direction); if (typeof haptic !== 'undefined') haptic('light'); }
+                if (direction) { renderMobileCalendar(direction); haptic('light'); }
             }
         }, { signal });
 
@@ -1018,7 +998,7 @@
                 renderMobileCalendar(direction);
                 updateTitle();
                 focusActiveMobileTarget();
-                if (typeof haptic !== 'undefined') haptic('light');
+                haptic('light');
             }
         }, { signal });
 
@@ -1040,7 +1020,7 @@
                         renderMobileCalendar();
                         updateTitle();
                         focusActiveMobileTarget();
-                        if (typeof haptic !== 'undefined') haptic('light');
+                        haptic('light');
                     }
                     break;
                 case 'confirm':
@@ -1199,9 +1179,7 @@
             let target;
             if (months || years) {
                 const delta = months + years * 12;
-                target = (typeof addMonthsClamped === 'function')
-                    ? addMonthsClamped(base, delta)
-                    : new Date(base.getFullYear(), base.getMonth() + delta, Math.min(base.getDate(), 28));
+                target = addMonthsClamped(base, delta);
             } else {
                 target = new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
             }
@@ -1519,8 +1497,7 @@
         isPickerOpen = false;
 
         setTimeout(() => {
-            if (typeof ScrollLock !== 'undefined') ScrollLock.disable();
-            else document.body.classList.remove('scroll-lock');
+            ScrollLock.disable();
         }, 300);
 
         if (desktopAbortController) {
@@ -1531,7 +1508,7 @@
         if (confirmed && onConfirmCallback && selectedDate) {
             const finalDate = clampDateToRange(new Date(selectedDate));
             onConfirmCallback(finalDate);
-            if (typeof autoFitAllInputs === 'function') autoFitAllInputs();
+            autoFitAllInputs();
         } else if (onConfirmCallback) {
             onConfirmCallback(null);
         }
@@ -1542,11 +1519,9 @@
         minDate = null;
         maxDate = null;
 
-        if (typeof BackHandler !== 'undefined') {
-            BackHandler.pop('date-picker');
-        }
+        BackHandler.pop('date-picker');
 
-        if (typeof haptic !== 'undefined') haptic('light');
+        haptic('light');
     }
 
     function attachDesktopCalendarListeners(inputField, signal) {
@@ -1751,80 +1726,46 @@
 
         // Use initDateInput if available for consistent date input behavior
         // Otherwise fall back to basic auto-slash formatting
-        if (typeof initDateInput === 'function') {
-            // v2.9.17 (#20): bind initDateInput ONCE, on first open, and
-            // reuse the same hidden native input. Re-binding on every
-            // open stacked a fresh set of keydown/beforeinput handlers
-            // on the shared display input, each closing over a different
-            // temp input. The per-open constraints are re-applied below.
-            if (!desktopDateTempNative) {
-                desktopDateTempNative = document.createElement('input');
-                desktopDateTempNative.type = 'date';
-                initDateInput(inputField, desktopDateTempNative);
-            }
-            const tempNativeInput = desktopDateTempNative;
-            // Use local date components (not toISOString) to avoid UTC off-by-one in non-UTC timezones
-            if (minDate) {
-                tempNativeInput.min = formatISODate(minDate);
-            }
-            if (maxDate) {
-                tempNativeInput.max = formatISODate(maxDate);
-            }
-
-            // Sync changes back to calendar (re-attached per open; the
-            // signal aborts it on close so it never stacks on the
-            // reused temp input).
-            tempNativeInput.addEventListener('change', () => {
-                if (tempNativeInput.value) {
-                    const parsed = parseISODate(tempNativeInput.value);
-                    if (parsed && isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
-                        // No-op when the date is unchanged. The display input
-                        // re-syncs the same value on blur (handleDateBlur),
-                        // and after grid keyboard navigation that blur fires
-                        // with the still-selected date: resetting the view
-                        // here would silently discard the navigation and
-                        // jump back to the selected month (F15).
-                        if (selectedDate && parsed.getTime() === selectedDate.getTime()) return;
-                        selectedDate = parsed;
-                        GridController.resetFrom(parsed);
-                        document.getElementById('desktop-calendar-error').textContent = '';
-                        renderDesktopCalendar();
-                    }
-                }
-            }, { signal });
-        } else {
-            // Fallback: auto-insert slashes and validate
-            inputField.addEventListener('input', () => {
-                const errorEl = document.getElementById('desktop-calendar-error');
-                let val = inputField.value.replace(/[^0-9]/g, '');
-
-                // Auto-insert slashes
-                if (val.length > 2) val = val.slice(0, 2) + '/' + val.slice(2);
-                if (val.length > 5) val = val.slice(0, 5) + '/' + val.slice(5);
-                if (val.length > 10) val = val.slice(0, 10);
-                inputField.value = val;
-
-                // Validate when complete
-                if (val.length === 10) {
-                    const parsed = parseDisplayDate(val);
-                    if (!parsed) {
-                        errorEl.textContent = getTranslation('invalidDateHint');
-                    } else if (!isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
-                        let hint = getTranslation('dateRangeHint');
-                        if (minDate) hint = hint.replace('{min}', formatDisplayDate(minDate));
-                        if (maxDate) hint = hint.replace('{max}', formatDisplayDate(maxDate));
-                        errorEl.textContent = hint;
-                    } else {
-                        errorEl.textContent = '';
-                        selectedDate = parsed;
-                        GridController.resetFrom(parsed);
-                        renderDesktopCalendar();
-                    }
-                } else {
-                    errorEl.textContent = '';
-                }
-            }, { signal });
+        // v2.9.17 (#20): bind initDateInput ONCE, on first open, and
+        // reuse the same hidden native input. Re-binding on every
+        // open stacked a fresh set of keydown/beforeinput handlers
+        // on the shared display input, each closing over a different
+        // temp input. The per-open constraints are re-applied below.
+        if (!desktopDateTempNative) {
+            desktopDateTempNative = document.createElement('input');
+            desktopDateTempNative.type = 'date';
+            initDateInput(inputField, desktopDateTempNative);
         }
+        const tempNativeInput = desktopDateTempNative;
+        // Use local date components (not toISOString) to avoid UTC off-by-one in non-UTC timezones
+        if (minDate) {
+            tempNativeInput.min = formatISODate(minDate);
+        }
+        if (maxDate) {
+            tempNativeInput.max = formatISODate(maxDate);
+        }
+
+        // Sync changes back to calendar (re-attached per open; the
+        // signal aborts it on close so it never stacks on the
+        // reused temp input).
+        tempNativeInput.addEventListener('change', () => {
+            if (tempNativeInput.value) {
+                const parsed = parseISODate(tempNativeInput.value);
+                if (parsed && isDateInRange(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) {
+                    // No-op when the date is unchanged. The display input
+                    // re-syncs the same value on blur (handleDateBlur),
+                    // and after grid keyboard navigation that blur fires
+                    // with the still-selected date: resetting the view
+                    // here would silently discard the navigation and
+                    // jump back to the selected month (F15).
+                    if (selectedDate && parsed.getTime() === selectedDate.getTime()) return;
+                    selectedDate = parsed;
+                    GridController.resetFrom(parsed);
+                    document.getElementById('desktop-calendar-error').textContent = '';
+                    renderDesktopCalendar();
+                }
+            }
+        }, { signal });
 
         inputField.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -1913,8 +1854,7 @@
 
         attachDesktopCalendarListeners(inputField, signal);
 
-        if (typeof ScrollLock !== 'undefined') ScrollLock.enable();
-        else document.body.classList.add('scroll-lock');
+        ScrollLock.enable();
 
         void desktopModal.offsetHeight;
         desktopModal.classList.add('visible');
@@ -1928,11 +1868,9 @@
             }
         });
 
-        if (typeof BackHandler !== 'undefined') {
-            BackHandler.push('date-picker', () => closeDesktopCalendar(false));
-        }
+        BackHandler.push('date-picker', () => closeDesktopCalendar(false));
 
-        if (typeof haptic !== 'undefined') haptic('light');
+        haptic('light');
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -1993,11 +1931,9 @@
 
         requestAnimationFrame(() => focusActiveMobileTarget());
 
-        if (typeof BackHandler !== 'undefined') {
-            BackHandler.push('date-picker', () => closePicker(false, true));
-        }
+        BackHandler.push('date-picker', () => closePicker(false, true));
 
-        if (typeof haptic !== 'undefined') haptic('light');
+        haptic('light');
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -2052,7 +1988,7 @@
             // Fix #4: Final safety clamp on confirm
             const finalDate = clampDateToRange(new Date(selectedDate));
             onConfirmCallback(finalDate);
-            if (typeof autoFitAllInputs === 'function') autoFitAllInputs();
+            autoFitAllInputs();
         } else if (onConfirmCallback) {
             onConfirmCallback(null);
         }
@@ -2065,11 +2001,9 @@
         maxDate = null;
 
         // Unregister from BackHandler
-        if (typeof BackHandler !== 'undefined') {
-            BackHandler.pop('date-picker');
-        }
+        BackHandler.pop('date-picker');
 
-        if (!skipHaptic && typeof haptic !== 'undefined') haptic('light');
+        if (!skipHaptic) haptic('light');
     }
 
     // Expose globally

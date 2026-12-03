@@ -53,7 +53,7 @@
         // Floating install button click handler
         if (instBtn) {
             instBtn.addEventListener('click', async () => {
-                if (typeof window.haptic === 'function') window.haptic('medium');
+                window.haptic('medium');
                 if (!deferredPrompt) return;
                 deferredPrompt.prompt();
                 const choice = await deferredPrompt.userChoice;
@@ -71,7 +71,7 @@
             aboutInstBtn.classList.remove('hidden');
 
             aboutInstBtn.addEventListener('click', async () => {
-                if (typeof window.haptic === 'function') window.haptic('medium');
+                window.haptic('medium');
 
                 // 1. If we have a deferred prompt, use it directly
                 if (deferredPrompt) {
@@ -89,21 +89,17 @@
                     // Close the about modal so the user can see the banner
                     const aboutModal = document.getElementById('about-modal');
                     if (aboutModal && !aboutModal.classList.contains('pointer-events-none')) {
-                        if (typeof window.toggleModal === 'function') {
-                            // v2.9.23 (Stage 8): pass false explicitly — a
-                            // bare toggle() would OPEN the modal if it
-                            // were somehow already closed.
-                            window.toggleModal(aboutModal, false);
-                        }
+                        // v2.9.23 (Stage 8): pass false explicitly — a
+                        // bare toggle() would OPEN the modal if it
+                        // were somehow already closed.
+                        window.toggleModal(aboutModal, false);
                     }
                     return;
                 }
 
                 // 3. Other browsers → show manual hint toast
                 const currentLang = typeof getLangFn === 'function' ? getLangFn() : (localStorage.getItem('language') || 'en');
-                if (typeof window.showToast === 'function' && typeof window.t === 'function') {
-                    window.showToast(window.t(currentLang, 'installManualHint'));
-                }
+                window.showToast(window.t(currentLang, 'installManualHint'));
             });
         }
 
@@ -117,7 +113,7 @@
             const closeIos = document.getElementById('close-ios-msg');
             if (closeIos) {
                 closeIos.addEventListener('click', () => {
-                    if (typeof window.haptic === 'function') window.haptic('light');
+                    window.haptic('light');
                     iosMsg.classList.add('hidden');
                     localStorage.setItem('iosBannerDismissed', '1');
                 });

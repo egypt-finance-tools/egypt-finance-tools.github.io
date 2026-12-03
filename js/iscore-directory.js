@@ -1169,7 +1169,7 @@
     };
 
     const curLang = () => ((document.documentElement.lang || 'ar').slice(0, 2) === 'en' ? 'en' : 'ar');
-    const tr = key => (typeof window.t === 'function' ? window.t(curLang(), key) : key);
+    const tr = key => (window.t(curLang(), key));
     const groupLabel = g => (curLang() === 'en' ? (GROUP_EN[g] || g) : g);
     const catLabel = c => (curLang() === 'en' ? (CAT_EN[c] || c) : c);
     const catShort = c => (curLang() === 'en' ? (SHORT_EN[c] || CAT_EN[c] || c) : (SHORT[c] || c));
@@ -1674,13 +1674,11 @@
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-        if (typeof window.showToast === 'function') {
-            // v2.9.21 (#47): the toast goes through the dictionary (it
-            // was hardcoded, and it tested document.documentElement.lang
-            // === 'ar' exactly while curLang() slices 2 chars, so
-            // lang="ar-EG" showed English).
-            window.showToast(tr('iscoreCsvExported'), 'success');
-        }
+        // v2.9.21 (#47): the toast goes through the dictionary (it
+        // was hardcoded, and it tested document.documentElement.lang
+        // === 'ar' exactly while curLang() slices 2 chars, so
+        // lang="ar-EG" showed English).
+        window.showToast(tr('iscoreCsvExported'), 'success');
     }
 
     function setupIscoreDropdownKeys(btn, menu) {
@@ -1735,7 +1733,7 @@
         const toggleHist = document.getElementById('iscore-toggle-hist');
         if (toggleHist) {
             toggleHist.addEventListener('click', () => {
-                if (typeof window.haptic === 'function') window.haptic('light');
+                window.haptic('light');
                 state.hideHist = !state.hideHist;
                 toggleHist.setAttribute('aria-pressed', state.hideHist ? 'true' : 'false');
                 toggleHist.classList.toggle('is-active', state.hideHist);
@@ -1746,7 +1744,7 @@
         const toggleNotes = document.getElementById('iscore-toggle-notes');
         if (toggleNotes) {
             toggleNotes.addEventListener('click', () => {
-                if (typeof window.haptic === 'function') window.haptic('light');
+                window.haptic('light');
                 state.notesOnly = !state.notesOnly;
                 toggleNotes.setAttribute('aria-pressed', state.notesOnly ? 'true' : 'false');
                 toggleNotes.classList.toggle('is-active', state.notesOnly);
@@ -1758,7 +1756,7 @@
         const exportBtn = document.getElementById('iscore-export-btn');
         if (exportBtn) {
             exportBtn.addEventListener('click', () => {
-                if (typeof window.haptic === 'function') window.haptic('light');
+                window.haptic('light');
                 exportCsv();
             });
         }
@@ -1872,7 +1870,7 @@
         // toast is shown on success (the function used to copy silently
         // and was never called from a row at all).
         const done = () => {
-            if (typeof window.showToast === 'function') window.showToast(tr('iscoreCodeCopied'), 'success');
+            window.showToast(tr('iscoreCodeCopied'), 'success');
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(code).then(done).catch(() => {});
