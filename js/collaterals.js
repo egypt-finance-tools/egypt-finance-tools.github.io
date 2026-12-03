@@ -427,6 +427,24 @@
      *   Hold Amount = min(Nominal, ceil(Capped Loan / (Effective Rate * 1000)) * 1000)
      * When multiple collaterals (> 1) or none (0) are used, the hold amount hint is hidden.
      */
+    /**
+     * v2.9.28 (§8c): the collateral hold amount, extracted from the three
+     * copies of the same 4-line formula (collaterals.js +
+     * selfsufficient.js x2). Pure extraction — no arithmetic change.
+     * Returns null when the inputs cannot produce a hold (callers treat
+     * null as "hide the hold row", their behaviour when guards fail).
+     */
+    function calculateHoldAmount(nominal, redemption, loanAmount) {
+        const n = Number(nominal) || 0, rawR = Number(redemption) || 0;
+        const r = rawR > 0 ? rawR : n * 0.90;
+        if (n <= 0 || r <= 0 || !(loanAmount > 0)) return null;
+        const effRate = Math.min(0.90, r / n);
+        if (effRate <= 0) return null;
+        const maxLoan = Math.min(n * 0.90, r);
+        const cappedLoan = Math.min(loanAmount, maxLoan);
+        return Math.min(n, Math.ceil(cappedLoan / (effRate * 1000)) * 1000);
+    }
+
     function updateCollateralHoldAmount() {
         const holdHint = document.getElementById('collateral-hold-hint');
         const holdAmountEl = document.getElementById('collateral-hold-amount');
@@ -475,10 +493,11 @@
             return;
         }
 
-        const effRate = Math.min(0.90, r / n);
-        const maxLoan = Math.min(n * 0.90, r);
-        const cappedLoan = Math.min(loanAmount, maxLoan);
-        const hold = Math.min(n, Math.ceil(cappedLoan / (effRate * 1000)) * 1000);
+        const hold = calculateHoldAmount(n, r, loanAmount);
+        if (hold === null) {
+            holdHint.classList.add('hidden');
+            return;
+        }
 
         if (holdAmountEl) {
             holdAmountEl.textContent = displayFmt(hold);
@@ -895,6 +914,7 @@
         updateMaxLoanChip: updateMaxLoanChip,
         updateSelfCoveringChip: updateMaxLoanChip,
         updateHold: updateCollateralHoldAmount,
+        calculateHoldAmount: calculateHoldAmount,
         applyMaxLoanAmount: applyMaxLoanAmount,
         applySelfCoveringLoanAmount: applySelfCoveringLoanAmount,
         init: initCollaterals
@@ -910,6 +930,7 @@
     window.updateMaxLoanChip = updateMaxLoanChip;
     window.updateSelfCoveringChip = updateMaxLoanChip;
     window.updateCollateralHoldAmount = updateCollateralHoldAmount;
+    window.calculateHoldAmount = calculateHoldAmount;
     window.applyMaxLoanAmount = applyMaxLoanAmount;
     window.applySelfCoveringLoanAmount = applySelfCoveringLoanAmount;
     window.getCollateralAccrualBasis = () => collateralAccrualBasis;

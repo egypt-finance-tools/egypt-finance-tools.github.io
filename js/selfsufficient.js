@@ -1167,10 +1167,7 @@ function updateSelfSufficient(showError = false) {
             const cd = validCd1s[0];
             const n = cd.amount;
             const r = cd.redemption > 0 ? cd.redemption : (n * 0.90);
-            const effRate = Math.min(0.90, r / n);
-            const maxLoan = Math.min(n * 0.90, r);
-            const cappedLoan = Math.min(solution.grossLoan, maxLoan);
-            const hold = Math.min(n, Math.ceil(cappedLoan / (effRate * 1000)) * 1000);
+            const hold = calculateHoldAmount(n, r, solution.grossLoan);
             holdDisplay.textContent = fmt(hold);
             holdRow.classList.remove('hidden');
         } else {
@@ -1409,10 +1406,7 @@ function copySelfSufficientOffer() {
         const cd = inp.validCd1s[0];
         const n = cd.amount;
         const r = cd.redemption > 0 ? cd.redemption : (n * 0.90);
-        const effRate = Math.min(0.90, r / n);
-        const maxLoan = Math.min(n * 0.90, r);
-        const cappedLoan = Math.min(sol.grossLoan, maxLoan);
-        const hold = Math.min(n, Math.ceil(cappedLoan / (effRate * 1000)) * 1000);
+        const hold = calculateHoldAmount(n, r, sol.grossLoan);
         holdTextAr = `\n• المبلغ المطلوب حجزه من الشهادة: ${fmt(hold)} ${curr}`;
         holdTextEn = `\n• Required Collateral Hold: ${fmt(hold)} ${curr}`;
     }
