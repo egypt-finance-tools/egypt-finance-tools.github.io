@@ -58,12 +58,29 @@
     }
 
     // Bottom edge of any sticky/fixed header so we don't place the bubble under it
+    // v2.9.28 (§5.1): the nav element and its sticky/fixed state are cached
+    // at first use — getObstructedTop runs on every reposition while a tooltip
+    // is open, and getComputedStyle on every frame is wasteful. Recomputed
+    // only on resize/orientationchange (the nav is sticky/fixed from load and
+    // never toggled by a class change). The rect's bottom stays live: the nav
+    // height can change.
+    let cachedNav = null;
+    let cachedNavObstructs = false;
+    let navCacheReady = false;
+
+    function invalidateNavCache() {
+        navCacheReady = false;
+    }
+
     function getObstructedTop() {
-        const nav = document.querySelector('nav');
-        if (!nav) return 0;
-        const pos = getComputedStyle(nav).position;
-        if (pos !== 'sticky' && pos !== 'fixed') return 0;
-        return Math.max(0, nav.getBoundingClientRect().bottom);
+        if (!navCacheReady) {
+            cachedNav = document.querySelector('nav');
+            const pos = cachedNav ? getComputedStyle(cachedNav).position : '';
+            cachedNavObstructs = pos === 'sticky' || pos === 'fixed';
+            navCacheReady = true;
+        }
+        if (!cachedNav || !cachedNavObstructs) return 0;
+        return Math.max(0, cachedNav.getBoundingClientRect().bottom);
     }
 
     function position() {
@@ -133,7 +150,9 @@
 
     function show(el, pin) {
         const text = el.getAttribute('data-tooltip');
-        if (!text) return;
+        // v2.9.28 (§5.3): an empty tooltip must hide the previous one,
+        // not leave it visible.
+        if (!text) { hide(); return; }
         ensureEl();
 
         if (anchor && anchor !== el) hide();
@@ -152,8 +171,12 @@
             position();
             // Re-measure once the bubble is actually shown: text wrapping
             // can change its width after the first layout pass.
+            // v2.9.28 (§5.4): only re-measure for the element that was
+            // shown — if the anchor changed between frames, positioning
+            // for the old element would be wrong.
+            const shownEl = el;
             requestAnimationFrame(() => {
-                if (tipEl && anchor) { tipEl.classList.add('is-shown'); position(); }
+                if (tipEl && anchor === shownEl) { tipEl.classList.add('is-shown'); position(); }
             });
         } else {
             position();
@@ -241,8 +264,8 @@
 
     // --- Keep it glued to the icon ---
     window.addEventListener('scroll', schedulePosition, { capture: true, passive: true });
-    window.addEventListener('resize', schedulePosition, { passive: true });
-    window.addEventListener('orientationchange', schedulePosition, { passive: true });
+    window.addEventListener('resize', () => { invalidateNavCache(); schedulePosition(); }, { passive: true });
+    window.addEventListener('orientationchange', () => { invalidateNavCache(); schedulePosition(); }, { passive: true });
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', schedulePosition, { passive: true });
         window.visualViewport.addEventListener('scroll', schedulePosition, { passive: true });

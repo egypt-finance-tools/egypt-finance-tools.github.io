@@ -428,6 +428,10 @@ html.dark .max-loan-chip:hover {
 .app-tooltip-text {
     position: relative;
     z-index: 1;
+    /* v2.9.28 (§5.2): a tooltip longer than the viewport scrolls internally
+       instead of overflowing the bottom (the arrow stays positioned). */
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
 }
 
 .app-tooltip-arrow {
