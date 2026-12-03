@@ -246,7 +246,6 @@ function drawChart(principal, interest, lang, animate = true) {
             observer.disconnect();
             observer = null;
         }
-        window.removeEventListener('scroll', checkInView);
         if (safetyTimer) {
             clearTimeout(safetyTimer);
             safetyTimer = null;
@@ -269,8 +268,15 @@ function drawChart(principal, interest, lang, animate = true) {
             // Ease-out cubic: 1 - (1 - t)^3
             const progress = 1 - Math.pow(1 - rawProgress, 3);
 
-            const currEndP = startP + (endP - startP) * progress;
-            const currEndI = startI + (endI - startI) * progress;
+            // v2.9.28 (§2.1): one shared sweep angle for both slices.
+            // Each slice used to grow from its own start, so the interest
+            // slice began at the FINAL principal angle while the principal
+            // was still growing — a gap of pAngle * (1 - progress) opened
+            // mid-sweep. Now the interest slice stays empty until the sweep
+            // passes endP, then grows from zero there.
+            const sweepEnd = startP + 2 * Math.PI * progress;
+            const currEndP = Math.min(sweepEnd, endP);
+            const currEndI = Math.min(sweepEnd, endI);
 
             if (sp) {
                 sp.setAttribute('d', _describeDonutSegment(100, 100, 56, 88, startP, currEndP, gapW));
@@ -316,8 +322,9 @@ function drawChart(principal, interest, lang, animate = true) {
                 observer.observe(container);
             }
 
-            window.addEventListener('scroll', checkInView, { passive: true });
-
+            // v2.9.28 (§2.2): no scroll listener — the observer and the
+            // safety timer below are the triggers (the immediate
+            // checkInView() above covers the already-in-view case).
             // Fallback safety timer: ensures animation runs even if observer is throttled or delayed
             safetyTimer = setTimeout(() => {
                 if (!animStarted) startAnimation();
@@ -427,8 +434,7 @@ function drawChart(principal, interest, lang, animate = true) {
                 observer.disconnect();
                 observer = null;
             }
-            window.removeEventListener('scroll', checkInView);
-            if (safetyTimer) {
+                if (safetyTimer) {
                 clearTimeout(safetyTimer);
                 safetyTimer = null;
             }
