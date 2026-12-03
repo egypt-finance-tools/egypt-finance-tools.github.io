@@ -1201,20 +1201,6 @@ html.dark #message-box.toast-success {
     color: #ffffff;
 }
 
-/* Fallback utility classes for dynamically injected elements */
-.bg-gray-800 {
-    background-color: #1f2937 !important;
-}
-.border-gray-600 {
-    border-color: #4b5563 !important;
-}
-.border-gray-700 {
-    border-color: #374151 !important;
-}
-.border-green-500 {
-    border-color: #22c55e !important;
-}
-
 /* Exclude sticky elements from transitions to prevent scroll lag */
 .sticky-optimized,
 .sticky-optimized * {
