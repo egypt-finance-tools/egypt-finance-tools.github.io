@@ -284,21 +284,21 @@ html.dark .freq-option:active {
     background: rgba(99, 102, 241, 0.25);
 }
 .freq-option {
-    border: none !important;
+    border: none;
 }
 html.dark #freq-dropdown {
     background: var(--card-bg);
     border-color: var(--card-border);
 }
 html.dark .freq-option {
-    border: none !important;
+    border: none;
 }
 html.dark .freq-check {
     border-color: #4b5563;
 }
 
 .input-group.error-state {
-    border-color: #ef4444 !important;
+    border-color: #ef4444;
     box-shadow: 0 0 0 1px #ef4444;
 }
 
@@ -482,7 +482,7 @@ html.dark .app-tooltip {
 #adv-installments-view,
 #summary-section,
 #summary-section>div {
-    overflow: visible !important;
+    overflow: visible;
 }
 
 .input-group.active-target {
@@ -948,8 +948,8 @@ html.dark .text-input {
 
 /* Ensure inputs inside collateral-grid do not inherit excessive padding from .text-input */
 .collateral-grid .text-input {
-    padding-left: 2px !important;
-    padding-right: 2px !important;
+    padding-left: 2px;
+    padding-right: 2px;
 }
 
 /* Self-Sufficient CD1 Card Container */
@@ -1107,7 +1107,7 @@ html.dark .btn-icon:hover {
 
 .item-exit {
     animation: itemSlideOut 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
-    overflow: hidden !important;
+    overflow: hidden;
     pointer-events: none;
 }
 
@@ -1229,7 +1229,7 @@ html.dark #message-box.toast-success {
 
 @media (min-width: 1024px) {
     main {
-        padding-top: 1rem !important; /* 16px: perfectly matches sticky top clearance (64px navbar + 16px = 80px) */
+        padding-top: 1rem; /* 16px: perfectly matches sticky top clearance (64px navbar + 16px = 80px) */
     }
 
     #summary-column {
@@ -1359,12 +1359,12 @@ html[data-theme="system"] #icon-system {
 }
 
 @media (max-width: 639px) {
-    .system-icon-desktop { display: none !important; }
-    .system-icon-mobile { display: block !important; }
+    .system-icon-desktop { display: none; }
+    .system-icon-mobile { display: block; }
 }
 @media (min-width: 640px) {
-    .system-icon-desktop { display: block !important; }
-    .system-icon-mobile { display: none !important; }
+    .system-icon-desktop { display: block; }
+    .system-icon-mobile { display: none; }
 }
 
 html[lang="en"] #lang-en,
@@ -1421,8 +1421,8 @@ html.dark .hover-card:hover {
 }
 
 html[dir="rtl"] .check-icon {
-    margin-left: 0 !important;
-    margin-right: auto !important;
+    margin-left: 0;
+    margin-right: auto;
 }
 
 /* --- SEASONAL: Christmas Theme (Enable in December) ---
@@ -1868,9 +1868,9 @@ button:active:not(:disabled) {
 .lang-option:focus,
 .lang-option.active-option,
 .lang-option:focus-visible {
-    outline: 2px solid var(--primary-color) !important;
+    outline: 2px solid var(--primary-color);
     outline-offset: -2px;
-    background-color: rgba(99, 102, 241, 0.08) !important;
+    background-color: rgba(99, 102, 241, 0.08);
 }
 html.dark .freq-option:focus,
 html.dark .freq-option.active-option,
@@ -1881,39 +1881,39 @@ html.dark .theme-option:focus-visible,
 html.dark .lang-option:focus,
 html.dark .lang-option.active-option,
 html.dark .lang-option:focus-visible {
-    outline-color: #818cf8 !important;
-    background-color: rgba(99, 102, 241, 0.18) !important;
+    outline-color: #818cf8;
+    background-color: rgba(99, 102, 241, 0.18);
 }
 
 /* Enhanced focus ring contrast for custom dropdown triggers */
 #theme-toggle:focus-visible,
 #lang-toggle:focus-visible {
-    outline: 2px solid #4f46e5 !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2) !important;
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
 }
 html.dark #theme-toggle:focus-visible,
 html.dark #lang-toggle:focus-visible {
-    outline-color: #a5b4fc !important;
-    box-shadow: 0 0 0 4px rgba(165, 180, 252, 0.25) !important;
+    outline-color: #a5b4fc;
+    box-shadow: 0 0 0 4px rgba(165, 180, 252, 0.25);
 }
 
 #freq-trigger:focus-visible {
-    outline: 2px solid #4f46e5 !important;
-    outline-offset: -2px !important;
+    outline: 2px solid #4f46e5;
+    outline-offset: -2px;
     border-radius: 0.5rem;
 }
 html.dark #freq-trigger:focus-visible {
-    outline-color: #a5b4fc !important;
+    outline-color: #a5b4fc;
 }
 
 .input-group:has(#freq-trigger:focus-visible) {
-    border-color: #4f46e5 !important;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2) !important;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
 }
 html.dark .input-group:has(#freq-trigger:focus-visible) {
-    border-color: #a5b4fc !important;
-    box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.25) !important;
+    border-color: #a5b4fc;
+    box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.25);
 }
 
 @media (forced-colors: active) {
@@ -3085,13 +3085,13 @@ html.dark .desktop-calendar-btn.confirm:hover {
 /* ============================================= */
 
 .modal {
-    overscroll-behavior-x: none !important;
+    overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     touch-action: pan-y;
 }
 
 .modal-container {
-    overscroll-behavior-x: none !important;
+    overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
     touch-action: pan-y;
     will-change: transform, opacity;
@@ -3285,7 +3285,7 @@ html.dark .modal-drag-bar {
 @media (min-width: 768px) {
     .modal-drag-handle,
     .date-picker-drag-handle {
-        display: none !important;
+        display: none;
     }
 }
 
