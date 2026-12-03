@@ -1596,17 +1596,24 @@ function setText(id, value) {
                     ? t(AppState.lang, 'quartersUnitWord')
                     : t(AppState.lang, 'monthsUnitWord');
 
+                // v2.9.31: copied text follows the same client-first order
+                // as the summary card — installment, total, amount, period,
+                // breakdown, total interest, flat rate, reducing rate last.
                 let text = `*${t(AppState.lang, 'appTitle')} - ${t(AppState.lang, 'summaryTitle')}*\n`;
                 text += `-------------------\n`;
+                const isAdvanced = document.getElementById('advanced-toggle').checked;
+                const heroLabel = freq === 3
+                    ? t(AppState.lang, 'quarterlyInstallmentLabel')
+                    : isAdvanced ? t(AppState.lang, 'regularInstLabel') : t(AppState.lang, 'monthlyInstallmentLabel');
+                text += `${heroLabel}: ${displayFmt(res.M)}\n`;
+                text += `${t(AppState.lang, 'totalSumLabel')}: ${displayFmt(res.P + res.TI)}\n`;
                 text += `${t(AppState.lang, 'loanAmountLabel')}: ${displayFmt(res.P)}\n`;
-                text += `${t(AppState.lang, 'interestRateLabel')}: ${res.R.toFixed(2)}%\n`;
                 text += `${t(AppState.lang, 'loanPeriodLabel')}: ${res.N}${periodUnit}\n`;
                 const endVal = document.getElementById('loan-end-date-val')?.textContent;
                 if (endVal && endVal !== '-') {
                     text += `${t(AppState.lang, 'loanEndDateLabel')} ${endVal}\n`;
                 }
 
-                const isAdvanced = document.getElementById('advanced-toggle').checked;
                 if (isAdvanced) {
                     // v2.9.16 (#14): build the date from split parts like
                     // everywhere else — new Date('2026-01-05') parses as
@@ -1624,17 +1631,8 @@ function setText(id, value) {
                     const m1_Payment = (AppState.lastRes && AppState.lastRes.m1_Payment) || 0;
 
                     text += `${t(AppState.lang, 'firstInstAmountLabel')}: ${displayFmt(m1_Payment)} (${firstDate})\n`;
-                    const regLabel = freq === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'regularInstLabel');
-                    text += `${regLabel}: ${displayFmt(res.M)}\n`;
                     text += `${t(AppState.lang, 'adminFeesLabel')}: ${displayFmt(fees)}\n`;
                     text += `${t(AppState.lang, 'netLoanLabel')}: ${displayFmt(netLoan)}\n`;
-                } else {
-                    const instLabel = freq === 3
-                        ? t(AppState.lang, 'quarterlyInstallmentLabel')
-                        : t(AppState.lang, 'monthlyInstallmentLabel');
-                    text += `${instLabel}: ${displayFmt(res.M)}\n`;
                 }
 
                 if (res.finalPayment && Math.abs(res.finalPayment - res.M) >= 0.01) {
@@ -1643,8 +1641,8 @@ function setText(id, value) {
 
                 text += `-------------------\n`;
                 text += `${t(AppState.lang, 'totalInterestLabel')}: ${displayFmt(res.TI)}\n`;
-                text += `${t(AppState.lang, 'totalSumLabel')}: ${displayFmt(res.P + res.TI)}\n`;
-                text += `${t(AppState.lang, 'flatRateLabel')}: ${res.FR}%`;
+                text += `${t(AppState.lang, 'flatRateLabel')}: ${res.FR}%\n`;
+                text += `${t(AppState.lang, 'interestRateLabel')}: ${res.R.toFixed(2)}%`;
 
                 if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
                     navigator.share({ title: t(AppState.lang, 'summaryTitle'), text: text }).catch(console.error);
@@ -1948,24 +1946,20 @@ function setText(id, value) {
         if (bar) bar.classList.remove('result-stale');
     }
 
-    // v2.9.10: summary hero — the solved quantity, first and biggest.
-    // The label follows the current Solve-for target; the value is the
-    // last computed answer for THAT target, or '-' when the current
-    // target has not been solved yet (e.g. right after switching it —
-    // the old answer stays visible in the echo grids below).
-    const HERO_LABEL_KEYS = { amount: 'loanAmountLabel', rate: 'interestRateLabel', period: 'loanPeriodLabel', installment: 'monthlyInstallmentLabel' };
+    // v2.9.31: summary hero — ALWAYS the installment, first and biggest.
+    // Fixed client-first order: the hero never spotlights the solved
+    // quantity (a solved rate printed first reads as the headline to a
+    // client who thinks in flat rate). The solved value still shows in
+    // its own row below, and its form field carries the auto badge.
     function updateSummaryHero() {
         const labelEl = document.getElementById('summary-hero-label');
         const valueEl = document.getElementById('summary-hero-value');
         if (!labelEl || !valueEl) return;
-        const key = AppState.activeKey || 'installment';
-        labelEl.textContent = t(AppState.lang, HERO_LABEL_KEYS[key] || 'monthlyInstallmentLabel');
+        const freq = parseInt(document.getElementById('installment-freq')?.value, 10) || 1;
+        labelEl.textContent = t(AppState.lang, freq === 3 ? 'quarterlyInstallmentLabel' : 'monthlyInstallmentLabel');
         const res = AppState.lastRes;
-        if (!res || res.targetKey !== key) { valueEl.textContent = '-'; return; }
-        if (key === 'amount') valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.P) : res.P;
-        else if (key === 'rate') valueEl.textContent = Number(res.R).toFixed(2) + '%';
-        else if (key === 'period') valueEl.textContent = String(res.N);
-        else valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.M) : res.M;
+        if (!res) { valueEl.textContent = '-'; return; }
+        valueEl.textContent = typeof displayFmt === 'function' ? displayFmt(res.M) : res.M;
     }
     window.addEventListener('languageUpdated', updateSummaryHero);
 
@@ -2015,6 +2009,9 @@ function setText(id, value) {
     }
     window.updateSubsidiaryErrors = updateSubsidiaryErrors;
 
+    // Target key -> form-field label key (used by the missing-fields toast).
+    const FIELD_LABEL_KEYS = { amount: 'loanAmountLabel', rate: 'interestRateLabel', period: 'loanPeriodLabel', installment: 'monthlyInstallmentLabel' };
+
     function appCalculate() {
         // v2.9.11: the checked radio is the target the user sees
         // selected. Reconcile before solving so a diverged state can
@@ -2030,7 +2027,7 @@ function setText(id, value) {
         const missingKeys = CORE_KEYS.filter(key => key !== AppState.activeKey && (!formInputs[key] || formInputs[key].value.trim() === ''));
         if (missingKeys.length > 0) {
             missingKeys.forEach(key => { if (typeof validateInput === 'function') validateInput(key, true); });
-            const names = missingKeys.map(key => t(AppState.lang, HERO_LABEL_KEYS[key] || key)).join(AppState.lang === 'ar' ? '، ' : ', ');
+            const names = missingKeys.map(key => t(AppState.lang, FIELD_LABEL_KEYS[key] || key)).join(AppState.lang === 'ar' ? '، ' : ', ');
             showToast(t(AppState.lang, 'fillRequiredFields').replace('{fields}', names), 'error');
             if (typeof haptic !== 'undefined') haptic('error');
             markResultStale();
@@ -2179,7 +2176,7 @@ function setText(id, value) {
             clearResultStale();
             updateSummaryHero();
 
-            setText('summary-rate', R.toFixed(2) + '%');
+            document.querySelectorAll('.rate-display').forEach(el => { el.textContent = R.toFixed(2) + '%'; });
             setText('summary-principal', displayFmt(P));
             setText('total-interest', displayFmt(totalActualInterest));
             setText('total-sum', displayFmt(finalTotalPayment));
@@ -2395,12 +2392,13 @@ function setText(id, value) {
         AppState.lastRes = null;
         AppState.schedule = [];
 
-        ['summary-rate', 'summary-principal', 'total-interest', 'total-sum', 'summary-period', 'summary-first-date', 'summary-end-date'].forEach(id => {
+        ['summary-principal', 'total-interest', 'total-sum', 'summary-period', 'summary-first-date', 'summary-end-date'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.textContent = '-';
         });
         updateLoanEndDateHint();
         document.querySelectorAll('.flat-rate-display').forEach(el => el.textContent = '-');
+        document.querySelectorAll('.rate-display').forEach(el => el.textContent = '-');
         ['summary-first-inst', 'summary-regular-inst', 'summary-std-inst', 'summary-admin-fees', 'summary-net-loan', 'summary-total-stamp', 'summary-final-inst'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.textContent = '-';

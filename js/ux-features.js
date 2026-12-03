@@ -277,10 +277,20 @@
         const btn = document.getElementById('back-to-top');
         if (!btn || btn.__ux_bound) return;
         btn.__ux_bound = true;
+        // v2.9.31: stay hidden while the summary card is in view. After
+        // Calculate the page auto-scrolls to the summary, and the pill
+        // used to appear on top of it.
+        let summaryInView = false;
         const update = () => {
-            const show = window.scrollY > 600 && window.innerWidth < 1024;
+            const show = window.scrollY > 600 && window.innerWidth < 1024 && !summaryInView;
             btn.classList.toggle('is-visible', show);
         };
+        const summarySec = document.getElementById('summary-section');
+        if (summarySec && 'IntersectionObserver' in window) {
+            new IntersectionObserver((entries) => {
+                entries.forEach(entry => { summaryInView = entry.isIntersecting; update(); });
+            }, { threshold: 0.1 }).observe(summarySec);
+        }
         btn.addEventListener('click', () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
             if (typeof haptic !== 'undefined') haptic('light');
@@ -332,6 +342,9 @@
                     }
                 });
             }
+            window.addEventListener('scroll', updateBarScrollBtn, { passive: true });
+            window.addEventListener('resize', updateBarScrollBtn, { passive: true });
+            updateBarScrollBtn();
 
             // Hide bottom bar when summary card is already in view (on mobile)
             const summarySec = document.getElementById('summary-section');
@@ -363,6 +376,23 @@
                 ? (isAr ? 'القسط الربع سنوي' : 'Quarterly Inst.')
                 : (isAr ? 'القسط الشهري' : 'Monthly Inst.');
         }
+        updateBarScrollBtn();
+    }
+
+    /* v2.9.31: the scroll button's arrow points AT the summary — down
+       when the summary is below the viewport, up when it is above.
+       A fixed "↑" was misleading at the top of the form, where the
+       tap scrolled the user DOWN to the summary. */
+    function updateBarScrollBtn() {
+        const btn = document.getElementById('ux-bar-scroll-btn');
+        const summary = document.getElementById('summary-section');
+        if (!btn || !summary) return;
+        const span = btn.querySelector('span');
+        if (!span) return;
+        const isAr = document.documentElement.lang === 'ar';
+        const label = isAr ? 'التفاصيل' : 'Details';
+        const r = summary.getBoundingClientRect();
+        span.textContent = r.top > window.innerHeight ? `${label} \u2193` : `${label} \u2191`;
     }
 
     function updateMobileBottomBarValues() {
