@@ -194,7 +194,7 @@
     <!-- v2.9.28 (§9a): shared check-mark icon — 12 sites use
          <svg ...><use href="#icon-check"/></svg> with their own classes
          and stroke-width (2 vs 2.5); the path carries fill/stroke/linecaps. -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-switch-off" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="2" rx="1" fill="currentColor"/></symbol><symbol id="icon-switch-on" viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
 
     <button id="install-button"
         class="hidden fixed bottom-6 right-6 z-50 bg-indigo-600 text-white px-5 py-3 rounded-full shadow-xl font-bold flex items-center gap-2 hover:bg-indigo-700 hover:scale-105 transition-all">
@@ -781,12 +781,8 @@
                                     <input type="checkbox" id="advanced-toggle" class="sr-only m3-switch-input">
                                     <div class="m3-switch-track m3-switch-purple">
                                         <div class="m3-switch-thumb">
-                                            <svg class="m3-switch-icon-off" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                                <rect x="3" y="7" width="10" height="2" rx="1" />
-                                            </svg>
-                                            <svg class="m3-switch-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
-                                            </svg>
+                                            <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
+                                            <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
                                         </div>
                                     </div>
                                 </div>
@@ -913,12 +909,8 @@
                                 <input type="checkbox" id="early-settlement-toggle" class="sr-only m3-switch-input">
                                 <div class="m3-switch-track m3-switch-amber">
                                     <div class="m3-switch-thumb">
-                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                            <rect x="3" y="7" width="10" height="2" rx="1" />
-                                        </svg>
-                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
-                                        </svg>
+                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
+                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
                                     </div>
                                 </div>
                             </label>
@@ -1074,12 +1066,8 @@
                                 <input type="checkbox" id="self-sufficient-toggle" class="sr-only m3-switch-input">
                                 <div class="m3-switch-track m3-switch-green">
                                     <div class="m3-switch-thumb">
-                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                                            <rect x="3" y="7" width="10" height="2" rx="1" />
-                                        </svg>
-                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <polyline points="3.5 8.5 6.5 11.5 12.5 4.5" />
-                                        </svg>
+                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
+                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
                                     </div>
                                 </div>
                             </label>
