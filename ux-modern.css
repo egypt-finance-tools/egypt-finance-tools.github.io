@@ -12,37 +12,37 @@
 /* 1.1 Theme tokens — defined once in app.css (:root / html.dark) since F16; this file defines none. */
 /* 1.2 Remove "AI-Generated" Blurred Decorative Blobs */
 html[data-ux-modern="true"] #summary-section > div[class*="blur-2xl"] {
-    display: none !important;
+    display: none;
 }
 
 /* 1.3 Remove "Rainbow Salad" Icons from Field Labels for Crisp Financial Look */
 html[data-ux-modern="true"] #loan-form .field-label svg {
-    display: none !important;
+    display: none;
 }
 
 html[data-ux-modern="true"] .field-label {
-    font-size: 0.72rem !important;
-    font-weight: 700 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.05em !important;
-    color: #64748b !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
 }
 
 html.dark[data-ux-modern="true"] .field-label {
-    color: #94a3b8 !important;
+    color: #94a3b8;
 }
 
 /* 1.4 Refined, Executive Slate Summary Card (Replaces Loud Purple Gradient) */
 html[data-ux-modern="true"] #summary-section {
-    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.2) !important;
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.2), 0 8px 10px -6px rgba(15, 23, 42, 0.2);
 }
 
 html.dark[data-ux-modern="true"] #summary-section {
-    background: linear-gradient(145deg, #030712 0%, #0f172a 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.06) !important;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4) !important;
+    background: linear-gradient(145deg, #030712 0%, #0f172a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
 }
 
 /* 1.5 Unified Typography */
@@ -53,12 +53,12 @@ html[data-ux-modern="true"] * {
 /* 1.6 Crisp Primary Button Styling */
 html[data-ux-modern="true"] #calculate-button,
 html[data-ux-modern="true"] #save-button:not(:disabled) {
-    background-color: #2563eb !important;
+    background-color: #2563eb;
 }
 
 html[data-ux-modern="true"] #calculate-button:hover,
 html[data-ux-modern="true"] #save-button:not(:disabled):hover {
-    background-color: #1d4ed8 !important;
+    background-color: #1d4ed8;
 }
 
 /* 1.7 Unify Sub-section Toggle Icons & Section Accents (De-rainbow) */
@@ -66,38 +66,38 @@ html[data-ux-modern="true"] label[for="advanced-toggle"] > span > svg,
 html[data-ux-modern="true"] label[for="early-settlement-toggle"] > svg,
 html[data-ux-modern="true"] label[for="self-sufficient-toggle"] > svg,
 html[data-ux-modern="true"] #collateral-section .flex.items-center svg:not(.theme-icon) {
-    color: #64748b !important;
+    color: #64748b;
 }
 
 html.dark[data-ux-modern="true"] label[for="advanced-toggle"] > span > svg,
 html.dark[data-ux-modern="true"] label[for="early-settlement-toggle"] > svg,
 html.dark[data-ux-modern="true"] label[for="self-sufficient-toggle"] > svg,
 html.dark[data-ux-modern="true"] #collateral-section .flex.items-center svg:not(.theme-icon) {
-    color: #94a3b8 !important;
+    color: #94a3b8;
 }
 
 /* Unify Collateral header text & buttons */
 html[data-ux-modern="true"] #collateral-section span[data-lang-key="collateralDetailsTitle"] {
-    color: #334155 !important;
+    color: #334155;
 }
 html.dark[data-ux-modern="true"] #collateral-section span[data-lang-key="collateralDetailsTitle"] {
-    color: #cbd5e1 !important;
+    color: #cbd5e1;
 }
 
 html[data-ux-modern="true"] #add-collateral-btn {
-    background-color: #eff6ff !important;
-    color: #2563eb !important;
+    background-color: #eff6ff;
+    color: #2563eb;
 }
 html[data-ux-modern="true"] #add-collateral-btn:hover {
-    background-color: #dbeafe !important;
-    color: #1d4ed8 !important;
+    background-color: #dbeafe;
+    color: #1d4ed8;
 }
 html.dark[data-ux-modern="true"] #add-collateral-btn {
-    background-color: rgba(37, 99, 235, 0.2) !important;
-    color: #93c5fd !important;
+    background-color: rgba(37, 99, 235, 0.2);
+    color: #93c5fd;
 }
 html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
-    background-color: rgba(37, 99, 235, 0.3) !important;
+    background-color: rgba(37, 99, 235, 0.3);
 }
 
 /* Unify M3 Switch Track Active Colors to Modern Primary */
@@ -109,54 +109,54 @@ html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
-    background-color: #2563eb !important;
-    border-color: #2563eb !important;
+    background-color: #2563eb;
+    border-color: #2563eb;
 }
 
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
-    background-color: #3b82f6 !important;
-    border-color: #3b82f6 !important;
+    background-color: #3b82f6;
+    border-color: #3b82f6;
 }
 
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
-    color: #2563eb !important;
+    color: #2563eb;
 }
 
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
-    color: #60a5fa !important;
+    color: #60a5fa;
 }
 
 /* Unify Secondary Sub-card Calculate Buttons & Settlement Summary Cards */
 html[data-ux-modern="true"] #early-settlement-calc-btn {
-    background-color: #2563eb !important;
+    background-color: #2563eb;
 }
 html[data-ux-modern="true"] #early-settlement-calc-btn:hover {
-    background-color: #1d4ed8 !important;
+    background-color: #1d4ed8;
 }
 
 html[data-ux-modern="true"] #settlement-results > div {
-    background-color: #f8fafc !important;
-    border-color: #e2e8f0 !important;
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
 }
 html.dark[data-ux-modern="true"] #settlement-results > div {
-    background-color: #111827 !important;
-    border-color: #1f2937 !important;
+    background-color: #111827;
+    border-color: #1f2937;
 }
 html[data-ux-modern="true"] #settlement-results h4 {
-    color: #0f172a !important;
+    color: #0f172a;
 }
 html.dark[data-ux-modern="true"] #settlement-results h4 {
-    color: #f8fafc !important;
+    color: #f8fafc;
 }
 html[data-ux-modern="true"] #settlement-before-stamp,
 html[data-ux-modern="true"] #settlement-total {
-    color: #2563eb !important;
+    color: #2563eb;
 }
 html.dark[data-ux-modern="true"] #settlement-before-stamp,
 html.dark[data-ux-modern="true"] #settlement-total {
-    color: #60a5fa !important;
+    color: #60a5fa;
 }
 
 /* ==============================================================================
