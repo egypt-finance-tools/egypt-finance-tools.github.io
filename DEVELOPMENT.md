@@ -1,11 +1,26 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.42  
+**Version:** 2.9.43  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
 
 ---
+
+## Changelog
+
+<!-- One terse entry per release, newest first: version + date + release
+commit + 1-3 lines. Detail lives in MEMORY.md and the .uitest scripts;
+this section is an index, not a second copy of the history. A release
+commit cannot cite its own hash, so the newest entry's hash is added by
+the next release's backfill. -->
+
+- **v2.9.43** — 2026-12-03 — Date-picker weekday headers now carry ال (الأحد…السبت); Changelog section started in this file. *(hash: backfilled by the next release)*
+- **v2.9.42** — 2026-12-03 — `a647d84` — #8 Phase 3a: app.js menus split into `js/menus.js`.
+- **v2.9.41** — 2026-12-03 — `43ff428` — i-Score nav chip (magnifier + 'iScore', neutral) + dark list-background fix.
+- **v2.9.40** — 2026-12-03 — `229117a` — #8 Phase 2: one seam per service; 5 duplicate window.* sites deleted.
+- **v2.9.39** — 2026-12-03 — `880a439` — #8 Phase 1: deleted 374 redundant typeof guards.
+- **v2.9.38** — 2026-12-03 — `db70adf` — #8 Phase 0: pinned the inventory; no shipped-code change.
 
 ## 1. High-Level Architecture
 
