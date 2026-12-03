@@ -624,23 +624,23 @@ html.dark .table-container {
 
 #schedule-container table th,
 #schedule-container table td {
-    padding-left: 0.25rem !important;
-    padding-right: 0.25rem !important;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
 }
 
 @media (min-width: 400px) {
     #schedule-container table th,
     #schedule-container table td {
-        padding-left: 0.375rem !important;
-        padding-right: 0.375rem !important;
+        padding-left: 0.375rem;
+        padding-right: 0.375rem;
     }
 }
 
 @media (min-width: 640px) {
     #schedule-container table th,
     #schedule-container table td {
-        padding-left: 0.75rem !important;
-        padding-right: 0.75rem !important;
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
     }
 }
 
