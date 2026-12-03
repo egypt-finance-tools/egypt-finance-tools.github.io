@@ -38,7 +38,7 @@
     --active-target-border: #2563eb;
     --cashflow-deficit-bg: #fef2f2;
     --cashflow-deficit-border: #fca5a5;
-    --cashflow-deficit-text: #dc2626;
+    --cashflow-deficit-text: #b91c1c;
     --cashflow-badge-bg: #fee2e2;
     --cashflow-badge-text: #991b1b;
     --nav-height: 4rem; /* v2.9.23 (#50): the fixed navbar height, one source of truth */
@@ -823,7 +823,7 @@ html.dark .schedule-btn-active:hover:not(:disabled) {
     border-color: var(--cashflow-deficit-border, #fca5a5);
 }
 .cashflow-diff-deficit #cashflow-net-diff {
-    color: var(--cashflow-deficit-text, #dc2626);
+    color: var(--cashflow-deficit-text, #b91c1c);
 }
 html.dark .cashflow-diff-deficit {
     background-color: var(--cashflow-deficit-bg);
