@@ -1084,22 +1084,30 @@ html.dark .btn-icon:hover {
     background-color: #1f2937;
 }
 
-/* v2.9.34: the i-Score nav button is a round tile, matching the modal
-   header tile (teal-50 / teal-900-40). The ID selector beats .btn-icon. */
+/* v2.9.37: the i-Score nav button is a round tile, matching the modal
+   header tile. The v2.9.34 teal-50 fill was invisible on the white header
+   (the disc read as "just a green icon"), so the disc now uses a stronger
+   teal-100 fill plus a 1px teal-300 ring (box-shadow ring, per this
+   project's anti-aliasing convention) so the circle reads as a circle at
+   phone size. The ID selector beats .btn-icon. */
 #iscore-dir-btn {
     border-radius: 50%;
-    background-color: #f0fdfa; /* teal-50 */
+    background-color: #ccfbf1; /* teal-100 */
+    box-shadow: 0 0 0 1px #5eead4; /* teal-300 ring */
     color: #0d9488; /* teal-600 */
 }
 #iscore-dir-btn:hover {
-    background-color: #ccfbf1; /* teal-100 */
+    background-color: #99f6e4; /* teal-200 */
+    box-shadow: 0 0 0 1px #5eead4; /* teal-300 ring */
 }
 html.dark #iscore-dir-btn {
-    background-color: rgba(19, 78, 74, 0.4); /* teal-900/40 */
+    background-color: rgba(19, 78, 74, 0.6); /* teal-900/60 */
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); /* teal-400 ring */
     color: #2dd4bf; /* teal-400 */
 }
 html.dark #iscore-dir-btn:hover {
-    background-color: rgba(19, 78, 74, 0.6);
+    background-color: rgba(19, 78, 74, 0.8);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.35); /* teal-400 ring */
 }
 
 /* Dynamic Item Animations */
