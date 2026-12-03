@@ -516,6 +516,40 @@ function hideToast() {
 }
 
 // Helper to dismiss all stamp tooltips
+/**
+ * v2.9.28 (§8b): the one way to show/hide a results panel (early
+ * settlement + self-sufficient). Two modes, because the panels were built
+ * differently: 'classes' (default) toggles opacity-0/max-h-0 vs
+ * opacity-100/max-h-96; 'inline' toggles the opacity classes + inline
+ * style.maxHeight ('0' vs opts.showHeight, default '1000px'). The
+ * hide-side remove('hidden') is a no-op in practice (nothing ever adds
+ * 'hidden' to these panels) but keeps the classes mode byte-faithful to
+ * the old earlysettlement.js hide sites.
+ */
+function setPanelVisible(el, visible, opts = {}) {
+    if (!el) return;
+    if (opts.mode === 'inline') {
+        if (visible) {
+            el.classList.remove('opacity-0');
+            el.classList.add('opacity-100');
+            el.style.maxHeight = opts.showHeight || '1000px';
+        } else {
+            el.classList.add('opacity-0');
+            el.classList.remove('opacity-100');
+            el.style.maxHeight = '0';
+        }
+        return;
+    }
+    if (visible) {
+        el.classList.remove('opacity-0', 'max-h-0', 'hidden');
+        el.classList.add('opacity-100', 'max-h-96');
+    } else {
+        el.classList.add('opacity-0', 'max-h-0');
+        el.classList.remove('opacity-100', 'max-h-96', 'hidden');
+    }
+}
+window.setPanelVisible = setPanelVisible;
+
 function dismissStampTooltips() {
     const tooltips = document.querySelectorAll('.stamp-tooltip');
     tooltips.forEach(tooltip => {

@@ -1979,6 +1979,39 @@ function setText(id, value) {
         if (typeof updateMobileBottomBarValues === 'function') updateMobileBottomBarValues();
     };
 
+    /**
+     * v2.9.28 (§4): moved here from earlysettlement.js — it touches no
+     * early-settlement internals, only the ES + SS results panels and
+     * their error elements, and all three call sites are in appCalculate.
+     * On a main-calculation error with a subsidiary toggle on, hide that
+     * subsidiary's results and show its error; with the toggle off, hide
+     * the error. Uses setPanelVisible (ui.js) for both halves.
+     */
+    function updateSubsidiaryErrors() {
+        const esToggle = document.getElementById('early-settlement-toggle');
+        const esResults = document.getElementById('settlement-results');
+        const esError = document.getElementById('error-early-settlement');
+
+        if (esToggle && esToggle.checked) {
+            if (esResults) setPanelVisible(esResults, false);
+            if (esError) esError.classList.remove('hidden');
+        } else {
+            if (esError) esError.classList.add('hidden');
+        }
+
+        const ssToggle = document.getElementById('self-sufficient-toggle');
+        const ssResults = document.getElementById('self-sufficient-results');
+        const ssError = document.getElementById('error-self-sufficient');
+
+        if (ssToggle && ssToggle.checked) {
+            if (ssResults) setPanelVisible(ssResults, false, { mode: 'inline' });
+            if (ssError) ssError.classList.remove('hidden');
+        } else {
+            if (ssError) ssError.classList.add('hidden');
+        }
+    }
+    window.updateSubsidiaryErrors = updateSubsidiaryErrors;
+
     function appCalculate() {
         // v2.9.11: the checked radio is the target the user sees
         // selected. Reconcile before solving so a diverged state can
@@ -2323,14 +2356,11 @@ function setText(id, value) {
             // Reset subsidiary calculators to ensure results are fresh
             const esResults = document.getElementById('settlement-results');
             if (esResults) {
-                esResults.classList.add('opacity-0', 'max-h-0');
-                esResults.classList.remove('opacity-100', 'max-h-96');
+                setPanelVisible(esResults, false);
             }
             const ssResults = document.getElementById('self-sufficient-results');
             if (ssResults && !updateSelfSufficient._fromSolver) {
-                ssResults.classList.add('opacity-0');
-                ssResults.classList.remove('opacity-100');
-                ssResults.style.maxHeight = '0';
+                setPanelVisible(ssResults, false, { mode: 'inline' });
             }
 
             // Hide errors too
@@ -2494,8 +2524,7 @@ function setText(id, value) {
         }
         const esResults = document.getElementById('settlement-results');
         if (esResults) {
-            esResults.classList.add('opacity-0', 'max-h-0');
-            esResults.classList.remove('opacity-100', 'max-h-96');
+            setPanelVisible(esResults, false);
         }
 
         if (!silent) {

@@ -233,8 +233,7 @@ function updateEarlySettlement(showError = false) {
 
     // 1. Check if we have a valid main loan calculation (schedule exists)
     if (!_esAppState.schedule || _esAppState.schedule.length === 0) {
-        resultsPanel.classList.add('opacity-0', 'max-h-0');
-        resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+        setPanelVisible(resultsPanel, false);
         if (errorEl && showError) {
             // Show specific 'Loan not calculated' error
             errorEl.textContent = t(_esAppState.lang, 'errorLoanNotCalculated');
@@ -247,8 +246,7 @@ function updateEarlySettlement(showError = false) {
     // Fees must be filled (can be 0, but not empty)
     const feeVal = settlementFeeInput?.value.trim();
     if (!settlementDateNative?.value || feeVal === '' || feeVal === undefined) {
-        resultsPanel.classList.add('opacity-0', 'max-h-0');
-        resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+        setPanelVisible(resultsPanel, false);
         if (errorEl && showError) {
             // Show standard 'Check inputs' error
             errorEl.textContent = t(_esAppState.lang, 'errorCheckInputs');
@@ -270,8 +268,7 @@ function updateEarlySettlement(showError = false) {
         const endNum = dateNum(period.endDate);
 
         if (sNum < m1Num) {
-            resultsPanel.classList.add('opacity-0', 'max-h-0');
-            resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+            setPanelVisible(resultsPanel, false);
             if (errorEl && showError) {
                 errorEl.textContent = t(_esAppState.lang, 'errorSettlementPreM1Prohibited');
                 errorEl.classList.remove('hidden');
@@ -280,8 +277,7 @@ function updateEarlySettlement(showError = false) {
         }
 
         if (sNum >= endNum) {
-            resultsPanel.classList.add('opacity-0', 'max-h-0');
-            resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+            setPanelVisible(resultsPanel, false);
             if (errorEl && showError) {
                 errorEl.textContent = t(_esAppState.lang, 'errorSettlementDateOutOfRange');
                 errorEl.classList.remove('hidden');
@@ -311,8 +307,7 @@ function updateEarlySettlement(showError = false) {
     const result = calculateEarlySettlement(_esAppState.schedule, settlementDate, feePercentage, annualRate, stampRate, period ? period.startDate : null, freq);
 
     if (!result.valid) {
-        resultsPanel.classList.add('opacity-0', 'max-h-0');
-        resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+        setPanelVisible(resultsPanel, false);
         if (errorEl && showError) {
             const errKey = result.error === 'pre_m1_prohibited' ? 'errorSettlementPreM1Prohibited'
                 : result.error === 'invalid_fee' ? 'errorSettlementFeeInvalid'
@@ -324,8 +319,7 @@ function updateEarlySettlement(showError = false) {
     }
 
     // Update UI - animate in
-    resultsPanel.classList.remove('opacity-0', 'max-h-0', 'hidden');
-    resultsPanel.classList.add('opacity-100', 'max-h-96');
+    setPanelVisible(resultsPanel, true);
 
     // Last paid installment
     const lastPaidEl = document.getElementById('settlement-last-paid');
@@ -391,38 +385,6 @@ function updateEarlySettlement(showError = false) {
  * Show subsidiary error messages when main calculation fails.
  * Called from appCalculate() on error path.
  */
-function updateSubsidiaryErrors() {
-    // 1. Early Settlement Error
-    const esToggle = document.getElementById('early-settlement-toggle');
-    const esResults = document.getElementById('settlement-results');
-    const esError = document.getElementById('error-early-settlement');
-
-    if (esToggle && esToggle.checked) {
-        if (esResults) {
-            esResults.classList.add('opacity-0', 'max-h-0');
-            esResults.classList.remove('opacity-100', 'max-h-96', 'hidden');
-        }
-        if (esError) esError.classList.remove('hidden');
-    } else {
-        if (esError) esError.classList.add('hidden');
-    }
-
-    // 2. Self-Sufficient Error
-    const ssToggle = document.getElementById('self-sufficient-toggle');
-    const ssResults = document.getElementById('self-sufficient-results');
-    const ssError = document.getElementById('error-self-sufficient');
-
-    if (ssToggle && ssToggle.checked) {
-        if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
-        }
-        if (ssError) ssError.classList.remove('hidden');
-    } else {
-        if (ssError) ssError.classList.add('hidden');
-    }
-}
 
 /**
  * Reset early settlement fields and UI to default state.
@@ -459,8 +421,7 @@ function resetEarlySettlement(keepExpanded = false) {
 
     const resultsPanel = document.getElementById('settlement-results');
     if (resultsPanel) {
-        resultsPanel.classList.add('opacity-0', 'max-h-0');
-        resultsPanel.classList.remove('opacity-100', 'max-h-96', 'hidden');
+        setPanelVisible(resultsPanel, false);
     }
 
     const errorEl = document.getElementById('error-early-settlement');
@@ -526,7 +487,6 @@ function setEarlySettlementState(state) {
     window.syncEarlySettlementConstraints = syncEarlySettlementConstraints;
     window.initEarlySettlement = initEarlySettlement;
     window.updateEarlySettlement = updateEarlySettlement;
-    window.updateSubsidiaryErrors = updateSubsidiaryErrors;
     window.resetEarlySettlement = resetEarlySettlement;
     window.getEarlySettlementState = getEarlySettlementState;
     window.setEarlySettlementState = setEarlySettlementState;
@@ -535,7 +495,6 @@ function setEarlySettlementState(state) {
         init: initEarlySettlement,
         update: updateEarlySettlement,
         syncConstraints: syncEarlySettlementConstraints,
-        updateSubsidiaryErrors: updateSubsidiaryErrors,
         reset: resetEarlySettlement,
         getState: getEarlySettlementState,
         setState: setEarlySettlementState

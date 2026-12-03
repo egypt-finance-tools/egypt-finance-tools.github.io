@@ -1002,9 +1002,7 @@ function updateSelfSufficient(showError = false) {
         _ssLastSolution = null;
         _ssLastInputs = null;
         if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
+            setPanelVisible(ssResults, false, { mode: 'inline' });
         }
         if (showError) {
             if (ssError) {
@@ -1036,9 +1034,7 @@ function updateSelfSufficient(showError = false) {
         _ssLastSolution = null;
         _ssLastInputs = null;
         if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
+            setPanelVisible(ssResults, false, { mode: 'inline' });
         }
         const holdRow = document.getElementById('ss-hold-amount-row');
         if (holdRow) holdRow.classList.add('hidden');
@@ -1096,9 +1092,7 @@ function updateSelfSufficient(showError = false) {
         _ssLastSolution = null;
         _ssLastInputs = null;
         if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
+            setPanelVisible(ssResults, false, { mode: 'inline' });
         }
         const holdRow = document.getElementById('ss-hold-amount-row');
         if (holdRow) holdRow.classList.add('hidden');
@@ -1117,9 +1111,7 @@ function updateSelfSufficient(showError = false) {
         _ssLastSolution = null;
         _ssLastInputs = null;
         if (ssResults) {
-            ssResults.classList.add('opacity-0');
-            ssResults.classList.remove('opacity-100');
-            ssResults.style.maxHeight = '0';
+            setPanelVisible(ssResults, false, { mode: 'inline' });
         }
         const holdRow = document.getElementById('ss-hold-amount-row');
         if (holdRow) holdRow.classList.add('hidden');
@@ -1144,9 +1136,7 @@ function updateSelfSufficient(showError = false) {
     };
 
     if (ssResults) {
-        ssResults.classList.remove('opacity-0');
-        ssResults.classList.add('opacity-100');
-        ssResults.style.maxHeight = '1000px';
+        setPanelVisible(ssResults, true, { mode: 'inline' });
     }
     if (ssError) ssError.classList.add('hidden');
 
@@ -1330,9 +1320,7 @@ function resetSelfSufficient(keepExpanded = false) {
 
     const ssResults = document.getElementById('self-sufficient-results');
     if (ssResults) {
-        ssResults.classList.add('opacity-0');
-        ssResults.classList.remove('opacity-100');
-        ssResults.style.maxHeight = '0';
+        setPanelVisible(ssResults, false, { mode: 'inline' });
     }
     const ssError = document.getElementById('error-self-sufficient');
     if (ssError) ssError.classList.add('hidden');
