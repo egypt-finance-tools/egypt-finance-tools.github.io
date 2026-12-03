@@ -1,6 +1,6 @@
 # Loan Calculator — Developer Guide & Architecture
 
-**Version:** 2.9.44  
+**Version:** 2.9.45  
 **Last Updated:** 2026-12-03
 
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
@@ -15,7 +15,8 @@ this section is an index, not a second copy of the history. A release
 commit cannot cite its own hash, so the newest entry's hash is added by
 the next release's backfill. -->
 
-- **v2.9.44** — 2026-12-03 — App Guide content pass: i-Score directory + History cards added; Advanced-mode and PWA-install notes. *(hash: backfilled by the next release)*
+- **v2.9.45** — 2026-12-04 — #8 Phase 3b: loan-type/frequency machine split into `js/loan-type.js` (app.js 2,515 → 2,081 lines). *(hash: backfilled by the next release)*
+- **v2.9.44** — 2026-12-03 — `73cffab` — App Guide content pass: i-Score directory + History cards added; Advanced-mode and PWA-install notes.
 - **v2.9.43** — 2026-12-03 — `d69b2fe` — Date-picker weekday headers now carry ال (الأحد…السبت); Changelog section started in this file.
 - **v2.9.42** — 2026-12-03 — `a647d84` — #8 Phase 3a: app.js menus split into `js/menus.js`.
 - **v2.9.41** — 2026-12-03 — `43ff428` — i-Score nav chip (magnifier + 'iScore', neutral) + dark list-background fix.
@@ -57,6 +58,7 @@ Loan-Calculator/
     ├── selfsufficient.js   # Self-Sufficient mode (CD interest funding new loan/CD)
     ├── export.js           # Print report generation (hidden iframe) & Excel (.xlsx) export
     ├── menus.js            # Theme & language menus (Phase 3a, v2.9.42)
+    ├── loan-type.js        # Loan-type / frequency machine (Phase 3b, v2.9.45)
     ├── app.js              # Application orchestrator, event wiring & calculation dispatch
     ├── logic.test.html     # Browser-based test suite for financial math calculations
     ├── logic.test.js       # Mathematical test cases and assertions
@@ -81,7 +83,8 @@ Scripts must load and execute in this specific order to satisfy dependency chain
 10. `js/history.js` — LocalStorage persistence, history modal rendering & calculation restore.
 11. `js/export.js` — Module for Excel generation and print report rendering.
 12. `js/menus.js` — Theme & language menus: dropdown open/close, keyboard navigation, theme/language switching (moved from `app.js`, Phase 3a).
-13. `js/app.js` — Core application bootstrap: initializes state, connects listeners, bridges modules.
+13. `js/loan-type.js` — Loan-type / frequency state machine: `setLoanType`, `setFrequency`, `_updateFreqLabels`, `_freqState` (moved from `app.js`, Phase 3b).
+14. `js/app.js` — Core application bootstrap: initializes state, connects listeners, bridges modules.
 
 
 ---
@@ -143,8 +146,8 @@ properties or bare globals. Since v2.9.40 (Phase 2 of the #8 structural
 refactor) the seam contract is: **one canonical assignment per `window.*`
 name, all assignments in one exposures block at the end of each file's
 IIFE** (`ui.js` has no single IIFE — its block is at the end of the file).
-The contract lives in `~/workspace/.uitest/structural-8-seam.md` (85 sites,
-84 unique names) and is enforced by `v2940_test.js`. Phase 3a (v2.9.42) added `window.MenuManager` (js/menus.js) and `window.LoanCalcApp` (app.js end block: `getState` / `setLang` / `updateThemeMenuState` / `updateLangMenuState`), which the menus module uses to reach AppState.
+The contract lives in `~/workspace/.uitest/structural-8-seam.md` (86 sites,
+85 unique names) and is enforced by `v2940_test.js`. Phase 3a (v2.9.42) added `window.MenuManager` (js/menus.js) and `window.LoanCalcApp` (app.js end block: `getState` / `setLang` / `updateThemeMenuState` / `updateLangMenuState`), which the menus module uses to reach AppState. Phase 3b (v2.9.45) added `window.LoanTypeManager` (js/loan-type.js: `setLoanType` / `setFrequency` / `setupFrequencyListeners` / `setupLoanTypeListeners`) and extended `window.LoanCalcApp` with `getFormInputs` / `getDateInputs` / `getCoreKeys` / `validateInput` / `coreInputsFilled` / `appCalculate` / `updateSummaryHero`; `window.setLoanType` moved to loan-type.js with its function.
 
 Rules: do not add a second assignment of a name; do not add a `typeof`
 guard around a seam call (a missing exposure must throw loudly, not

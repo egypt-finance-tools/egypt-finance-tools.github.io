@@ -41,6 +41,7 @@ const PRE_CACHE = [
   './js/iscore-directory.js',
   './js/pwa-install.js',
   './js/menus.js',
+  './js/loan-type.js',
   './js/app.js',
   './js/ux-features.js',
   './xlsx.mini.min.js'
