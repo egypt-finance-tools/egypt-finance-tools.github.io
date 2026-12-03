@@ -315,7 +315,10 @@ async function printReport() {
         const scheduleClone = document.getElementById('schedule-container').cloneNode(true);
         const disclaimerClone = document.getElementById('assumptions-panel')?.cloneNode(true);
 
-        const existingHeader = scheduleClone.querySelector('.px-6.py-4');
+        // v2.9.28 (§1.7): the old class-based query matched nothing
+        // (the header div carries different padding classes), so the
+        // printout kept the on-screen close button. Remove by id instead.
+        const existingHeader = scheduleClone.querySelector('#schedule-header');
         if (existingHeader) existingHeader.remove();
 
         scheduleClone.classList.remove('hidden', 'max-h-0', 'opacity-0');
@@ -388,8 +391,6 @@ async function exportExcel() {
     showToast(t(appState.lang, 'exportXlsxStarting'));
     announceExportStatus(t(appState.lang, 'exportXlsxStarting'));
     await yieldToMain();
-    const startTime = Date.now();
-    const MIN_LOADING_TIME = 600; // ms: ensures animation is smooth and perceptible
 
     try {
         try {
@@ -487,17 +488,31 @@ async function exportExcel() {
         });
 
         // 3a. Prepare Assumptions Data for Audit Trail
+        // v2.9.28 (§1.5): the stamp/fees lines assert claims that are only
+        // true when the corresponding input is non-zero — omit them
+        // otherwise. The day-count line was reworded after checking
+        // logic.js: regular accrual is R/12 per period on the reducing
+        // balance; 30/360 applies only to the first period (advanced mode)
+        // and to early-settlement accrual.
         const assumptionsData = [
             [],
             [t(l, 'assumptionsTitle')],
             [l === 'ar' ? '• طريقة احتساب الفائدة: الرصيد المتناقص (الأقساط المتساوية)' : '• Interest Calculation Method: Reducing Balance (Annuity)'],
-            [l === 'ar' ? '• حساب الأيام: 30/360 (US/NASD)' : '• Day Count: 30/360 (US/NASD)'],
+            [l === 'ar' ? '• احتساب الفائدة: المعدل السنوي / 12 لكل فترة على الرصيد المتناقص، والفترة الأولى بالأيام 30/360 (في الوضع المتقدم)' : '• Interest accrual: annual rate / 12 per period on the reducing balance; first period day-counted 30/360 (advanced mode)'],
             [l === 'ar' ? '• التقريب: منزلتان عشريتان لكل قسط' : '• Rounding: 2 decimal places per installment'],
-            [l === 'ar' ? '• الدمغة: ربع سنوية على أعلى رصيد مستحق' : '• Stamp: Quarterly on highest principal balance'],
-            [l === 'ar' ? '• الرسوم: تُخصم مقدماً، لا يتم إطفاؤها' : '• Fees: Deducted upfront, not amortized'],
+        ];
+        const stampRateVal = Number.parseFloat(document.getElementById('stamp-rate')?.value) || 0;
+        if (stampRateVal > 0 && res.totalStamp > 0) {
+            assumptionsData.push([l === 'ar' ? '• الدمغة: ربع سنوية على أعلى رصيد مستحق' : '• Stamp: Quarterly on highest principal balance']);
+        }
+        const adminFeesVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
+        if (isAdvanced && adminFeesVal > 0) {
+            assumptionsData.push([l === 'ar' ? '• الرسوم: تُخصم مقدماً، لا يتم إطفاؤها' : '• Fees: Deducted upfront, not amortized']);
+        }
+        assumptionsData.push(
             [],
             [l === 'ar' ? 'هذه الحاسبة توفر تقديرات فقط. النتائج ليست موافقة نهائية على القرض.' : 'This calculator provides estimates only. Results are not final loan approval.']
-        ];
+        );
 
         // 3b. Combine All Data
         const ws_data = [...summaryData, scheduleTitleRow, headers, ...scheduleRows, ...assumptionsData];
@@ -605,11 +620,9 @@ async function exportExcel() {
         showToast(t(appState.lang, 'exportXlsxError'), "error");
         announceExportStatus(t(appState.lang, 'exportXlsxError'));
     } finally {
-        const elapsed = Date.now() - startTime;
-        const remaining = Math.max(0, MIN_LOADING_TIME - elapsed);
-        setTimeout(() => {
-            setXlsxLoading(false);
-        }, remaining);
+        // v2.9.28 (§1.6): no deliberate delay — the spinner paints during
+        // the real work (yieldToMain + the cached XLSX load).
+        setXlsxLoading(false);
     }
 }
 
