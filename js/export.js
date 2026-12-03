@@ -417,6 +417,10 @@ async function exportExcel() {
             [t(l, 'totalSumLabel'), "", "", "", "", res.P + res.TI],
             [t(l, 'flatRateLabel'), "", "", "", "", res.FR / 100] // Pass as decimal for % format
         ];
+        // v2.9.28 (§1.3): kind of each summary value, parallel to
+        // summaryData — formats are keyed to the kind, not the row index,
+        // so inserting a row can never mis-format another.
+        const summaryKinds = ['text', 'currency', 'rate', 'int', 'currency', 'currency', 'currency', 'rate'];
 
         const isAdvanced = document.getElementById('advanced-toggle')?.checked;
         if (isAdvanced) {
@@ -425,22 +429,28 @@ async function exportExcel() {
             const netLoan = res.P - fees;
 
             summaryData.push([t(l, 'adminFeesLabel'), "", "", "", "", fees]);
+            summaryKinds.push('currency');
             summaryData.push([t(l, 'netLoanLabel'), "", "", "", "", netLoan]);
+            summaryKinds.push('currency');
             summaryData.push([t(l, 'firstInstAmountLabel'), "", "", "", "", res.m1_Payment]);
+            summaryKinds.push('currency');
 
             // Add total stamp if present
             if (res.totalStamp && res.totalStamp > 0) {
                 summaryData.push([t(l, 'totalStampLabel'), "", "", "", "", res.totalStamp]);
+            summaryKinds.push('currency');
             }
 
             const dateLabelKey = isAdvanced ? 'bookingDateLabel' : 'startDateLabel';
             const dateVal = _exportDateInputs?.startNative?.value || document.getElementById('start-date-native')?.value;
             if (dateVal) {
                 summaryData.push([t(l, dateLabelKey), "", "", "", "", dateVal]);
+            summaryKinds.push('date');
             }
         }
 
         summaryData.push([]);
+        summaryKinds.push('text');
 
         // 2. Prepare Schedule Data
         const scheduleTitleRow = [t(l, 'scheduleTitle')];
@@ -493,6 +503,25 @@ async function exportExcel() {
         const ws_data = [...summaryData, scheduleTitleRow, headers, ...scheduleRows, ...assumptionsData];
         const ws = XLSX.utils.aoa_to_sheet(ws_data);
 
+        // v2.9.28 (§1.4): real Excel dates in both modes. aoa_to_sheet
+        // leaves the date strings as text (unsortable; non-advanced mode
+        // also dropped the day entirely), so overwrite the cells
+        // explicitly. Display stays dd/mm/yyyy, so the file looks the
+        // same as today's advanced-mode text.
+        const schedFirstRowIdx = summaryData.length + 2;
+        appState.schedule.forEach((r, i) => {
+            ws[XLSX.utils.encode_cell({ r: schedFirstRowIdx + i, c: 1 })] = { t: 'd', v: new Date(r.rawDate), z: 'dd/mm/yyyy' };
+        });
+        const summaryDateRowIdx = summaryKinds.indexOf('date');
+        if (summaryDateRowIdx > 0) {
+            const dateCellRef = XLSX.utils.encode_cell({ r: summaryDateRowIdx, c: 5 });
+            const dateCell = ws[dateCellRef];
+            if (dateCell && typeof dateCell.v === 'string') {
+                const d = parseISODate(dateCell.v);
+                if (d) ws[dateCellRef] = { t: 'd', v: d, z: 'dd/mm/yyyy' };
+            }
+        }
+
         // 4. MERGES
         if (!ws['!merges']) ws['!merges'] = [];
 
@@ -522,7 +551,7 @@ async function exportExcel() {
         let cell = ws[XLSX.utils.encode_cell({ r: 0, c: 0 })];
         if (cell) cell.s = centerBoldStyle;
 
-        for (let i = 1; i < summaryData.length - 1; i++) {
+        for (let i = 1; i < summaryData.length; i++) {
             // Label Style
             let lbl = ws[XLSX.utils.encode_cell({ r: i, c: 0 })];
             if (lbl) lbl.s = labelStyle;
@@ -531,15 +560,15 @@ async function exportExcel() {
             let val = ws[XLSX.utils.encode_cell({ r: i, c: 5 })];
             if (val) {
                 val.s = valueStyle;
-                // Apply Number Formats
+                // Apply Number Formats by kind (see summaryKinds) — never
+                // by row index. date/text rows get no number format.
                 if (typeof val.v === 'number') {
-                    // Check if it's a percentage row
-                    const isRate = (i === 2 || i === 7); // Row 2 (Rate) and Row 7 (Flat Rate)
-                    if (isRate) {
+                    const kind = summaryKinds[i];
+                    if (kind === 'rate') {
                         val.z = '0.00%';
-                    } else if (i === 3) { // Period (Row 3)
+                    } else if (kind === 'int') {
                         val.z = '0';
-                    } else { // Currency
+                    } else if (kind === 'currency') {
                         val.z = '#,##0.00';
                     }
                 }
@@ -552,14 +581,17 @@ async function exportExcel() {
 
         // Apply Styles to Headers
         const headerRowIdx = schedTitleRowIdx + 1;
-        for (let c = 0; c <= 5; c++) {
+        for (let c = 0; c < headers.length; c++) {
             cell = ws[XLSX.utils.encode_cell({ r: headerRowIdx, c: c })];
             if (cell) cell.s = headerStyle;
         }
 
         // 6. SETUP SHEET PROPERTIES
         ws['!dir'] = isRTL ? 'rtl' : 'ltr';
-        ws['!cols'] = [{ wch: 6 }, { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 15 }];
+        // v2.9.28 (§1.2): one width per column — the base six, plus
+        // Remaining, plus Stamp when stamps exist (7 / 8 total).
+        ws['!cols'] = [{ wch: 6 }, { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 15 }];
+        if (hasAnyStamps) ws['!cols'].push({ wch: 15 });
 
         // 7. WRITE FILE
         const wb = XLSX.utils.book_new();
