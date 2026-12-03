@@ -1640,7 +1640,7 @@ function setText(id, value) {
                 text += `-------------------\n`;
                 text += `${t(AppState.lang, 'loanAmountLabel')}: ${displayFmt(res.P)}\n`;
                 text += `${t(AppState.lang, 'interestRateLabel')}: ${res.R.toFixed(2)}%\n`;
-                text += `${t(AppState.lang, 'loanPeriodLabel')}: ${res.N}\n`;
+                text += `${t(AppState.lang, 'loanPeriodLabel')}: ${res.N}${periodUnit}\n`;
                 const endVal = document.getElementById('loan-end-date-val')?.textContent;
                 if (endVal && endVal !== '-') {
                     text += `${t(AppState.lang, 'loanEndDateLabel')} ${endVal}\n`;

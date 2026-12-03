@@ -394,7 +394,6 @@ function drawChart(principal, interest, lang, animate = true) {
         hitP.onmouseleave = clearHover;
     }
     if (sp) {
-        sp.onmouseenter = () => setHover('p');
         sp.onmouseleave = clearHover;
     }
     if (lp) {
@@ -407,7 +406,6 @@ function drawChart(principal, interest, lang, animate = true) {
         hitI.onmouseleave = clearHover;
     }
     if (si) {
-        si.onmouseenter = () => setHover('i');
         si.onmouseleave = clearHover;
     }
     if (li) {

@@ -1392,14 +1392,6 @@
         return menu && !menu.classList.contains('invisible');
     }
 
-    function counts(ev) {
-        const c = {};
-        records.forEach(r => {
-            if (ev.matchFn(r)) c[r.category] = (c[r.category] || 0) + 1;
-        });
-        return c;
-    }
-
     // v2.9.23 (Stage 8): the category menu is rebuilt only when its
     // content actually changes (counts, selection, or language). It
     // used to be rebuilt on every keystroke, destroying focus if the
