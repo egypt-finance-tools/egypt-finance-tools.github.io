@@ -1,5 +1,8 @@
 # Loan Calculator — Developer Guide & Architecture
 
+**Version:** 2.9.38  
+**Last Updated:** 2026-12-03
+
 Welcome to the **Loan Calculator** codebase. This guide serves as the architectural overview and reference manual for any developer maintaining, extending, or refactoring this project.
 
 ---

@@ -2,8 +2,8 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.19  
-**Last Updated:** 2026-12-02
+**Version:** 2.9.38  
+**Last Updated:** 2026-12-03
 
 ---
 
@@ -185,6 +185,7 @@ stateDiagram-v2
   1. **Card 1 (Existing CD₁s):** Multi-CD₁ dynamic table with add/delete animations.
   2. **Card 2 (New CD₂):** Certificate rate and first interest date picker.
   3. **Card 3 (Loan Terms):** Booking date, loan rate, loan period, admin fees, and stamp rate.
+- **F14 — advanced-only by design:** the Self-Sufficient panel only runs in advanced mode (the solver needs the advanced date/stamp inputs); this is a deliberate product rule, not a missing feature. Recorded during the #8 structural refactor (v2.9.38 inventory).
 
 ---
 
