@@ -899,6 +899,17 @@ function evaluateTdLoanCandidate(td2, params) {
  * @param {Date|null} [cd1AccrualDate] - Next CD₁ interest payment date (used for accurate buffer)
  * @param {Date|null} [cd2AccrualDate] - First CD₂ interest payment date (used for accurate buffer)
  */
+// Shared result shape for "loan exceeds the 90% collateral limit" (was
+// returned inline at two sites in the TD solver).
+function exceedsCollateralLimitResult(r) {
+    return {
+        valid: false,
+        exceedsCollateralLimit: true,
+        grossLoan: r.grossLoan,
+        maxAllowedLoan: r.maxAllowedLoan
+    };
+}
+
 function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2Rate, freq, cd1AccrualDate, cd2AccrualDate) {
     if (!freq || freq < 1) freq = 1;
 
@@ -1020,12 +1031,7 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
     }
     if (td2 < 1000) {
         if (exceedsResult) {
-            return {
-                valid: false,
-                exceedsCollateralLimit: true,
-                grossLoan: exceedsResult.grossLoan,
-                maxAllowedLoan: exceedsResult.maxAllowedLoan
-            };
+            return exceedsCollateralLimitResult(exceedsResult);
         }
         return { valid: false };
     }
@@ -1036,12 +1042,7 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
     }
 
     if (exceedsResult) {
-        return {
-            valid: false,
-            exceedsCollateralLimit: true,
-            grossLoan: exceedsResult.grossLoan,
-            maxAllowedLoan: exceedsResult.maxAllowedLoan
-        };
+        return exceedsCollateralLimitResult(exceedsResult);
     }
     return { valid: false };
 }

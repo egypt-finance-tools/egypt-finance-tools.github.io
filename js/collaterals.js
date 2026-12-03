@@ -716,14 +716,16 @@
         }
     }
 
-    function applyMaxLoanAmount() {
-        const { maxLoan } = getCollateralSummary(collaterals);
+    // Shared tail for "apply a computed loan amount to the form": set the
+    // amount field, re-validate it, switch solve-for to installment, and
+    // ask the app to recalculate. Used by both applyMaxLoanAmount and
+    // applySelfCoveringLoanAmount (was a duplicated ~12-line block).
+    function applyLoanAmountValue(pVal) {
         const formInputs = _options.getFormInputs();
-        if (maxLoan <= 0 || !formInputs.amount) return;
+        if (!formInputs.amount) return false;
 
         if (typeof haptic !== 'undefined') haptic('medium');
 
-        const pVal = Math.floor(maxLoan);
         formInputs.amount.value = pVal.toLocaleString('en-US');
         formInputs.amount.dispatchEvent(new Event('input', { bubbles: true }));
         if (typeof _options.validateInput === 'function') _options.validateInput('amount');
@@ -737,28 +739,19 @@
         if (typeof _options.onRecalcRequired === 'function') {
             _options.onRecalcRequired();
         }
+        return true;
+    }
+
+    function applyMaxLoanAmount() {
+        const { maxLoan } = getCollateralSummary(collaterals);
+        if (maxLoan <= 0) return;
+        applyLoanAmountValue(Math.floor(maxLoan));
     }
 
     function applySelfCoveringLoanAmount() {
         const p = calculateSelfCoveringLoanAmount();
-        const formInputs = _options.getFormInputs();
-        if (p <= 0 || !formInputs.amount) return;
-
-        if (typeof haptic !== 'undefined') haptic('medium');
-
-        formInputs.amount.value = p.toLocaleString('en-US');
-        formInputs.amount.dispatchEvent(new Event('input', { bubbles: true }));
-        if (typeof _options.validateInput === 'function') _options.validateInput('amount');
-
-        const instRadio = document.querySelector('input[name="calc-target"][value="installment"]');
-        if (instRadio && !instRadio.checked) {
-            instRadio.checked = true;
-            instRadio.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
-        if (typeof _options.onRecalcRequired === 'function') {
-            _options.onRecalcRequired();
-        }
+        if (p <= 0) return;
+        applyLoanAmountValue(p);
     }
 
     /**

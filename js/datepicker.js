@@ -308,6 +308,25 @@
         return backdrop;
     }
 
+    // Shared Tab focus-trap: cycles focus within `container` between its
+    // first and last focusable elements. The mobile sheet and the desktop
+    // calendar each had their own copy (different selectors/filters).
+    function trapTabKey(e, container, focusableSelector, isVisible) {
+        const focusables = Array.from(container.querySelectorAll(focusableSelector))
+            .filter(isVisible);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
+
     // #4: Modal keyboard handler (Escape, Tab trap)
     function handleModalKeydown(e) {
         if (e.key === 'Escape') {
@@ -320,19 +339,8 @@
         // Focus trap: Tab cycles within modal
         if (e.key === 'Tab') {
             const modal = document.getElementById('date-picker-modal');
-            const focusables = Array.from(modal.querySelectorAll('button, [tabindex="0"]'))
-                .filter(el => !el.disabled && !el.closest('[hidden]'));
-            if (focusables.length === 0) return;
-            const first = focusables[0];
-            const last = focusables[focusables.length - 1];
-
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
+            trapTabKey(e, modal, 'button, [tabindex="0"]',
+                el => !el.disabled && !el.closest('[hidden]'));
         }
     }
 
@@ -1853,21 +1861,9 @@
 
             // Tab focus trap
             if (e.key === 'Tab') {
-                const focusables = Array.from(modalContent.querySelectorAll(focusableSelector)).filter(el => {
+                trapTabKey(e, modalContent, focusableSelector, el => {
                     return el.offsetParent !== null && !el.disabled && getComputedStyle(el).visibility !== 'hidden';
                 });
-                if (focusables.length === 0) return;
-
-                const first = focusables[0];
-                const last = focusables[focusables.length - 1];
-
-                if (e.shiftKey && document.activeElement === first) {
-                    e.preventDefault();
-                    last.focus();
-                } else if (!e.shiftKey && document.activeElement === last) {
-                    e.preventDefault();
-                    first.focus();
-                }
             }
         }, { signal });
     }
