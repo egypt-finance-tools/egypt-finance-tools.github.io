@@ -122,7 +122,8 @@ self.addEventListener('fetch', (event) => {
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy))
+              .catch(() => {}); // cache failure must not break the response
           }
           return networkResponse;
         })
@@ -146,9 +147,8 @@ self.addEventListener('fetch', (event) => {
           }
 
           const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache))
+            .catch(() => {}); // cache failure must not break the response
 
           return networkResponse;
         })
