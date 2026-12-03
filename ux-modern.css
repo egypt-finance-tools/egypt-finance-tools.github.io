@@ -920,7 +920,7 @@ html.dark .iscore-code-copy:focus-visible .iscore-copy-icon {
     font-weight: 700;
     color: #0f172a;
     line-height: 1.4;
-    text-align: start !important;
+    text-align: start;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -959,7 +959,7 @@ html.dark .iscore-name-sub {
     font-size: 0.725rem;
     color: #64748b;
     margin-top: 0.2rem;
-    text-align: start !important;
+    text-align: start;
 }
 
 html.dark .iscore-meta {
@@ -975,7 +975,7 @@ html.dark .iscore-meta {
     display: flex;
     align-items: flex-start;
     gap: 0.35rem;
-    text-align: start !important;
+    text-align: start;
 }
 
 .iscore-note-icon {
@@ -1159,24 +1159,24 @@ html.dark #iscore-table th {
 .iscore-th-code,
 td.iscore-tc-code {
     width: 176px;
-    text-align: start !important;
+    text-align: start;
 }
 
 .iscore-th-ent,
 td.iscore-tc-ent {
-    text-align: start !important;
+    text-align: start;
 }
 
 .iscore-th-cat,
 td.iscore-tc-cat {
     width: 170px;
-    text-align: start !important;
+    text-align: start;
 }
 
 #iscore-table td {
     padding: 9px 14px;
     border-bottom: 1px solid #d9e1ec;
-    vertical-align: top !important;
+    vertical-align: top;
 }
 
 html.dark #iscore-table td {
@@ -1184,7 +1184,7 @@ html.dark #iscore-table td {
 }
 
 #iscore-table td.iscore-tc-code {
-    vertical-align: middle !important;
+    vertical-align: middle;
 }
 
 #iscore-table tbody tr:last-child td {
