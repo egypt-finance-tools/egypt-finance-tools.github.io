@@ -360,7 +360,11 @@
     // v2.9.23 (Stage 8): focus helpers — move focus into the modal on
     // open (first focusable element, preferring the close button) and
     // trap Tab inside it until close.
-    const FOCUSABLE_SEL = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    // v2.9.28 (§9b): a[href], not a bare [href] — the <use href="#icon-…"/>
+    // icons inside modals are not focusable links; a bare [href] matched
+    // them, focusModal then tried to focus an SVG <use> and failed silently
+    // inside its try/catch, so focus never moved into the modal.
+    const FOCUSABLE_SEL = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     function focusableIn(modal) {
         return Array.from(modal.querySelectorAll(FOCUSABLE_SEL)).filter(el => {
             if (el.offsetParent === null && el.tagName !== 'BODY') return false;

@@ -356,7 +356,7 @@ function renderSsCd1List(newIdToAnimate = null) {
                     </button>
                     ` : `
                     <button type="button" class="ss-cd-clear-btn flex items-center gap-1 text-[11px] font-medium text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 py-0.5 px-1.5 rounded transition-colors" data-id="${cd.id}" title="${t(lang, 'clearCollateralBtn')}" aria-label="${t(lang, 'clearCollateralBtn')}">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#icon-x"/></svg>
                         <span>${t(lang, 'clearCollateralBtn')}</span>
                     </button>
                     `}

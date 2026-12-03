@@ -3089,6 +3089,23 @@ html.dark .desktop-calendar-btn.confirm:hover {
     -webkit-backface-visibility: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* v2.9.28 (§9b): shared modal shell — the class soup identical on
+       all four .modal-container divs (bg-white, w-full, mx-auto,
+       rounded-t-2xl/rounded-b-none, shadow-2xl, z-50, border-t,
+       border-gray-200) now lives here; only the differing classes
+       (max-w, heights, overflow/flex) and the JS-toggled animation
+       classes stay inline. Dark bg/border are owned by the
+       html.dark rule below. The mobile sheet radius/shadow blocks
+       further down still win on mobile, exactly as before. */
+    width: 100%;
+    margin-inline: auto;
+    background-color: #ffffff;
+    border-top-width: 1px;
+    border-top-style: solid;
+    border-color: #e5e7eb;
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    z-index: 50;
 }
 
 html.dark .modal-container {
@@ -3109,6 +3126,11 @@ html.dark .modal-container {
     .modal-container {
         /* Smooth transform and opacity transition with zero text rasterization snap */
         transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        /* v2.9.28 (§9b): md: variants of the shared shell (see base rule). */
+        width: 91.666667%;
+        border-width: 1px;
+        border-style: solid;
+        border-radius: 1rem;
     }
 }
 

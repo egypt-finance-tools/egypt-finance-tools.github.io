@@ -120,7 +120,7 @@
                         </button>
                         ` : `
                         <button type="button" class="col-clear-btn flex items-center gap-1 text-[11px] font-medium text-gray-400 hover:text-amber-500 dark:hover:text-amber-400 py-0.5 px-1.5 rounded transition-colors" data-id="${col.id}" data-col-index="${colIndex}" data-lang-title="clearCollateralBtn" data-lang-aria-label="clearCollateralBtn" title="${typeof t === 'function' ? t(lang, 'clearCollateralBtn') : 'Clear'} (${colItemName})" aria-label="${typeof t === 'function' ? t(lang, 'clearCollateralBtn') : 'Clear'} (${colItemName})">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#icon-x"/></svg>
                             <span>${typeof t === 'function' ? t(lang, 'clearCollateralBtn') : 'Clear'}</span>
                         </button>
                         `}
