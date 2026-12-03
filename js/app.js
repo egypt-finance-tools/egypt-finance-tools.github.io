@@ -1809,6 +1809,9 @@ function setText(id, value) {
         // REFRESH DYNAMIC VALUES
         renderCollaterals();
         updateCollateralWarnings();
+        // v2.9.28 (§13e): re-derive the cashflow badge on language switch
+        // so it follows the language without clobbering deficit state.
+        if (typeof updateCollateralCashflow === 'function') updateCollateralCashflow();
         if (typeof window.renderSsCd1List === 'function') window.renderSsCd1List();
         if (typeof window.updateTenorAdvisoryAndMatchButton === 'function') {
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;

@@ -489,7 +489,7 @@
                                         <span class="text-xs font-bold text-indigo-900 dark:text-indigo-200 whitespace-nowrap" data-lang-key="collateralDetailsTitle">Collateral Details</span>
                                     </div>
                                     <div class="flex items-center gap-1 flex-shrink-0">
-                                        <button type="button" id="clear-collateral-btn" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 py-1 px-1.5 sm:px-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors whitespace-nowrap" title="Clear all collateral" aria-label="Clear all collateral">
+                                        <button type="button" id="clear-collateral-btn" class="flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-gray-500 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 py-1 px-1.5 sm:px-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors whitespace-nowrap" title="Clear all collateral" aria-label="Clear all collateral" data-lang-title="clearAllCollateral" data-lang-aria-label="clearAllCollateral">
                                             <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                             <span data-lang-key="clearAllBtn" class="hidden sm:inline">Clear All</span>
                                         </button>
@@ -540,14 +540,14 @@
                                     <div class="bg-white/70 dark:bg-gray-900/50 p-1.5 rounded-lg flex flex-col justify-between min-h-[48px] min-w-0">
                                         <div class="flex items-center justify-center gap-1">
                                             <span class="block text-[10px] leading-tight text-gray-500 dark:text-gray-400 break-words" data-lang-key="maxLoanAllowedLabel">Max Loan</span>
-                                            <span class="info-icon text-[9px]" tabindex="0" role="button" aria-label="Max loan info" style="width: 0.85rem; height: 0.85rem; min-width: 0.85rem; min-height: 0.85rem; line-height: 0.85rem; cursor: help; background: rgba(99, 102, 241, 0.2); color: #6366f1;" data-lang-tooltip="maxLoanAllowedTooltip" data-tooltip="Maximum Loan Limit: By banking regulations, maximum loan amount is 90% of certificate nominal value or its redemption value, whichever is lower, up to a maximum of 100,000,000.">ℹ</span>
+                                            <span class="info-icon text-[9px]" tabindex="0" role="button" aria-label="Max loan info" data-lang-aria-label="maxLoanInfoLabel" style="width: 0.85rem; height: 0.85rem; min-width: 0.85rem; min-height: 0.85rem; line-height: 0.85rem; cursor: help; background: rgba(99, 102, 241, 0.2); color: #6366f1;" data-lang-tooltip="maxLoanAllowedTooltip" data-tooltip="Maximum Loan Limit: By banking regulations, maximum loan amount is 90% of certificate nominal value or its redemption value, whichever is lower, up to a maximum of 100,000,000.">ℹ</span>
                                         </div>
                                         <span id="summary-max-loan" class="font-bold text-indigo-600 dark:text-indigo-400 select-text truncate tracking-tight text-[11px] sm:text-xs">-</span>
                                     </div>
                                     <div class="bg-white/70 dark:bg-gray-900/50 p-1.5 rounded-lg flex flex-col justify-between min-h-[48px] min-w-0">
                                         <div class="flex items-center justify-center gap-1">
                                             <span class="block text-[10px] leading-tight text-gray-500 dark:text-gray-400 break-words" data-lang-key="minLoanRateLabel">Min Rate</span>
-                                            <span class="info-icon tooltip-end text-[9px]" tabindex="0" role="button" aria-label="Min rate info" style="width: 0.85rem; height: 0.85rem; min-width: 0.85rem; min-height: 0.85rem; line-height: 0.85rem; cursor: help; background: rgba(99, 102, 241, 0.2); color: #6366f1;" data-lang-tooltip="minLoanRateTooltip" data-tooltip="Minimum Loan Rate: By banking regulations, loan interest must be at least 2% higher than your highest collateral CD rate.">ℹ</span>
+                                            <span class="info-icon tooltip-end text-[9px]" tabindex="0" role="button" aria-label="Min rate info" data-lang-aria-label="minRateInfoLabel" style="width: 0.85rem; height: 0.85rem; min-width: 0.85rem; min-height: 0.85rem; line-height: 0.85rem; cursor: help; background: rgba(99, 102, 241, 0.2); color: #6366f1;" data-lang-tooltip="minLoanRateTooltip" data-tooltip="Minimum Loan Rate: By banking regulations, loan interest must be at least 2% higher than your highest collateral CD rate.">ℹ</span>
                                         </div>
                                         <span id="summary-min-rate" class="font-bold text-indigo-600 dark:text-indigo-400 select-text truncate tracking-tight text-[11px] sm:text-xs">-</span>
                                     </div>
@@ -573,9 +573,7 @@
                                             </svg>
                                             <span class="text-[11px] font-bold text-gray-800 dark:text-gray-200 truncate" data-lang-key="netCashflowLabel">Net Cashflow</span>
                                         </div>
-                                        <span id="cashflow-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300">
-                                            Surplus
-                                        </span>
+                                        <span id="cashflow-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300"></span>
                                     </div>
 
                                     <div class="grid grid-cols-3 gap-1.5 text-center text-xs">
@@ -825,7 +823,7 @@
                                             autocomplete="off">
                                         <button type="button" id="start-date-picker-btn"
                                             class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors"
-                                            aria-label="Open date picker">
+                                            aria-label="Open date picker" data-lang-aria-label="openDatePicker">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
                                                 viewBox="0 0 24 24" stroke="currentColor"
                                                 class="text-gray-400 pointer-events-none" aria-hidden="true">
@@ -850,7 +848,7 @@
                                             autocomplete="off">
                                         <button type="button" id="first-inst-date-picker-btn"
                                             class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors"
-                                            aria-label="Open date picker">
+                                            aria-label="Open date picker" data-lang-aria-label="openDatePicker">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
                                                 viewBox="0 0 24 24" stroke="currentColor"
                                                 class="text-gray-400 pointer-events-none" aria-hidden="true">
@@ -957,7 +955,7 @@
                                             placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
                                         <button type="button" id="settlement-date-picker-btn"
                                             class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors"
-                                            aria-label="Open date picker">
+                                            aria-label="Open date picker" data-lang-aria-label="openDatePicker">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none"
                                                 viewBox="0 0 24 24" stroke="currentColor"
                                                 class="text-gray-400 pointer-events-none" aria-hidden="true">
@@ -1156,7 +1154,7 @@
                                         <label class="block text-[11px] sm:text-xs font-medium text-gray-500 dark:text-gray-400 mb-1 whitespace-nowrap truncate" data-lang-key="ssCd2InterestDateLabel" for="ss-cd2-interest-date-display">First Interest Date:</label>
                                         <div class="input-group relative h-10 px-2 flex items-center">
                                             <input type="text" inputmode="numeric" id="ss-cd2-interest-date-display" dir="ltr" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
-                                            <button type="button" id="ss-cd2-interest-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker">
+                                            <button type="button" id="ss-cd2-interest-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker" data-lang-aria-label="openDatePicker">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="text-gray-400 pointer-events-none" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                 </svg>
@@ -1180,7 +1178,7 @@
                                         <label class="block text-xs font-medium text-gray-500 dark:text-gray-400" data-lang-key="ssBookingDateLabel" for="ss-booking-date-display">Booking Date:</label>
                                         <div class="input-group relative h-10 px-2 flex items-center">
                                             <input type="text" inputmode="numeric" id="ss-booking-date-display" dir="ltr" class="text-input text-xs sm:text-sm font-medium select-text z-10 p-0 w-full autofit-input tracking-tight" data-autofit="true" data-autofit-max="13" data-autofit-min="10" placeholder="DD/MM/YYYY" maxlength="10" autocomplete="off">
-                                            <button type="button" id="ss-booking-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker">
+                                            <button type="button" id="ss-booking-date-picker-btn" class="absolute end-1 top-1 bottom-1 w-8 flex items-center justify-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md z-20 transition-colors" aria-label="Open date picker" data-lang-aria-label="openDatePicker">
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="text-gray-400 pointer-events-none" aria-hidden="true">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                                 </svg>
@@ -1219,7 +1217,7 @@
                                             <input type="text" inputmode="numeric" pattern="[0-9]*" id="ss-loan-period" data-example-placeholder value="36" placeholder="36" class="text-input text-xs sm:text-sm select-text p-0 w-full" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
                                         </div>
                                         <div class="mt-1 flex justify-end">
-                                            <button type="button" id="ss-match-cd1-btn" class="hidden text-[9.5px] sm:text-[10px] font-bold text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-100 bg-green-100/80 hover:bg-green-200 dark:bg-green-900/60 dark:hover:bg-green-900 px-1.5 py-0.5 rounded transition-colors whitespace-nowrap cursor-pointer truncate max-w-full" title="Match certificate maturity">
+                                            <button type="button" id="ss-match-cd1-btn" class="hidden text-[9.5px] sm:text-[10px] font-bold text-green-700 dark:text-green-300 hover:text-green-900 dark:hover:text-green-100 bg-green-100/80 hover:bg-green-200 dark:bg-green-900/60 dark:hover:bg-green-900 px-1.5 py-0.5 rounded transition-colors whitespace-nowrap cursor-pointer truncate max-w-full" title="Match certificate maturity" data-lang-title="matchCdMaturity">
                                                 <span id="ss-match-cd1-text">Match Certificate: 36 mos</span>
                                             </button>
                                         </div>
@@ -1493,7 +1491,7 @@
                                 </div>
                                 <div class="text-end">
                                     <div class="flex items-center gap-1 mb-1 justify-end whitespace-nowrap">
-                                        <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-tooltip="flatRateExplain"
+                                        <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-aria-label="flatRateInfoLabel" data-lang-tooltip="flatRateExplain"
                                             data-tooltip="Simple interest equivalent: (Total Interest ÷ Principal) ÷ Years × 100">ℹ</span>
                                         <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                             data-lang-key="flatRateLabel">Flat Rate</span>
@@ -1512,7 +1510,7 @@
                                         <div class="flex items-center gap-1 mb-1">
                                             <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                                 data-lang-key="firstInstAmountLabel">First Installment</span>
-                                            <span class="info-icon" tabindex="0" role="button" aria-label="First installment info" data-lang-tooltip="firstInstExplain"
+                                            <span class="info-icon" tabindex="0" role="button" aria-label="First installment info" data-lang-aria-label="firstInstInfoLabel" data-lang-tooltip="firstInstExplain"
                                                 data-tooltip="Interest calculated on actual days from booking to first payment date">ℹ</span>
                                         </div>
                                         <span class="text-lg font-bold text-white select-text" id="summary-first-inst">-</span>
@@ -1548,14 +1546,14 @@
                                         <div class="flex items-center gap-1 mb-1">
                                             <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                                 data-lang-key="totalStampLabel">Total Stamp</span>
-                                            <span class="info-icon" tabindex="0" role="button" aria-label="Total stamp info" data-lang-tooltip="totalStampExplain"
+                                            <span class="info-icon" tabindex="0" role="button" aria-label="Total stamp info" data-lang-aria-label="totalStampInfoLabel" data-lang-tooltip="totalStampExplain"
                                                 data-tooltip="Quarterly stamp calculated on highest principal balance in each quarter">ℹ</span>
                                         </div>
                                         <span class="text-lg font-bold text-white select-text" id="summary-total-stamp">-</span>
                                     </div>
                                     <div class="text-end">
                                         <div class="flex items-center gap-1 mb-1 justify-end">
-                                            <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-tooltip="flatRateExplain"
+                                            <span class="info-icon" tabindex="0" role="button" aria-label="Flat rate info" data-lang-aria-label="flatRateInfoLabel" data-lang-tooltip="flatRateExplain"
                                                 data-tooltip="Simple interest equivalent: (Total Interest ÷ Principal) ÷ Years × 100">ℹ</span>
                                             <span class="text-indigo-100 text-xs uppercase font-medium opacity-80"
                                                 data-lang-key="flatRateLabel">Flat Rate</span>
@@ -1573,7 +1571,7 @@
                         <div class="flex items-center justify-between">
                             <div class="flex items-center gap-1">
                                 <span class="text-indigo-100 text-xs uppercase font-medium opacity-80" data-lang-key="finalInstAmountLabel">Final Installment</span>
-                                <span class="info-icon" tabindex="0" role="button" aria-label="Final installment info" data-lang-tooltip="finalInstExplain">ℹ</span>
+                                <span class="info-icon" tabindex="0" role="button" aria-label="Final installment info" data-lang-aria-label="finalInstInfoLabel" data-lang-tooltip="finalInstExplain">ℹ</span>
                             </div>
                             <span class="text-lg font-bold text-white select-text" id="summary-final-inst">-</span>
                         </div>

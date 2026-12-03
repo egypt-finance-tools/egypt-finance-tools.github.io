@@ -816,6 +816,14 @@
         }
 
         updateBasisButtonsUI(collateralAccrualBasis);
+
+        // v2.9.28 (§13e): the cashflow badge's initial text comes from JS,
+        // not hardcoded HTML — a fresh AR load must not read "Surplus".
+        // Surplus is the default state (matches the emerald styling); the
+        // real state is written by updateCollateralCashflow whenever the
+        // card becomes visible.
+        const badgeEl = document.getElementById('cashflow-badge');
+        if (badgeEl && typeof t === 'function') badgeEl.textContent = t(_options.getLang(), 'cashflowSurplusBadge');
     }
 
     function setAccrualBasisExternal(basis) {
