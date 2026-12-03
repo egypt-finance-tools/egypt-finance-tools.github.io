@@ -1241,8 +1241,8 @@ html.dark #iscore-table tr.iscore-row:hover td {
     }
 
     #iscore-table td {
-        padding: 0 !important;
-        border: 0 !important;
+        padding: 0;
+        border: 0;
     }
 
     td.iscore-tc-code {
@@ -1251,7 +1251,7 @@ html.dark #iscore-table tr.iscore-row:hover td {
         display: flex;
         justify-content: flex-end;
         align-items: flex-start;
-        width: auto !important;
+        width: auto;
     }
 
     td.iscore-tc-ent {
@@ -1263,9 +1263,9 @@ html.dark #iscore-table tr.iscore-row:hover td {
     td.iscore-tc-cat {
         grid-column: 1 / -1;
         grid-row: 2;
-        padding-top: 0.25rem !important;
-        text-align: start !important;
-        width: auto !important;
+        padding-top: 0.25rem;
+        text-align: start;
+        width: auto;
     }
 }
 
