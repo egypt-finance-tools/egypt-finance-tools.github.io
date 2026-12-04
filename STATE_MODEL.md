@@ -2,7 +2,7 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.51  
+**Version:** 2.9.52  
 **Last Updated:** 2026-12-04
 
 ---
@@ -44,13 +44,21 @@ stateDiagram-v2
     end note
 ```
 
-**F3 — staleness flag with zero readers (v2.9.50, undecided):** `AppState.isStale`
-is written by `markResultStale()` / `clearResultStale()` (app.js) and read by
-nothing — zero readers. The visible staleness cue (summary dimming, the
-banner on commit/change or a target switch) is driven by `markResultStale()`
-directly, not by the flag. Whether exports / history saves should be gated
-on staleness (warn-only vs block) is undecided and pending the user's
-decision; until then the flag exists but gates nothing.
+**F3 — staleness gating, warn-only (v2.9.52, user-decided 2026-12-04):** `AppState.isStale`
+is written by `markResultStale()` / `clearResultStale()` (app.js) and now HAS
+readers. The visible staleness cue (summary dimming + the banner on
+commit/change or a target switch, since v2.9.9) is unchanged; on top of it,
+a stale result is now warned about, never blocked: (1) any export/copy/print
+shows an amber warning toast instead of the success toast (new
+`staleExportWarning` key, new `.toast-warning` class); (2) the exported file
+itself carries a stale marker (`.xlsx` marker row at the end, print note at
+the top, marker line in copied summary / SS offer text); (3) the SS offer
+copy/print warn through the same flag, read via
+`window.LoanCalcApp.getState()`. Export always proceeds — warn-only by the
+user's decision ("تحذير بس"). Known limit: the flag covers the LOAN inputs
+only — editing SS-only inputs (CD amounts) after an SS calculation leaves
+the SS solution stale without setting the flag; the SS section has its own
+Calculate button and its own last-solution semantics.
 
 ---
 
@@ -64,7 +72,7 @@ decision; until then the flag exists but gates nothing.
 | **INPUT** | User is entering or editing values | Target field highlighted, real-time validation & warnings evaluated |
 | **VALID** | Required active fields have valid values | Calculate button enabled; nothing recalculates until Calculate/Enter (v2.9.9) |
 | **CALCULATED** | Calculation complete, results displayed | Summary visible, chart drawn, full amortization schedule rendered |
-| **STALE** | Inputs changed after a calculation; the shown result belongs to the old inputs | Summary dims; banner appears on commit/change or a target switch; Calculate re-runs (see the F3 note under §1 — the `isStale` flag itself gates nothing) |
+| **STALE** | Inputs changed after a calculation; the shown result belongs to the old inputs | Summary dims; banner appears on commit/change or a target switch; export/copy/print warn (amber toast + stale marker in the file); Calculate re-runs (see the F3 note under §1) |
 | **EXPORTED** | User exported calculation results | PDF/Excel generated locally, returns to `CALCULATED` |
 | **SAVED** | Calculation saved to history | Toast notification shown, record saved to `localStorage` |
 

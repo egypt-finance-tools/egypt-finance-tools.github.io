@@ -770,6 +770,10 @@ function setText(id, value) {
                 // breakdown, total interest, flat rate, reducing rate last.
                 let text = `*${t(AppState.lang, 'appTitle')} - ${t(AppState.lang, 'summaryTitle')}*\n`;
                 text += `-------------------\n`;
+                // v2.9.52 (F3, warn-only): the copied summary carries the
+                // stale marker right under its header, so a stale copy can
+                // never be pasted as current.
+                if (AppState.isStale) text += `${t(AppState.lang, 'staleExportWarning')}\n`;
                 const isAdvanced = document.getElementById('advanced-toggle').checked;
                 const heroLabel = freq === 3
                     ? t(AppState.lang, 'quarterlyInstallmentLabel')
@@ -816,7 +820,12 @@ function setText(id, value) {
                 if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
                     navigator.share({ title: t(AppState.lang, 'summaryTitle'), text: text }).catch(console.error);
                 } else {
-                    navigator.clipboard.writeText(text).then(() => { showToast(t(AppState.lang, 'toastSummaryCopied')); }).catch(() => showToast(t(AppState.lang, 'failedToCopy'), "error"));
+                    navigator.clipboard.writeText(text).then(() => {
+                        // v2.9.52 (F3, warn-only): warn instead of the
+                        // success toast when the copied numbers are stale.
+                        if (AppState.isStale) showToast(t(AppState.lang, 'staleExportWarning'), 'warning');
+                        else showToast(t(AppState.lang, 'toastSummaryCopied'));
+                    }).catch(() => showToast(t(AppState.lang, 'failedToCopy'), "error"));
                 }
             });
         }

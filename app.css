@@ -1227,6 +1227,13 @@ html.dark #message-box.toast-info {
     color: #ffffff;
 }
 
+#message-box.toast-warning,
+html.dark #message-box.toast-warning {
+    background-color: #d97706; /* amber-600 */
+    border: 1px solid #f59e0b; /* amber-500 */
+    color: #ffffff;
+}
+
 /* Exclude sticky elements from transitions to prevent scroll lag */
 .sticky-optimized,
 .sticky-optimized * {

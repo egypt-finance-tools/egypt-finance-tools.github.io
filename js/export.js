@@ -18,6 +18,13 @@ function initExport(appState, dateInputs) {
     _exportDateInputs = dateInputs;
 }
 
+// v2.9.52 (F3, warn-only): the shown result is stale when the inputs
+// changed after the last Calculate. _exportAppState is the live AppState
+// (initExport receives it by reference), so the flag is read live here.
+function isStaleResult(appState) {
+    return !!(appState && appState.isStale);
+}
+
 /**
  * Accessible polite screen-reader announcer for export actions
  * @param {string} msg - Announcement message
@@ -75,7 +82,7 @@ function loadXLSX() {
  * @param {Document} doc - iframe document
  * @param {Object} options - Cloned DOM nodes and language {summaryClone, scheduleClone, disclaimerClone, lang}
  */
-function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, disclaimerClone, lang }) {
+function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, disclaimerClone, lang, stale }) {
     const safeLang = lang === 'ar' ? 'ar' : 'en';
     const html = doc.documentElement;
     html.lang = safeLang;
@@ -173,6 +180,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         .text-purple-600, .text-purple-700, .text-purple-400 { color: #7c3aed !important; }
         @page { size: A4; margin: 1cm; }
         .no-print { display: none !important; }
+        .stale-print-note { border: 2px solid #d97706 !important; background-color: #fffbeb !important; color: #92400e !important; font-weight: bold !important; padding: 0.75rem 1rem !important; border-radius: 8px !important; margin-bottom: 1.5rem !important; text-align: center !important; font-size: 0.875rem !important; }
     `;
     head.appendChild(printStyles);
 
@@ -200,6 +208,15 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
     h2.className = 'text-xl font-bold mb-4 mt-8';
     h2.style.cssText = 'text-align: center; break-before: page; page-break-before: always;';
     h2.textContent = t(lang, 'scheduleTitle');
+
+    // v2.9.52 (F3, warn-only): the printed report carries the stale
+    // marker at the top, so a stale printout can never be presented as current.
+    if (stale) {
+        const note = doc.createElement('div');
+        note.className = 'stale-print-note';
+        note.textContent = t(lang, 'staleExportWarning');
+        container.appendChild(note);
+    }
 
     container.appendChild(summaryClone);
     if (disclaimerClone) container.appendChild(disclaimerClone);
@@ -341,12 +358,21 @@ async function printReport() {
             summaryClone,
             scheduleClone,
             disclaimerClone,
-            lang: appState.lang
+            lang: appState.lang,
+            stale: isStaleResult(appState)
         });
 
-        // Show success toast before opening print dialog so it is clearly visible as dialog opens
-        showToast(t(appState.lang, 'exportPdfSuccess'), "success");
-        announceExportStatus(t(appState.lang, 'exportPdfSuccess'));
+        // Show success toast before opening print dialog so it is clearly visible as dialog opens.
+        // v2.9.52 (F3, warn-only): a stale print still prints, but the toast
+        // warns instead of congratulating — and the printed file itself
+        // carries the marker (buildPrintReportHtmlDocument, below).
+        if (isStaleResult(appState)) {
+            showToast(t(appState.lang, 'staleExportWarning'), 'warning');
+            announceExportStatus(t(appState.lang, 'staleExportWarning'));
+        } else {
+            showToast(t(appState.lang, 'exportPdfSuccess'), "success");
+            announceExportStatus(t(appState.lang, 'exportPdfSuccess'));
+        }
 
         // Allow UI to repaint toast and restore button state before browser modal print dialog pauses JS execution
         setTimeout(() => {
@@ -515,7 +541,15 @@ async function exportExcel() {
         );
 
         // 3b. Combine All Data
+        // v2.9.52 (F3, warn-only): a stale export still exports, but the
+        // file carries its own marker row at the very end — appended, never
+        // inserted, so no existing cell moves and the fresh golden (143
+        // cells) is untouched.
+        const stale = isStaleResult(appState);
         const ws_data = [...summaryData, scheduleTitleRow, headers, ...scheduleRows, ...assumptionsData];
+        if (stale) {
+            ws_data.push([], [t(l, 'staleExportWarning')]);
+        }
         const ws = XLSX.utils.aoa_to_sheet(ws_data);
 
         // v2.9.28 (§1.4): real Excel dates in both modes. aoa_to_sheet
@@ -554,6 +588,17 @@ async function exportExcel() {
         // Merge Schedule Title
         const schedTitleRowIdx = summaryData.length;
         ws['!merges'].push({ s: { r: schedTitleRowIdx, c: 0 }, e: { r: schedTitleRowIdx, c: lastCol } });
+
+        // v2.9.52 (F3): merge + style the stale marker row (the last row
+        // of ws_data when stale; absent when fresh).
+        if (stale) {
+            const markerRowIdx = ws_data.length - 1;
+            ws['!merges'].push({ s: { r: markerRowIdx, c: 0 }, e: { r: markerRowIdx, c: lastCol } });
+            const markerCell = ws[XLSX.utils.encode_cell({ r: markerRowIdx, c: 0 })];
+            if (markerCell) {
+                markerCell.s = { font: { bold: true }, fill: { fgColor: { rgb: 'FFF3CD' } }, alignment: { horizontal: isRTL ? 'right' : 'left' } };
+            }
+        }
 
         // 5. STYLES & FORMATS
         const centerBoldStyle = { alignment: { horizontal: "center", vertical: "center" }, font: { bold: true, sz: 14 } };
@@ -612,8 +657,14 @@ async function exportExcel() {
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, "Loan Calculation");
         XLSX.writeFile(wb, `Loan_Calculation_${Date.now()}.xlsx`);
-        showToast(t(appState.lang, 'exportXlsxSuccess'), "success");
-        announceExportStatus(t(appState.lang, 'exportXlsxSuccess'));
+        // v2.9.52 (F3, warn-only): warn instead of congratulating when stale.
+        if (stale) {
+            showToast(t(appState.lang, 'staleExportWarning'), 'warning');
+            announceExportStatus(t(appState.lang, 'staleExportWarning'));
+        } else {
+            showToast(t(appState.lang, 'exportXlsxSuccess'), "success");
+            announceExportStatus(t(appState.lang, 'exportXlsxSuccess'));
+        }
 
     } catch (e) {
         console.error(e);

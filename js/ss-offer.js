@@ -28,6 +28,16 @@
     // --- SS-offer seam (Phase 5, v2.9.47) ---
     const { getLastSolution, getLastInputs, getLang } = window.SelfSufficientOfferContext;
 
+    // v2.9.52 (F3, warn-only): the offer copies the last SS solution,
+    // computed at the last Calculate — if the loan inputs changed since,
+    // the offer is stale. Read through the LoanCalcApp seam (app.js IIFE);
+    // the guard covers the load order (this file loads before app.js), and
+    // the read happens at click time, when app.js is loaded.
+    function isLoanResultStale() {
+        const app = window.LoanCalcApp;
+        return !!(app && app.getState && app.getState().isStale);
+    }
+
 /**
  * Copy formatted client offer to clipboard (WhatsApp/Email friendly)
  */
@@ -42,6 +52,9 @@ function copySelfSufficientOffer() {
     const lang = getLang();
     const isAr = lang === 'ar';
     const curr = isAr ? 'ج.م' : 'EGP';
+    // v2.9.52 (F3, warn-only): stale if the loan inputs changed since the
+    // last Calculate — the copied offer and its toast say so.
+    const stale = isLoanResultStale();
 
     const cd1Total = inp.validCd1s.reduce((sum, c) => sum + (c.amount || 0), 0);
     const cd1Rate = inp.maxCd1Rate || 0;
@@ -126,6 +139,13 @@ Date: ${dateStr}
 *Indicative proposal based on prevailing bank interest rates and tariffs.`;
     }
 
+    if (stale) {
+        // F3 (v2.9.52, warn-only): the marker goes right after the Date
+        // line — '\n\n[1]' is the language-independent anchor (it occurs
+        // once, after the date, in both the AR and EN templates).
+        text = text.replace('\n\n[1]', `\n${t(lang, 'staleExportWarning')}\n\n[1]`);
+    }
+
     const copyBtn = document.getElementById('ss-copy-btn');
     const copyIcon = copyBtn?.querySelector('.ss-copy-icon');
     const checkIcon = copyBtn?.querySelector('.ss-check-icon');
@@ -139,7 +159,9 @@ Date: ${dateStr}
         if (textSpan) {
             textSpan.textContent = isAr ? 'تم النسخ!' : 'Copied!';
         }
-        showToast(t(lang, 'ssOfferCopied'), 'success');
+        // v2.9.52 (F3, warn-only): warn instead of the success toast when stale.
+        if (stale) showToast(t(lang, 'staleExportWarning'), 'warning');
+        else showToast(t(lang, 'ssOfferCopied'), 'success');
         haptic('light');
 
         setTimeout(() => {
@@ -197,7 +219,8 @@ function generateSelfSufficientHtml(params) {
     const {
         isAr, dateStr, cd1Total, cd1Rate, td2, td2Rate, totalTds,
         months, years, monthlyReturn, installment, surplus,
-        simpleAlt, netBenefit, effectiveRate, curr
+        simpleAlt, netBenefit, effectiveRate, curr,
+        stale, staleText
     } = params;
 
     const planTitle = isAr ? '1. الخطة الاستثمارية' : '1. THE INVESTMENT PLAN';
@@ -241,7 +264,7 @@ function generateSelfSufficientHtml(params) {
                 <div class="header-date">
                     <div><strong>${isAr ? 'التاريخ:' : 'Date:'}</strong> ${dateStr}</div>
                 </div>
-            </div>
+            </div>${stale ? `\n\n            <div class="stale-note">${staleText}</div>` : ''}
 
             <!-- Section 1 -->
             <div class="section-card">
@@ -324,6 +347,9 @@ function printSelfSufficientOffer() {
     const lang = getLang();
     const isAr = lang === 'ar';
     const curr = isAr ? 'ج.م' : 'EGP';
+
+    // v2.9.52 (F3, warn-only): the printed offer carries the marker too.
+    const stale = isLoanResultStale();
 
     const setSsPrintLoading = (loading) => {
         if (!printBtn) return;
@@ -509,6 +535,17 @@ function printSelfSufficientOffer() {
             border-right: 3px solid #16a34a;
             border-radius: 6px 0 0 6px;
         }
+        .stale-note {
+            background: #fffbeb;
+            color: #92400e;
+            border: 2px solid #d97706;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-align: center;
+        }
         .disclaimer {
             margin-top: 14px;
             padding-top: 10px;
@@ -526,13 +563,21 @@ function printSelfSufficientOffer() {
     body.innerHTML = generateSelfSufficientHtml({
         isAr, dateStr, cd1Total, cd1Rate, td2, td2Rate, totalTds,
         months, years, monthlyReturn, installment, surplus,
-        simpleAlt, netBenefit, effectiveRate, curr
+        simpleAlt, netBenefit, effectiveRate, curr,
+        stale, staleText: t(lang, 'staleExportWarning')
     });
 
-        // Show success toast before launching print dialog so it is visible as dialog opens
-        showToast(isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.', 'success');
+        // Show success toast before launching print dialog so it is visible as dialog opens.
+        // v2.9.52 (F3, warn-only): warn instead of congratulating when stale.
+        // One message, one guarded announce call — the if/else only picks
+        // the toast kind, so no typeof site is duplicated.
+        const printMsg = stale
+            ? t(lang, 'staleExportWarning')
+            : (isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.');
+        if (stale) showToast(printMsg, 'warning');
+        else showToast(printMsg, 'success');
         if (typeof announceExportStatus === 'function') {
-            announceExportStatus(isAr ? 'تم تجهيز العرض للطباعة.' : 'Client offer ready for print.');
+            announceExportStatus(printMsg);
         }
 
         // Allow UI to repaint toast and restore button state before browser modal print dialog pauses JS execution

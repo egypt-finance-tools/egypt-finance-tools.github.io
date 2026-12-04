@@ -401,7 +401,7 @@ function updateLangUI(lang) {
 /**
  * Shows a toast notification message
  * @param {string} message - Message to display
- * @param {string} [type='normal'] - Toast type ('normal' or 'error')
+ * @param {string} [type='normal'] - Toast type ('normal', 'error', 'success', 'info' or 'warning')
  */
 function showToast(message, type = 'normal') {
     const msgBox = document.getElementById('message-box');
@@ -437,6 +437,10 @@ function showToast(message, type = 'normal') {
         colorClasses = 'toast-success border';
     } else if (type === 'info') {
         colorClasses = 'toast-info border';
+    } else if (type === 'warning') {
+        // v2.9.52 (F3, warn-only): the stale-export warning is amber —
+        // distinct from info blue, success green and error red.
+        colorClasses = 'toast-warning border';
     } else {
         colorClasses = 'toast-normal border border-gray-700 dark:border-gray-600';
     }
