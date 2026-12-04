@@ -2,7 +2,7 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.57  
+**Version:** 2.9.58  
 **Last Updated:** 2026-12-04
 
 ---
@@ -56,6 +56,8 @@ the top, marker line in copied summary / SS offer text); (3) the SS offer
 copy/print warn through the same flag, read via
 `window.LoanCalcApp.getState()`. Export always proceeds — warn-only by the
 user's decision ("تحذير بس"). **SS-stale (v2.9.53, user-approved 2026-12-04):** the old limit is closed — a second flag `AppState.ssStale` covers the SS inputs, set by `markSsResultStale()` from SS input listeners that do not recalculate live (CD amount/redemption/rate, TD2 rate, SS loan rate/period/fees/stamp, booking + CD2 dates, add/remove CD) and cleared on SS recalculation / reset; the SS results dim and an SS banner (same `staleResult` text) appears, and the SS offer copy/print warn when EITHER flag is stale (same `staleExportWarning` marker). The loan flag covers the LOAN inputs only; the SS flag covers the SS inputs. No new translation keys (parity stays 419/419).
+
+**Print (v2.9.58, user-approved 2026-12-04):** the Print button clones summary + schedule into an iframe with its own printStyles; the schedule page break is CONDITIONAL — `applyConditionalScheduleBreak` (export.js, exposed on `window`) measures the print document against one A4 page (1,047px) and drops the `break-before: page` on `#print-schedule-title` only when summary + schedule fit on one page, so short loans print on one page while long schedules keep page 1 summary-only (the user often prints the summary alone). The grey canvas was the app CSS (`html` background #f9fafb, print only reset `body`); both print paths now force `html` white. Ctrl+P (`@media print` in app.css) hides the nav, `#visuals-section` (chart + export buttons), `#copy-summary-btn`, `#close-schedule-btn`, and the toast (`#message-box` — the old `#toast` selector matched nothing), and forces light ink for the summary + schedule. Print numbers are end-aligned (only the No. column stays centred). The `thead` #f3f4f6 band and the assumptions #f9fafb box are intentional and stay.
 
 ---
 

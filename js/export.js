@@ -76,6 +76,28 @@ function loadXLSX() {
     return xlsxLoadPromise;
 }
 
+// v2.9.58: A4 printable geometry (96 CSS px per inch). The schedule
+// heading's page break is CONDITIONAL — the user often prints the summary
+// alone (page 1 only), so a long schedule must still start on a fresh
+// page; but when summary + schedule fit on one A4 page the break wastes
+// half a page. Measure the print document's total height against one
+// A4 page's printable height and drop the break only when everything
+// fits. Any measurement failure keeps the break (pre-v2.9.58 behaviour).
+const PRINT_PAGE_CONTENT_HEIGHT_PX = 1047; // A4 297mm minus 2x1cm @page margins
+const PRINT_MEASURE_WIDTH_PX = 718; // A4 210mm minus 2x1cm @page margins
+function applyConditionalScheduleBreak(doc) {
+    if (!doc) return false;
+    const h2 = doc.getElementById('print-schedule-title');
+    if (!h2) return false;
+    let fits = false;
+    try { fits = doc.body.scrollHeight <= PRINT_PAGE_CONTENT_HEIGHT_PX; } catch (e) { fits = false; }
+    if (fits) {
+        h2.style.breakBefore = '';
+        h2.style.pageBreakBefore = '';
+    }
+    return fits;
+}
+
 /**
  * Constructs and styles the printable HTML document inside the print iframe
  * Separates print DOM generation and CSS layout from print execution.
@@ -91,7 +113,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
 
     const head = doc.head;
     const meta = doc.createElement('meta');
-    meta.charset = 'UTF-8';
+    meta.setAttribute('charset', 'UTF-8');
     head.appendChild(meta);
 
     const title = doc.createElement('title');
@@ -105,6 +127,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
     const printStyles = doc.createElement('style');
     printStyles.textContent = `
         body { background-color: white !important; color: black !important; padding: 2rem; font-family: system-ui; }
+        html { background-color: #ffffff !important; }
         .print-container { max-width: 800px; margin: 0 auto; display: block; }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         #summary-section { background: white !important; border: 2px solid #000; border-radius: 12px; color: black !important; box-shadow: none !important; margin-bottom: 2rem; }
@@ -157,6 +180,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
             text-align: center !important; 
         }
         tbody td { border-bottom: 1px solid #e5e7eb !important; padding: 6px 8px !important; text-align: center !important; }
+        thead th:not(:first-child), tbody td:not(:first-child) { text-align: end !important; }
         table th.hidden, table td.hidden { display: table-cell !important; }
         .info-icon,
         #period-reconcile-card,
@@ -205,6 +229,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
 
     // Add Header
     const h2 = doc.createElement('h2');
+    h2.id = 'print-schedule-title';
     h2.className = 'text-xl font-bold mb-4 mt-8';
     h2.style.cssText = 'text-align: center; break-before: page; page-break-before: always;';
     h2.textContent = t(lang, 'scheduleTitle');
@@ -361,6 +386,26 @@ async function printReport() {
             lang: appState.lang,
             stale: isStaleResult(appState)
         });
+
+        // v2.9.58: conditional schedule break — size the iframe to the
+        // A4 printable width so the measurement matches the printed
+        // layout, wait for the cloned stylesheets, measure, restore.
+        // Any failure keeps the break (the safe default).
+        try {
+            const prevFrameWidth = frame.style.width;
+            frame.style.width = PRINT_MEASURE_WIDTH_PX + 'px';
+            await new Promise(resolve => {
+                let done = false;
+                const finish = () => { if (!done) { done = true; resolve(); } };
+                try {
+                    if (doc.readyState === 'complete') finish();
+                    else frame.addEventListener('load', finish, { once: true });
+                } catch (e) { finish(); }
+                setTimeout(finish, 500);
+            });
+            applyConditionalScheduleBreak(doc);
+            frame.style.width = prevFrameWidth;
+        } catch (e) { /* keep the break */ }
 
         // Show success toast before opening print dialog so it is clearly visible as dialog opens.
         // v2.9.52 (F3, warn-only): a stale print still prints, but the toast
@@ -683,11 +728,13 @@ window.printReport = printReport;
 window.exportExcel = exportExcel;
 window.loadXLSX = loadXLSX;
 window.buildPrintReportHtmlDocument = buildPrintReportHtmlDocument;
+window.applyConditionalScheduleBreak = applyConditionalScheduleBreak;
 window.ExportManager = {
     init: initExport,
     printReport,
     exportExcel,
     loadXLSX,
-    buildPrintReportHtmlDocument
+    buildPrintReportHtmlDocument,
+    applyConditionalScheduleBreak
 };
 })();

@@ -3600,7 +3600,7 @@ html.dark .freq-notice-badge {
     #install-button,
     .back-to-top,
     .global-toolbar,
-    #toast,
+    #message-box,
     .modal,
     #iscore-modal,
     #about-modal,
@@ -3609,9 +3609,15 @@ html.dark .freq-notice-badge {
     .desktop-calendar,
     #desktop-cal,
     .tooltip,
+    .tutorial-tooltip,
     .stamp-tooltip,
     #mobile-bottom-bar,
-    .ux-tenor-chips-container {
+    .ux-tenor-chips-container,
+    nav,
+    #nav-placeholder,
+    #visuals-section,
+    #copy-summary-btn,
+    #close-schedule-btn {
         display: none !important;
     }
 
@@ -3631,6 +3637,9 @@ html.dark .freq-notice-badge {
         background: #ffffff !important;
         color: #111827 !important;
     }
+    html {
+        background-color: #ffffff !important;
+    }
     .dark body, body.dark {
         background: #ffffff !important;
         color: #111827 !important;
@@ -3638,6 +3647,33 @@ html.dark .freq-notice-badge {
     * {
         box-shadow: none !important;
         text-shadow: none !important;
+    }
+    /* v2.9.58: force light ink for the summary + schedule in print.
+       Dark-theme text colours survive while backgrounds drop, so dark
+       mode printed washed-out. Mirrors the iframe path (summary * black,
+       thead #000). */
+    #summary-section {
+        background: #ffffff !important;
+    }
+    #summary-section * {
+        color: black !important;
+    }
+    #schedule-container {
+        background: #ffffff !important;
+    }
+    #schedule-container th,
+    #schedule-container td {
+        color: #111827 !important;
+    }
+    /* v2.9.58: the assumptions panel sits OUTSIDE #summary-section, so the
+       light-ink rules above never reached it — in dark mode its text
+       printed washed-out on its (intentional) #f9fafb box. Keep the box,
+       force the ink (same grey + ink as the iframe print path). */
+    #assumptions-panel {
+        background: #f9fafb !important;
+    }
+    #assumptions-panel * {
+        color: #111827 !important;
     }
     main {
         padding-top: 0 !important;
