@@ -47,7 +47,7 @@ const PRE_CACHE = [
   './js/loan-type.js',
   './js/app.js',
   './js/ux-features.js',
-  './xlsx.mini.min.js'
+  './exceljs.min.js'
 ];
 
 // Install Event: Cache core files (best-effort - missing files won't break install)

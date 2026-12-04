@@ -6,7 +6,7 @@
 
     let _exportAppState = null;
     let _exportDateInputs = null;
-    let xlsxLoadPromise = null;
+    let excelJsLoadPromise = null;
 
 /**
  * Initialize the Export module with application state and inputs
@@ -55,25 +55,47 @@ function yieldToMain() {
 }
 
 /**
- * Lazy load XLSX library on first use
- * @returns {Promise} Resolves when XLSX is loaded
+ * Lazy load ExcelJS library on first use
+ * v2.10.0: ExcelJS replaces the old CE writer (0.20.3). The old writer
+ * silently drops ALL cell styles on write (proven 2026-12-04, even with
+ * cellStyles:true) — only number formats, merges, widths and sheet
+ * direction survived, so the exported file opened plain in real Excel.
+ * ExcelJS writes styles, so the formatted sheet the user asked for is
+ * actually formatted. Same lazy pattern as the old loader before it.
+ * @returns {Promise} Resolves when ExcelJS is loaded
  */
-function loadXLSX() {
-    if (xlsxLoadPromise) return xlsxLoadPromise;
-    if (typeof XLSX !== 'undefined') return Promise.resolve();
+function loadExcelJS() {
+    if (excelJsLoadPromise) return excelJsLoadPromise;
+    if (typeof ExcelJS !== 'undefined') return Promise.resolve();
 
-    xlsxLoadPromise = new Promise((resolve, reject) => {
+    excelJsLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = './xlsx.mini.min.js';
+        script.src = './exceljs.min.js';
         script.async = true;
         script.onload = () => resolve();
         script.onerror = () => {
-            xlsxLoadPromise = null; // Allow retry
-            reject(new Error('Failed to load XLSX library'));
+            excelJsLoadPromise = null; // Allow retry
+            reject(new Error('Failed to load ExcelJS library'));
         };
         document.head.appendChild(script);
     });
-    return xlsxLoadPromise;
+    return excelJsLoadPromise;
+}
+
+/**
+ * Download a workbook buffer as a .xlsx file (Blob + anchor click).
+ * @param {ArrayBuffer} buffer - Workbook bytes from writeBuffer()
+ * @param {string} filename - Download filename
+ */
+function downloadWorkbook(buffer, filename) {
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
 }
 
 // v2.9.58: A4 printable geometry (96 CSS px per inch). The schedule
@@ -436,6 +458,430 @@ async function printReport() {
     }
 }
 
+// v2.10.0 (ExcelJS + live formulas): restrained brand-indigo styling for
+// the sheet. One indigo header fill, one grey section fill, one amber
+// stale fill; no rainbow.
+const XL_INDIGO_FILL = 'FF4F46E5';
+const XL_GREY_FILL = 'FFF3F4F6';
+const XL_AMBER_FILL = 'FFFFF3CD';
+const XL_GRID_BORDER = 'FFD1D5DB';
+const XL_NOTE_FONT = 'FF6B7280';
+
+/**
+ * Exact replica of logic.js days360() (US 30/360) as an Excel formula.
+ * DAYS360 was REJECTED for the stub-days cell: two engines disagree on
+ * Feb-end starts (Feb 28 -> Mar 31: HyperFormula 31, LibreOffice and the
+ * app 30), so a DAYS360 stub would be engine-dependent. This formula
+ * re-implements the app's own rules (31st -> 30; Feb-end -> 30; end 31st
+ * -> 30 only when the adjusted start is 30; Feb-end end -> 30 only when
+ * the start is Feb-end) with DAY/MONTH/YEAR/EOMONTH, which are
+ * unambiguous. Verified 36/36 against days360() (see v2100 work notes).
+ * @param {string} bookCell - A1 ref of the booking-date cell
+ * @param {string} m1Cell - A1 ref of the first-installment-date cell
+ * @returns {string} Formula (no leading '=')
+ */
+function days360Formula(bookCell, m1Cell) {
+    const febEnd = (x) => 'AND(MONTH(' + x + ')=2,DAY(' + x + ')=DAY(EOMONTH(' + x + ',0)))';
+    const d1adj = 'IF(OR(DAY(' + bookCell + ')=31,' + febEnd(bookCell) + '),30,DAY(' + bookCell + '))';
+    const d2adj = 'IF(AND(DAY(' + m1Cell + ')=31,' + d1adj + '=30),30,IF(AND(' + febEnd(m1Cell) + ',' + febEnd(bookCell) + '),30,DAY(' + m1Cell + ')))';
+    return '(YEAR(' + m1Cell + ')-YEAR(' + bookCell + '))*360+(MONTH(' + m1Cell + ')-MONTH(' + bookCell + '))*30+((' + d2adj + ')-(' + d1adj + '))';
+}
+
+/**
+ * Build the loan workbook (ExcelJS): inputs block the formulas reference,
+ * summary block, live formula-driven schedule, assumptions, notes, and the
+ * F3 stale marker when stale. Every money cell is a formula whose cached
+ * result is the app's exact computed value, so the file shows the app's
+ * numbers even before Excel recalculates — and stays correct when the
+ * user edits an input in Excel.
+ *
+ * Formula map (all refs are absolute $F$ addresses in the inputs block,
+ * except schedule-relative refs):
+ * - Installment (summary): ROUND(PMT(rate*freq/12, N, -P), 2) — verified
+ *   against the app's annuityPayment to the piaster (9/9 battery cases).
+ * - Schedule date: row 1 = IF(advanced, m1, IF(freq=3, 5th of the 4th
+ *   month after booking, EDATE(booking, 1))) — the quarterly branch is
+ *   the app's getNextQuarterlyDate rule (§7.1 schedule rule), NOT the
+ *   monthly addMonthsClamped(booking, 1); later rows = EDATE(row-1 date,
+ *   (m-1)*freq) — EDATE clamps month-ends exactly like addMonthsClamped
+ *   (verified; LibreOffice confirms the leap-Feb clamp to Feb 29, which
+ *   HyperFormula 2.6 gets wrong — see v2100 notes).
+ * - Interest: row 1 advanced = ROUND(P*rate*stubDays/360, 2) (stubDays is
+ *   the days360Formula helper cell); otherwise ROUND(opening*rate*freq/12, 2).
+ * - Principal: rows before the last = MIN(installment - interest,
+ *   opening); row 1 uses the STANDARD interest (not the stub) for the
+ *   installment-minus-interest term, exactly like generateSchedule's
+ *   standardPrincipalInt; the last row = opening (reproduces the
+ *   final-installment adjustment).
+ * - Installment (schedule) = principal + interest; remaining = opening -
+ *   principal; opening (row > 1) = previous remaining.
+ * - Summary totals: total interest = SUM(interest col), total payment =
+ *   SUM(installment col), flat rate = ROUND(TI/P/(N*freq/12), 4) (the
+ *   app's FR is toFixed(2) of the percent, i.e. 4 decimals of the ratio).
+ * - Stamps are the app's computed VALUES, not formulas: the quarterly
+ *   rule (highest opening balance per quarter, multiple quarter-ends per
+ *   period, processed-quarters set) does not map cleanly to per-cell
+ *   formulas without fragile helper machinery. The summary total stamp
+ *   is still a live SUM over the stamp column.
+ *
+ * KNOWN LIMIT (also noted in the sheet): changing N in Excel updates the
+ * installment (PMT references N) but the schedule row count is fixed —
+ * re-export for a different period.
+ *
+ * @param {Object} appState - Live AppState (schedule + lastRes)
+ * @param {boolean} stale - Whether the shown result is stale (F3)
+ * @returns {ExcelJS.Workbook} The built workbook (not yet written)
+ */
+function buildLoanWorkbook(appState, stale) {
+    const l = appState.lang;
+    const res = appState.lastRes;
+    const isRTL = l === 'ar';
+    const rows = appState.schedule.rows;
+    const hasAnyStamps = rows.some(r => r.hasStamp && r.stamp > 0);
+    const isAdvanced = !!document.getElementById('advanced-toggle')?.checked;
+    const freq = res.freq || 1;
+    const appVersion = (typeof self !== 'undefined' && self.APP_VERSION) ? self.APP_VERSION : '';
+    const lastCol = hasAnyStamps ? 8 : 7;
+    const lastColLetter = hasAnyStamps ? 'H' : 'G';
+    const alignStart = isRTL ? 'right' : 'left';
+    const alignEnd = isRTL ? 'left' : 'right';
+
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Loan Calculation');
+    // NOTE: assign the complete columns array at once — pushing a plain
+    // object into ws.columns afterwards breaks the writer (it expects
+    // Column models and throws `e.equivalentTo is not a function`).
+    const cols = [
+        { width: 6 }, { width: 15 }, { width: 16 }, { width: 16 },
+        { width: 14 }, { width: 14 }, { width: 16 },
+    ];
+    if (hasAnyStamps) cols.push({ width: 14 });
+    ws.columns = cols;
+
+    const labelStyle = { font: { bold: true }, alignment: { horizontal: alignStart, vertical: 'middle' } };
+    const valueStyle = { alignment: { horizontal: 'right', vertical: 'middle' } };
+    const moneyFmt = '#,##0.00';
+    const rateFmt = '0.00%';
+    const intFmt = '0';
+    const dateFmt = 'dd/mm/yyyy';
+    const thinBorder = {
+        top: { style: 'thin', color: { argb: XL_GRID_BORDER } },
+        left: { style: 'thin', color: { argb: XL_GRID_BORDER } },
+        bottom: { style: 'thin', color: { argb: XL_GRID_BORDER } },
+        right: { style: 'thin', color: { argb: XL_GRID_BORDER } },
+    };
+    const mergeRow = (row, from, to) => { ws.mergeCells(from + row + ':' + to + row); };
+    const setLabel = (row, text) => {
+        mergeRow(row, 'A', 'E');
+        const c = ws.getCell('A' + row);
+        c.value = text;
+        c.font = labelStyle.font;
+        c.alignment = labelStyle.alignment;
+    };
+    const setValue = (row, value, numFmt) => {
+        const c = ws.getCell('F' + row);
+        c.value = value;
+        if (numFmt) c.numFmt = numFmt;
+        c.alignment = valueStyle.alignment;
+        return c;
+    };
+    const setFormula = (cell, formula, result, numFmt) => {
+        cell.value = { formula: formula, result: result };
+        if (numFmt) cell.numFmt = numFmt;
+    };
+    const sectionHeader = (row, text) => {
+        mergeRow(row, 'A', lastColLetter);
+        const c = ws.getCell('A' + row);
+        c.value = text;
+        c.font = { bold: true, size: 12 };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_GREY_FILL } };
+        c.alignment = { horizontal: alignStart, vertical: 'middle' };
+    };
+
+    // ---- Inputs block (the formulas' single source of truth) ----
+    let r = 1;
+    mergeRow(r, 'A', lastColLetter);
+    const titleCell = ws.getCell('A' + r);
+    titleCell.value = t(l, 'summaryTitle');
+    titleCell.font = { bold: true, size: 14 };
+    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    r++;
+    sectionHeader(r, t(l, 'excelInputsTitle'));
+    r++;
+
+    const inR = {};
+    const inputRow = (label, value, numFmt) => {
+        setLabel(r, label);
+        setValue(r, value, numFmt);
+        r++;
+        return r - 1;
+    };
+    inR.P = inputRow(t(l, 'loanAmountLabel'), res.P, moneyFmt);
+    inR.R = inputRow(t(l, 'interestRateLabel'), res.R / 100, rateFmt);
+    inR.N = inputRow(t(l, 'loanPeriodLabel'), res.N, intFmt);
+    inR.freq = inputRow(
+        t(l, 'frequencyLabel') + ' — ' + t(l, freq === 3 ? 'freqQuarterly' : 'freqMonthly'),
+        freq, intFmt);
+    const dateVal = _exportDateInputs?.startNative?.value || document.getElementById('start-date-native')?.value;
+    // parseISODate is a top-level function in date-utils.js, loaded before
+    // export.js by the defer order — no typeof guard (Phase 1 deleted the
+    // redundant class-(c) guards; this one would be the same).
+    const bookingDate = (dateVal && parseISODate(dateVal)) || new Date();
+    inR.book = inputRow(t(l, 'bookingDateLabel'), bookingDate, dateFmt);
+    inR.m1 = inputRow(t(l, 'firstInstDateLabel'), rows[0].rawDate, dateFmt);
+    inR.adv = inputRow(t(l, 'advancedToggle'), isAdvanced);
+    // Stub-days helper cell: always present so the Advanced toggle stays
+    // live (in non-advanced mode it is days360(booking, row-1 date)).
+    const stubCell = 'F' + r;
+    setLabel(r, t(l, 'excelStubDaysLabel'));
+    const stubFormula = days360Formula('$F$' + inR.book, '$F$' + inR.m1);
+    // days360 is a top-level function in logic.js, loaded before export.js
+    // by the defer order — no typeof guard (same Phase 1 reasoning).
+    const stubDays = days360(bookingDate, rows[0].rawDate);
+    setFormula(setValue(r, null), stubFormula, stubDays, intFmt);
+    inR.stub = r;
+    r++;
+    const stampRateVal = Number.parseFloat(document.getElementById('stamp-rate')?.value) || 0;
+    if (stampRateVal > 0) inR.stampRate = inputRow(t(l, 'stampRateLabel'), stampRateVal / 100, rateFmt);
+    const adminVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
+    if (isAdvanced) inR.adminRate = inputRow(t(l, 'adminFeesLabel'), adminVal / 100, rateFmt);
+    inputRow(t(l, 'excelVersionLabel'), appVersion ? 'v' + appVersion : '');
+    inputRow(t(l, 'excelCalcDateLabel'), new Date(), dateFmt);
+
+    // Absolute refs into the inputs block (the formulas' vocabulary).
+    const P = '$F$' + inR.P, R = '$F$' + inR.R, N = '$F$' + inR.N;
+    const FREQ = '$F$' + inR.freq, BOOK = '$F$' + inR.book, M1 = '$F$' + inR.m1;
+    const ADV = '$F$' + inR.adv, STUB = '$F$' + inR.stub;
+
+    // ---- Summary block ----
+    r++; // blank row
+    sectionHeader(r, t(l, 'summaryTitle'));
+    r++;
+    const sumR = {};
+    const summaryRow = (label, value, numFmt) => {
+        setLabel(r, label);
+        setValue(r, value, numFmt);
+        r++;
+        return r - 1;
+    };
+    sumR.P = summaryRow(t(l, 'loanAmountLabel'), { formula: P, result: res.P }, moneyFmt);
+    sumR.R = summaryRow(t(l, 'interestRateLabel'), { formula: R, result: res.R / 100 }, rateFmt);
+    sumR.N = summaryRow(t(l, 'loanPeriodLabel'), { formula: N, result: res.N }, intFmt);
+    // Installment: the live PMT formula (cached = the app's M).
+    sumR.M = summaryRow(t(l, freq === 3 ? 'quarterlyInstallmentLabel' : 'monthlyInstallmentLabel'),
+        { formula: 'ROUND(PMT(' + R + '*' + FREQ + '/12,' + N + ',-' + P + '),2)', result: res.M }, moneyFmt);
+    const M = '$F$' + sumR.M;
+    // Total interest / total payment / first installment / total stamp /
+    // final installment / end date need the schedule range, which is only
+    // known after the schedule is built: set the cached value now, then
+    // back-fill the formula (deferred list below).
+    const deferred = [];
+    sumR.TI = summaryRow(t(l, 'totalInterestLabel'), res.TI, moneyFmt);
+    sumR.total = summaryRow(t(l, 'totalSumLabel'), res.P + res.TI, moneyFmt);
+    sumR.FR = summaryRow(t(l, 'flatRateLabel'),
+        { formula: 'IF(AND(' + P + '>0,' + N + '*' + FREQ + '>0),ROUND($F$' + sumR.TI + '/' + P + '/(' + N + '*' + FREQ + '/12),4),0)',
+          result: parseFloat(res.FR || '0') / 100 }, rateFmt);
+    let feesRow = 0;
+    if (isAdvanced) {
+        const fees = (res.P * adminVal) / 100;
+        feesRow = summaryRow(t(l, 'adminFeesLabel'),
+            { formula: P + '*$F$' + inR.adminRate, result: fees }, moneyFmt);
+        summaryRow(t(l, 'netLoanLabel'),
+            { formula: P + '-$F$' + feesRow, result: res.P - fees }, moneyFmt);
+        sumR.firstInst = summaryRow(t(l, 'firstInstAmountLabel'), res.m1_Payment, moneyFmt);
+    }
+    if (res.totalStamp && res.totalStamp > 0) {
+        sumR.stamp = summaryRow(t(l, 'totalStampLabel'), res.totalStamp, moneyFmt);
+    }
+    if (isAdvanced) {
+        summaryRow(t(l, 'bookingDateLabel'), { formula: BOOK, result: bookingDate }, dateFmt);
+    }
+    sumR.finalInst = summaryRow(t(l, 'finalInstAmountLabel'), res.finalPayment, moneyFmt);
+    sumR.endDate = summaryRow(t(l, 'loanEndDateLabel'), rows[rows.length - 1].rawDate, dateFmt);
+    summaryRow(t(l, 'loanTypeLabel'),
+        t(l, appState.loanType === 'secured' ? 'loanTypeSecured' : 'loanTypeUnsecured'));
+
+    // ---- Schedule block ----
+    r++; // blank row
+    mergeRow(r, 'A', lastColLetter);
+    const schedTitleCell = ws.getCell('A' + r);
+    schedTitleCell.value = t(l, 'scheduleTitle');
+    schedTitleCell.font = { bold: true, size: 14 };
+    schedTitleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    r++;
+    const schedHeaderRow = r;
+    const headers = hasAnyStamps
+        ? [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining'), t(l, 'totalStampLabel')]
+        : [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining')];
+    headers.forEach((h, c) => {
+        const cell = ws.getCell(r, c + 1);
+        cell.value = h;
+        cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_INDIGO_FILL } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = thinBorder;
+    });
+    r++;
+    const schedFirstRow = r;
+    const schedLastRow = r + rows.length - 1;
+    rows.forEach((row, i) => {
+        const isFirst = i === 0;
+        const isLast = i === rows.length - 1;
+        const rr = r + i;
+        // No.: plain index.
+        const noCell = ws.getCell('A' + rr);
+        noCell.value = row.m;
+        noCell.numFmt = intFmt;
+        noCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        noCell.border = thinBorder;
+        // Date: row 1 = IF(advanced, m1, IF(freq=3, 5th of the 4th month
+        // after booking, EDATE(booking, 1))) — the quarterly branch is
+        // getNextQuarterlyDate (§7.1 schedule rule); later rows =
+        // EDATE(row-1 date, (m-1)*freq). EDATE clamps month-ends like
+        // addMonthsClamped (verified, incl. the leap-Feb clamp).
+        const dateCell = ws.getCell('B' + rr);
+        const dateFormula = isFirst
+            ? 'IF(' + ADV + ',' + M1 + ',IF(' + FREQ + '=3,DATE(YEAR(' + BOOK + '),MONTH(' + BOOK + ')+4,5),EDATE(' + BOOK + ',1)))'
+            : 'EDATE($B$' + schedFirstRow + ',(A' + rr + '-1)*' + FREQ + ')';
+        setFormula(dateCell, dateFormula, row.rawDate, dateFmt);
+        dateCell.border = thinBorder;
+        // Opening balance: row 1 = P; later rows = previous remaining.
+        const balCell = ws.getCell('D' + rr);
+        setFormula(balCell, isFirst ? P : 'G' + (rr - 1), row.bal, moneyFmt);
+        balCell.border = thinBorder;
+        // Interest: row 1 advanced = stub formula; otherwise the regular
+        // ROUND(opening * rate * freq/12, 2).
+        const intCell = ws.getCell('E' + rr);
+        const intFormula = isFirst
+            ? 'IF(' + ADV + ',ROUND(' + P + '*' + R + '*' + STUB + '/360,2),ROUND(D' + rr + '*' + R + '*' + FREQ + '/12,2))'
+            : 'ROUND(D' + rr + '*' + R + '*' + FREQ + '/12,2)';
+        setFormula(intCell, intFormula, row.int, moneyFmt);
+        intCell.border = thinBorder;
+        // Principal: last row = opening (final-installment adjustment);
+        // row 1 = MIN(installment - STANDARD interest, opening) — the
+        // standard interest, not the stub, exactly like
+        // generateSchedule's standardPrincipalInt; other rows =
+        // MIN(installment - interest, opening).
+        const prinCell = ws.getCell('F' + rr);
+        let prinFormula;
+        if (isLast) {
+            prinFormula = 'D' + rr;
+        } else if (isFirst) {
+            prinFormula = 'MIN(' + M + '-ROUND(' + P + '*' + R + '*' + FREQ + '/12,2),D' + rr + ')';
+        } else {
+            prinFormula = 'MIN(' + M + '-E' + rr + ',D' + rr + ')';
+        }
+        setFormula(prinCell, prinFormula, row.prin, moneyFmt);
+        prinCell.border = thinBorder;
+        // Installment = principal + interest; remaining = opening - principal.
+        const instCell = ws.getCell('C' + rr);
+        const instVal = row.inst !== undefined ? row.inst : (row.prin + row.int);
+        setFormula(instCell, 'F' + rr + '+E' + rr, instVal, moneyFmt);
+        instCell.border = thinBorder;
+        const remCell = ws.getCell('G' + rr);
+        setFormula(remCell, 'D' + rr + '-F' + rr, row.rem, moneyFmt);
+        remCell.border = thinBorder;
+        // Stamp: the app's computed VALUE (see the doc comment on
+        // buildLoanWorkbook) — the quarterly rule does not map cleanly
+        // to per-cell formulas.
+        if (hasAnyStamps) {
+            const stampCell = ws.getCell('H' + rr);
+            stampCell.value = (row.hasStamp && row.stamp > 0) ? row.stamp : '';
+            stampCell.numFmt = moneyFmt;
+            stampCell.border = thinBorder;
+        }
+    });
+    r = schedLastRow + 1;
+
+    // ---- Deferred summary formulas (schedule range now known) ----
+    deferred.push(['F' + sumR.TI, 'SUM(E' + schedFirstRow + ':E' + schedLastRow + ')']);
+    deferred.push(['F' + sumR.total, 'SUM(C' + schedFirstRow + ':C' + schedLastRow + ')']);
+    if (sumR.firstInst) deferred.push(['F' + sumR.firstInst, 'C' + schedFirstRow]);
+    if (sumR.stamp) deferred.push(['F' + sumR.stamp, 'SUM(H' + schedFirstRow + ':H' + schedLastRow + ')']);
+    deferred.push(['F' + sumR.finalInst, 'C' + schedLastRow]);
+    deferred.push(['F' + sumR.endDate, 'B' + schedLastRow]);
+    deferred.forEach(([addr, formula]) => {
+        const cell = ws.getCell(addr);
+        const cached = cell.value;
+        cell.value = { formula: formula, result: cached };
+    });
+
+    // ---- Assumptions block ----
+    // v2.9.28 (§1.5): the stamp/fees lines assert claims that are only
+    // true when the corresponding input is non-zero — omit them
+    // otherwise. The day-count line was reworded after checking
+    // logic.js: regular accrual is R/12 per period on the reducing
+    // balance; 30/360 applies only to the first period (advanced mode)
+    // and to early-settlement accrual.
+    r++; // blank row
+    mergeRow(r, 'A', lastColLetter);
+    const asmTitleCell = ws.getCell('A' + r);
+    asmTitleCell.value = t(l, 'assumptionsTitle');
+    asmTitleCell.font = { bold: true, size: 12 };
+    asmTitleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_GREY_FILL } };
+    asmTitleCell.alignment = { horizontal: alignStart, vertical: 'middle' };
+    r++;
+    const assumptionLines = [
+        [l === 'ar' ? '• طريقة احتساب الفائدة: الرصيد المتناقص (الأقساط المتساوية)' : '• Interest Calculation Method: Reducing Balance (Annuity)'],
+        [l === 'ar' ? '• احتساب الفائدة: المعدل السنوي / 12 لكل فترة على الرصيد المتناقص، والفترة الأولى بالأيام 30/360 (في الوضع المتقدم)' : '• Interest accrual: annual rate / 12 per period on the reducing balance; first period day-counted 30/360 (advanced mode)'],
+        [l === 'ar' ? '• التقريب: منزلتان عشريتان لكل قسط' : '• Rounding: 2 decimal places per installment'],
+    ];
+    if (stampRateVal > 0 && res.totalStamp > 0) {
+        assumptionLines.push([l === 'ar' ? '• الدمغة: ربع سنوية على أعلى رصيد مستحق' : '• Stamp: Quarterly on highest principal balance']);
+    }
+    if (isAdvanced && adminVal > 0) {
+        assumptionLines.push([l === 'ar' ? '• الرسوم: تُخصم مقدماً، لا يتم إطفاؤها' : '• Fees: Deducted upfront, not amortized']);
+    }
+    assumptionLines.forEach(([line]) => {
+        mergeRow(r, 'A', lastColLetter);
+        const c = ws.getCell('A' + r);
+        c.value = line;
+        c.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
+        r++;
+    });
+    r++; // blank row
+    mergeRow(r, 'A', lastColLetter);
+    const disclaimerCell = ws.getCell('A' + r);
+    disclaimerCell.value = l === 'ar'
+        ? 'هذه الحاسبة توفر تقديرات فقط. النتائج ليست موافقة نهائية على القرض.'
+        : 'This calculator provides estimates only. Results are not final loan approval.';
+    disclaimerCell.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
+    r++;
+    // Live-sheet notes: the file recalculates in Excel, and the N limit.
+    [t(l, 'excelNoteLive'), t(l, 'excelNoteN')].forEach((line) => {
+        mergeRow(r, 'A', lastColLetter);
+        const c = ws.getCell('A' + r);
+        c.value = line;
+        c.font = { italic: true, color: { argb: XL_NOTE_FONT } };
+        c.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
+        r++;
+    });
+
+    // v2.9.52 (F3): a stale export still exports, but the file carries
+    // its own marker row at the very end — appended, never inserted, so
+    // no existing cell moves. v2.10.0: the marker is now ACTUALLY styled
+    // (bold on amber), because ExcelJS writes styles — the old CE writer
+    // silently dropped the style.
+    if (stale) {
+        r++; // blank row
+        mergeRow(r, 'A', lastColLetter);
+        const markerCell = ws.getCell('A' + r);
+        markerCell.value = t(l, 'staleExportWarning');
+        markerCell.font = { bold: true };
+        markerCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_AMBER_FILL } };
+        markerCell.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
+    }
+
+    // ---- Sheet properties ----
+    ws.views = [{ rightToLeft: isRTL, state: 'frozen', ySplit: schedHeaderRow }];
+    ws.autoFilter = { from: 'A' + schedHeaderRow, to: lastColLetter + schedHeaderRow };
+    ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+    ws.pageSetup.printTitlesRow = schedHeaderRow + ':' + schedHeaderRow;
+    ws.headerFooter = { oddFooter: '&LLoan Calculator v' + appVersion + '&R&D' };
+
+    return wb;
+}
+
 /**
  * Handle Excel (.xlsx) export of loan summary, schedule, and assumptions
  */
@@ -464,7 +910,7 @@ async function exportExcel() {
 
     try {
         try {
-            await loadXLSX();
+            await loadExcelJS();
         } catch (e) {
             showToast(t(appState.lang, 'exportXlsxError'), "error");
             setXlsxLoading(false);
@@ -472,235 +918,10 @@ async function exportExcel() {
             return;
         }
 
-        const l = appState.lang;
-        const res = appState.lastRes;
-        const isRTL = l === 'ar';
-
-        // 1. Prepare Loan Summary Data
-        // Structure: [Label, "", "", "", "", Value] (Value in Col 5 for alignment)
-        const summaryData = [
-            [t(l, 'summaryTitle')], // Row 0: Title
-            [t(l, 'loanAmountLabel'), "", "", "", "", res.P],
-            [t(l, 'interestRateLabel'), "", "", "", "", res.R / 100], // Pass as decimal for % format
-            [t(l, 'loanPeriodLabel'), "", "", "", "", res.N],
-            [t(l, 'monthlyInstallmentLabel'), "", "", "", "", res.M],
-            [t(l, 'totalInterestLabel'), "", "", "", "", res.TI],
-            [t(l, 'totalSumLabel'), "", "", "", "", res.P + res.TI],
-            [t(l, 'flatRateLabel'), "", "", "", "", res.FR / 100] // Pass as decimal for % format
-        ];
-        // v2.9.28 (§1.3): kind of each summary value, parallel to
-        // summaryData — formats are keyed to the kind, not the row index,
-        // so inserting a row can never mis-format another.
-        const summaryKinds = ['text', 'currency', 'rate', 'int', 'currency', 'currency', 'currency', 'rate'];
-
-        const isAdvanced = document.getElementById('advanced-toggle')?.checked;
-        if (isAdvanced) {
-            const adminVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
-            const fees = (res.P * adminVal) / 100;
-            const netLoan = res.P - fees;
-
-            summaryData.push([t(l, 'adminFeesLabel'), "", "", "", "", fees]);
-            summaryKinds.push('currency');
-            summaryData.push([t(l, 'netLoanLabel'), "", "", "", "", netLoan]);
-            summaryKinds.push('currency');
-            summaryData.push([t(l, 'firstInstAmountLabel'), "", "", "", "", res.m1_Payment]);
-            summaryKinds.push('currency');
-
-            // Add total stamp if present
-            if (res.totalStamp && res.totalStamp > 0) {
-                summaryData.push([t(l, 'totalStampLabel'), "", "", "", "", res.totalStamp]);
-            summaryKinds.push('currency');
-            }
-
-            const dateLabelKey = isAdvanced ? 'bookingDateLabel' : 'startDateLabel';
-            const dateVal = _exportDateInputs?.startNative?.value || document.getElementById('start-date-native')?.value;
-            if (dateVal) {
-                summaryData.push([t(l, dateLabelKey), "", "", "", "", dateVal]);
-            summaryKinds.push('date');
-            }
-        }
-
-        summaryData.push([]);
-        summaryKinds.push('text');
-
-        // 2. Prepare Schedule Data
-        const scheduleTitleRow = [t(l, 'scheduleTitle')];
-
-        // Check if any rows have stamps
-        const hasAnyStamps = appState.schedule.rows.some(r => r.hasStamp && r.stamp > 0);
-
-        // Build headers - add Stamp column if stamps exist
-        const headers = hasAnyStamps
-            ? [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining'), t(l, 'totalStampLabel')]
-            : [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining')];
-
-        const scheduleRows = appState.schedule.rows.map(r => {
-            const locale = isRTL ? 'ar-EG-u-nu-latn' : 'en-US';
-            const isAdv = document.getElementById('advanced-toggle')?.checked;
-            let dateStr;
-            if (isAdv) {
-                dateStr = formatDisplayDate(r.rawDate);
-            } else {
-                dateStr = r.rawDate.toLocaleDateString(locale, { month: 'short', year: 'numeric' });
-            }
-
-            const instVal = r.inst !== undefined ? r.inst : (r.prin + r.int);
-
-            // Base row data
-            const rowData = [r.m, dateStr, Number.parseFloat(instVal.toFixed(2)), Number.parseFloat(r.bal.toFixed(2)), Number.parseFloat(r.int.toFixed(2)), Number.parseFloat(r.prin.toFixed(2)), Number.parseFloat(r.rem.toFixed(2))];
-
-            // Add stamp column if stamps exist
-            if (hasAnyStamps) {
-                rowData.push(r.hasStamp && r.stamp > 0 ? Number.parseFloat(r.stamp.toFixed(2)) : '');
-            }
-
-            return rowData;
-        });
-
-        // 3a. Prepare Assumptions Data for Audit Trail
-        // v2.9.28 (§1.5): the stamp/fees lines assert claims that are only
-        // true when the corresponding input is non-zero — omit them
-        // otherwise. The day-count line was reworded after checking
-        // logic.js: regular accrual is R/12 per period on the reducing
-        // balance; 30/360 applies only to the first period (advanced mode)
-        // and to early-settlement accrual.
-        const assumptionsData = [
-            [],
-            [t(l, 'assumptionsTitle')],
-            [l === 'ar' ? '• طريقة احتساب الفائدة: الرصيد المتناقص (الأقساط المتساوية)' : '• Interest Calculation Method: Reducing Balance (Annuity)'],
-            [l === 'ar' ? '• احتساب الفائدة: المعدل السنوي / 12 لكل فترة على الرصيد المتناقص، والفترة الأولى بالأيام 30/360 (في الوضع المتقدم)' : '• Interest accrual: annual rate / 12 per period on the reducing balance; first period day-counted 30/360 (advanced mode)'],
-            [l === 'ar' ? '• التقريب: منزلتان عشريتان لكل قسط' : '• Rounding: 2 decimal places per installment'],
-        ];
-        const stampRateVal = Number.parseFloat(document.getElementById('stamp-rate')?.value) || 0;
-        if (stampRateVal > 0 && res.totalStamp > 0) {
-            assumptionsData.push([l === 'ar' ? '• الدمغة: ربع سنوية على أعلى رصيد مستحق' : '• Stamp: Quarterly on highest principal balance']);
-        }
-        const adminFeesVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
-        if (isAdvanced && adminFeesVal > 0) {
-            assumptionsData.push([l === 'ar' ? '• الرسوم: تُخصم مقدماً، لا يتم إطفاؤها' : '• Fees: Deducted upfront, not amortized']);
-        }
-        assumptionsData.push(
-            [],
-            [l === 'ar' ? 'هذه الحاسبة توفر تقديرات فقط. النتائج ليست موافقة نهائية على القرض.' : 'This calculator provides estimates only. Results are not final loan approval.']
-        );
-
-        // 3b. Combine All Data
-        // v2.9.52 (F3, warn-only): a stale export still exports, but the
-        // file carries its own marker row at the very end — appended, never
-        // inserted, so no existing cell moves and the fresh golden (143
-        // cells) is untouched.
         const stale = isStaleResult(appState);
-        const ws_data = [...summaryData, scheduleTitleRow, headers, ...scheduleRows, ...assumptionsData];
-        if (stale) {
-            ws_data.push([], [t(l, 'staleExportWarning')]);
-        }
-        const ws = XLSX.utils.aoa_to_sheet(ws_data);
-
-        // v2.9.28 (§1.4): real Excel dates in both modes. aoa_to_sheet
-        // leaves the date strings as text (unsortable; non-advanced mode
-        // also dropped the day entirely), so overwrite the cells
-        // explicitly. Display stays dd/mm/yyyy, so the file looks the
-        // same as today's advanced-mode text.
-        const schedFirstRowIdx = summaryData.length + 2;
-        appState.schedule.rows.forEach((r, i) => {
-            ws[XLSX.utils.encode_cell({ r: schedFirstRowIdx + i, c: 1 })] = { t: 'd', v: new Date(r.rawDate), z: 'dd/mm/yyyy' };
-        });
-        const summaryDateRowIdx = summaryKinds.indexOf('date');
-        if (summaryDateRowIdx > 0) {
-            const dateCellRef = XLSX.utils.encode_cell({ r: summaryDateRowIdx, c: 5 });
-            const dateCell = ws[dateCellRef];
-            if (dateCell && typeof dateCell.v === 'string') {
-                const d = parseISODate(dateCell.v);
-                if (d) ws[dateCellRef] = { t: 'd', v: d, z: 'dd/mm/yyyy' };
-            }
-        }
-
-        // 4. MERGES
-        if (!ws['!merges']) ws['!merges'] = [];
-
-        // Determine last column based on whether stamps exist
-        const lastCol = hasAnyStamps ? 6 : 5;
-
-        // Merge Summary Title
-        ws['!merges'].push({ s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } });
-
-        // Merge Summary Rows (Label A-E) - Value is in F (Col 5)
-        for (let i = 1; i < summaryData.length - 1; i++) {
-            ws['!merges'].push({ s: { r: i, c: 0 }, e: { r: i, c: 4 } });
-        }
-
-        // Merge Schedule Title
-        const schedTitleRowIdx = summaryData.length;
-        ws['!merges'].push({ s: { r: schedTitleRowIdx, c: 0 }, e: { r: schedTitleRowIdx, c: lastCol } });
-
-        // v2.9.52 (F3): merge + style the stale marker row (the last row
-        // of ws_data when stale; absent when fresh).
-        if (stale) {
-            const markerRowIdx = ws_data.length - 1;
-            ws['!merges'].push({ s: { r: markerRowIdx, c: 0 }, e: { r: markerRowIdx, c: lastCol } });
-            const markerCell = ws[XLSX.utils.encode_cell({ r: markerRowIdx, c: 0 })];
-            if (markerCell) {
-                markerCell.s = { font: { bold: true }, fill: { fgColor: { rgb: 'FFF3CD' } }, alignment: { horizontal: isRTL ? 'right' : 'left' } };
-            }
-        }
-
-        // 5. STYLES & FORMATS
-        const centerBoldStyle = { alignment: { horizontal: "center", vertical: "center" }, font: { bold: true, sz: 14 } };
-        const labelStyle = { alignment: { horizontal: isRTL ? "right" : "left" }, font: { bold: true } };
-        // For numbers, we rely on Excel's default right alignment for numbers, but ensure format
-        const valueStyle = { alignment: { horizontal: "right" } }; // Force right
-        const headerStyle = { alignment: { horizontal: "center", vertical: "center" }, font: { bold: true }, fill: { fgColor: { rgb: "F3F4F6" } } };
-
-        // Apply Styles to Summary
-        let cell = ws[XLSX.utils.encode_cell({ r: 0, c: 0 })];
-        if (cell) cell.s = centerBoldStyle;
-
-        for (let i = 1; i < summaryData.length; i++) {
-            // Label Style
-            let lbl = ws[XLSX.utils.encode_cell({ r: i, c: 0 })];
-            if (lbl) lbl.s = labelStyle;
-
-            // Value Format & Style
-            let val = ws[XLSX.utils.encode_cell({ r: i, c: 5 })];
-            if (val) {
-                val.s = valueStyle;
-                // Apply Number Formats by kind (see summaryKinds) — never
-                // by row index. date/text rows get no number format.
-                if (typeof val.v === 'number') {
-                    const kind = summaryKinds[i];
-                    if (kind === 'rate') {
-                        val.z = '0.00%';
-                    } else if (kind === 'int') {
-                        val.z = '0';
-                    } else if (kind === 'currency') {
-                        val.z = '#,##0.00';
-                    }
-                }
-            }
-        }
-
-        // Apply Styles to Schedule Title
-        cell = ws[XLSX.utils.encode_cell({ r: schedTitleRowIdx, c: 0 })];
-        if (cell) cell.s = centerBoldStyle;
-
-        // Apply Styles to Headers
-        const headerRowIdx = schedTitleRowIdx + 1;
-        for (let c = 0; c < headers.length; c++) {
-            cell = ws[XLSX.utils.encode_cell({ r: headerRowIdx, c: c })];
-            if (cell) cell.s = headerStyle;
-        }
-
-        // 6. SETUP SHEET PROPERTIES
-        ws['!dir'] = isRTL ? 'rtl' : 'ltr';
-        // v2.9.28 (§1.2): one width per column — the base six, plus
-        // Remaining, plus Stamp when stamps exist (7 / 8 total).
-        ws['!cols'] = [{ wch: 6 }, { wch: 15 }, { wch: 15 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 15 }];
-        if (hasAnyStamps) ws['!cols'].push({ wch: 15 });
-
-        // 7. WRITE FILE
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Loan Calculation");
-        XLSX.writeFile(wb, `Loan_Calculation_${Date.now()}.xlsx`);
+        const workbook = buildLoanWorkbook(appState, stale);
+        const buffer = await workbook.xlsx.writeBuffer();
+        downloadWorkbook(buffer, `Loan_Calculation_${Date.now()}.xlsx`);
         // v2.9.52 (F3, warn-only): warn instead of congratulating when stale.
         if (stale) {
             showToast(t(appState.lang, 'staleExportWarning'), 'warning');
@@ -716,7 +937,7 @@ async function exportExcel() {
         announceExportStatus(t(appState.lang, 'exportXlsxError'));
     } finally {
         // v2.9.28 (§1.6): no deliberate delay — the spinner paints during
-        // the real work (yieldToMain + the cached XLSX load).
+        // the real work (yieldToMain + the cached ExcelJS load).
         setXlsxLoading(false);
     }
 }
@@ -725,14 +946,14 @@ async function exportExcel() {
 window.initExport = initExport;
 window.printReport = printReport;
 window.exportExcel = exportExcel;
-window.loadXLSX = loadXLSX;
+window.loadExcelJS = loadExcelJS;
 window.buildPrintReportHtmlDocument = buildPrintReportHtmlDocument;
 window.applyConditionalScheduleBreak = applyConditionalScheduleBreak;
 window.ExportManager = {
     init: initExport,
     printReport,
     exportExcel,
-    loadXLSX,
+    loadExcelJS,
     buildPrintReportHtmlDocument,
     applyConditionalScheduleBreak
 };
