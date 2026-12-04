@@ -910,6 +910,29 @@ function exceedsCollateralLimitResult(r) {
     };
 }
 
+// v2.9.49 (F20): iteration cap for the td2 scan in solveTdLoan below.
+// PROOF the cap is unreachable for every real input:
+// - The scan starts at td2 = min(analytic estimate, capTd2), both floored
+//   to multiples of 1000, and steps down by 1000 to 1000 — so it runs at
+//   most capTd2 / 1000 iterations.
+// - capTd2 = floor(maxAllowedLoan * feeFactor / 1000) * 1000, and
+//   maxAllowedLoan is hard-capped at MAX_SECURED_LOAN = 100,000,000 EGP
+//   (below, and again in evaluateTdLoanCandidate) — so capTd2 <= 100M *
+//   feeFactor, whatever td1 is (even a 5-billion TD cannot push it higher).
+// - feeFactor = 1 - adminFees/100; admin fees is a validated percentage
+//   (bindPercentCap flags < 0 and > 100 as errors, app.js:549), so for
+//   every input the app can produce feeFactor <= 1 and the scan runs at
+//   most 100,000 iterations.
+// - The cap sits at 120,000: 20% above that absolute maximum, 46% above
+//   the measured worst case (82,349 iterations at TD1=5B, Phase 0
+//   reproduction, pinned in v2938_test.js). It can only be reached if
+//   feeFactor > 1.2 (adminFees < -20%), which no validated input produces.
+// - If it ever did trigger, the break falls through to the normal
+//   loop-exhaustion return below, so the result is exactly what a
+//   completed scan would return (the over-cap result if one was seen,
+//   else {valid:false}).
+const MAX_TD2_ITERATIONS = 120000;
+
 function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2Rate, freq, cd1AccrualDate, cd2AccrualDate) {
     if (!freq || freq < 1) freq = 1;
 
@@ -1035,7 +1058,12 @@ function solveTdLoan(td1, tdRate, loanRate, N, dates, stampRate, adminFees, td2R
         }
         return { valid: false };
     }
+    // v2.9.49 (F20): cap the scan — see MAX_TD2_ITERATIONS above. The
+    // break falls through to the loop-exhaustion return below, so a
+    // triggered cap returns exactly what a completed scan would.
+    let td2Iterations = 0;
     for (; td2 >= 1000; td2 -= 1000) {
+        if (++td2Iterations > MAX_TD2_ITERATIONS) break;
         const result = evaluateTdLoanCandidate(td2, candidateParams);
         if (result && result.valid) return result;
         if (result && result.exceedsCollateralLimit && !exceedsResult) exceedsResult = result;

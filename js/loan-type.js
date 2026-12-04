@@ -332,8 +332,12 @@
 
         // Convert the period value when switching units. The conversion
         // is exact on the way back: the months value is saved before
-        // converting to quarters, and restored (if the quarters were not
-        // edited meanwhile) instead of multiplying back lossily.
+        // converting to quarters, and restored instead of multiplying
+        // back lossily — even if the quarters were edited meanwhile
+        // (v2.9.49, F5: the quarterly field is a rounded view of the
+        // months value, so an edit there cannot reconstruct the lost
+        // remainder; 10 months -> 3 quarters, edited to 4, now comes
+        // back as 10, not 12).
         if (convertPeriod && prevFreq !== f && getFormInputs().period && getFormInputs().period.value.trim() !== '') {
             const pVal = safeParseFloat(getFormInputs().period.value);
             if (!isNaN(pVal) && pVal > 0) {
@@ -342,7 +346,18 @@
                     getFormInputs().period.value = String(Math.max(1, Math.round(pVal / 3)));
                 } else if (prevFreq === 3 && f === 1) {
                     const saved = _freqState.savedPeriodMonths;
-                    if (saved != null && Math.round(saved / 3) === Math.round(pVal)) {
+                    // v2.9.49 (F5): the exact months are preserved even
+                    // when the quarters were edited meanwhile — the
+                    // quarterly field is a rounded view, so an edit
+                    // there cannot reconstruct the lost remainder.
+                    // 10 months -> 3 quarters, edited to 4, used to
+                    // come back as 12; it now comes back as the saved
+                    // 10. (The edit still drives calculations while in
+                    // quarterly mode — only the way back restores the
+                    // exact months. This changes the period ONLY in the
+                    // previously-lossy edited case; the unedited
+                    // round-trip already restored it.)
+                    if (saved != null) {
                         getFormInputs().period.value = String(Math.round(saved));
                     } else {
                         getFormInputs().period.value = String(Math.round(pVal * 3));
