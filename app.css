@@ -3624,7 +3624,8 @@ html.dark .freq-notice-badge {
     #nav-placeholder,
     #visuals-section,
     #copy-summary-btn,
-    #close-schedule-btn {
+    #close-schedule-btn,
+    #summary-final-inst-container {
         display: none !important;
     }
 
@@ -3637,6 +3638,15 @@ html.dark .freq-notice-badge {
         overflow: visible !important;
         position: static !important;
         top: auto !important;
+    }
+
+    /* v2.9.60: show the schedule in a menu-initiated print even when it is
+       closed on screen — the Print button already forces the clone visible
+       (export.js strips hidden/max-h-0/opacity-0); the native path only
+       removed max-height/overflow, so it printed no schedule at all. */
+    #schedule-container {
+        display: block !important;
+        opacity: 1 !important;
     }
 
     /* Light ink on paper. */

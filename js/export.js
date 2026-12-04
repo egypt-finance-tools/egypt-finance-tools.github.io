@@ -185,7 +185,6 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         .info-icon,
         #period-reconcile-card,
         #target-reconcile-card,
-        #summary-final-inst-note,
         #calculation-fingerprint,
         .sched-detail-row,
         button {
@@ -217,7 +216,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
     summaryClone.querySelectorAll('button').forEach(el => el.remove());
     summaryClone.querySelector('#period-reconcile-card')?.remove();
     summaryClone.querySelector('#target-reconcile-card')?.remove();
-    summaryClone.querySelector('#summary-final-inst-note')?.remove();
+    summaryClone.querySelector('#summary-final-inst-container')?.remove(); // v2.9.60: screen-only note
     summaryClone.querySelector('#calculation-fingerprint')?.remove();
 
     scheduleClone.querySelectorAll('.info-icon').forEach(el => el.remove());
@@ -737,4 +736,16 @@ window.ExportManager = {
     buildPrintReportHtmlDocument,
     applyConditionalScheduleBreak
 };
+
+// v2.9.60: Ctrl/Cmd+P runs the exact Print-button flow (the iframe clone)
+// instead of the browser's native print, so both entry points produce one
+// identical document — same curated sections, same footer, same conditional
+// break, same stale marker. The @media print block in app.css stays as the
+// fallback for menu-initiated prints, which cannot be intercepted.
+document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        window.printReport();
+    }
+});
 })();
