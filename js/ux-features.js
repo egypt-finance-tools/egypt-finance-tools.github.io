@@ -280,9 +280,12 @@
         // pill while the summary card was in view confused users (it
         // appeared and disappeared for no visible reason), so the pill
         // now shows whenever the user has scrolled down on a phone.
-        // It fades to 40% when idle instead (see armIdle below), and
-        // the page has bottom padding so it never covers the last
-        // schedule rows.
+        // It fades to 40% when idle instead (see armIdle below).
+        // v2.10.4: the 13rem phone bottom padding added in v2.10.3
+        // is removed (user feedback: it pushed the schedule up and
+        // added dead scroll space) — the idle fade is enough, so the
+        // pill may overlap the last schedule rows at max scroll;
+        // the pb-24 on <main> still clears the bottom bar.
         // v2.10.3: idle fade — after 2.5s without scroll/touch/pointer
         // input the visible pill dims to 40% (CSS .is-idle). Opacity
         // only: it stays tappable, and the 0.25s transition animates

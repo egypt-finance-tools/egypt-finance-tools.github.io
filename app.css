@@ -3876,16 +3876,10 @@ html.dark .back-to-top {
     .back-to-top { display: none !important; }
 }
 
-/* v2.10.3: the fixed back-to-top pill (bottom: 9rem, ~40px tall) sits
-   ~184px above the viewport bottom on phones and used to cover the
-   last schedule rows at max scroll. The main content gets 13rem of
-   bottom padding on phones so the last row can scroll clear of it
-   (the existing pb-24 only cleared the bottom bar). Desktop keeps
-   the Tailwind pb-24 — no pill or bar there. */
-@media (max-width: 1023px) {
-    main {
-        padding-bottom: 13rem;
-    }
-}
+/* v2.10.4: the 13rem phone bottom padding on <main> added in v2.10.3
+   is REMOVED — user feedback: it pushed the schedule up and added
+   dead scroll space for no reason. The pill already fades to 40%
+   when idle, so overlap at max scroll is acceptable; the Tailwind
+   pb-24 on <main> still clears the bottom bar. */
 
 }
