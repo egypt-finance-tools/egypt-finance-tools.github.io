@@ -547,16 +547,9 @@ function renderSsCd1List(newIdToAnimate = null) {
                 e.preventDefault();
                 e.stopPropagation();
                 haptic('light');
-                openDatePicker(matDisplay, getSsLang(), (selectedDate) => {
-                    if (selectedDate) {
-                        seedDateField(selectedDate, matNative, matDisplay);
-                        cd.maturityISO = matNative.value;
-                        syncInterestDateFromMaturityDate(cd.maturityISO);
-                        updateRemainingBadge(cd, row);
-                        const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
-                        updateTenorAdvisoryAndMatchButton(p);
-                    }
-                }, { launcher: matPickerBtn });
+                // v2.9.50 (Phase 8): the matNative 'change' listener above
+                // does the maturity sync — the helper's dispatch runs it.
+                openDatePickerFor(matDisplay, matNative, getSsLang(), { launcher: matPickerBtn });
             });
         }
 
@@ -573,13 +566,9 @@ function renderSsCd1List(newIdToAnimate = null) {
                 e.preventDefault();
                 e.stopPropagation();
                 haptic('light');
-                openDatePicker(dateDisplay, getSsLang(), (selectedDate) => {
-                    if (selectedDate) {
-                        seedDateField(selectedDate, dateNative, dateDisplay);
-                        cd.dateISO = dateNative.value;
-                        updateSelfSufficient();
-                    }
-                }, { launcher: pickerBtn });
+                // v2.9.50 (Phase 8): the dateNative 'change' listener above
+                // does the date sync — the helper's dispatch runs it.
+                openDatePickerFor(dateDisplay, dateNative, getSsLang(), { launcher: pickerBtn });
             });
         }
 
@@ -862,12 +851,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             e.preventDefault();
             e.stopPropagation();
             haptic('light');
-            openDatePicker(ssBDDisplay, getSsLang(), (selectedDate) => {
-                if (selectedDate) {
-                    seedDateField(selectedDate, ssBDNative, ssBDDisplay);
-                    ssBDNative.dispatchEvent(new Event('change'));
-                }
-            }, { launcher: ssBDPickerBtn });
+            openDatePickerFor(ssBDDisplay, ssBDNative, getSsLang(), { launcher: ssBDPickerBtn });
         });
     }
 
@@ -914,12 +898,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             e.preventDefault();
             e.stopPropagation();
             haptic('light');
-            openDatePicker(ssCD2Display, getSsLang(), (selectedDate) => {
-                if (selectedDate) {
-                    seedDateField(selectedDate, ssCD2Native, ssCD2Display);
-                    ssCD2Native.dispatchEvent(new Event('change'));
-                }
-            }, { launcher: ssCD2PickerBtn });
+            openDatePickerFor(ssCD2Display, ssCD2Native, getSsLang(), { launcher: ssCD2PickerBtn });
         });
     }
 

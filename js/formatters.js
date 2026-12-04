@@ -196,10 +196,11 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
         inputGroups[key].classList.remove('error-state');
         if (errors[key]) errors[key].classList.add('hidden');
 
-        // v2.9.9: the radios live in the Solve-for pill group now, not
-        // beside the fields — look them up by name.
-        const radio = document.querySelector(`input[name="calc-target"][value="${key}"]`);
-
+        // v2.9.50 (F4): the radios are owned by setActiveKey() in app.js —
+        // it checks the radio BEFORE calling this, and it is the only
+        // caller, so the render sync that used to live here (setting
+        // .checked on every radio) was a second writer of the same state
+        // and is gone. This function just renders the given key.
         if (key === activeKey) {
             inputGroups[key].classList.add('active-target');
             if (inputs[key]) {
@@ -208,15 +209,12 @@ function updateInputState(inputGroups, inputs, errors, activeKey, lang) {
                 // and the "Calculated" badge on its label says what it is.
                 inputs[key].placeholder = '';
             }
-            // Ensure visual sync: check the radio if it exists
-            if (radio) radio.checked = true;
         } else {
             inputGroups[key].classList.remove('active-target');
             if (inputs[key]) {
                 inputs[key].readOnly = false;
                 inputs[key].placeholder = t(lang, 'inputPlaceholder');
             }
-            if (radio) radio.checked = false;
         }
 
         // "Calculated" badge on the target field's label

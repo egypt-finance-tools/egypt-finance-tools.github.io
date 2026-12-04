@@ -1439,8 +1439,29 @@
         },
     };
 
+    /**
+     * Shared opener for a display+native date pair (v2.9.50, Phase 8):
+     * seeds the picked date into both fields and notifies native listeners,
+     * so the seven copy-paste call sites share one shape. Extra per-site
+     * work goes in onSelect; callers whose native field already has a
+     * 'change' listener (SS maturity/loan dates) pass no onSelect — the
+     * listener does their work. ES's old manual format (formatDisplayDate
+     * + formatISODate) is exactly what seedDateField writes, so it uses
+     * this too.
+     */
+    function openDatePickerFor(displayInput, nativeInput, lang, opts, onSelect) {
+        openDatePicker(displayInput, lang, (selectedDate) => {
+            if (selectedDate) {
+                seedDateField(selectedDate, nativeInput, displayInput);
+                if (nativeInput) nativeInput.dispatchEvent(new Event('change'));
+                if (typeof onSelect === 'function') onSelect(selectedDate);
+            }
+        }, opts);
+    }
+
     // Expose globally
     window.openDatePicker = openDatePicker;
+    window.openDatePickerFor = openDatePickerFor;
     window.isDatePickerOpen = () => isPickerOpen;
 
 })();

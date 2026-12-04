@@ -420,25 +420,13 @@ function showToast(message, type = 'normal') {
     }
 
     msgBox.textContent = message;
-    msgBox.style.zIndex = "100";
 
-    const isDark = document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
-    if (type === 'error') {
-        msgBox.style.backgroundColor = '#dc2626';
-        msgBox.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-    } else if (type === 'success') {
-        msgBox.style.backgroundColor = '#16a34a';
-        msgBox.style.borderColor = '#22c55e';
-    } else if (type === 'info') {
-        // v2.9.19 (F9): 'info' finally has its own colour — callers
-        // passed it and got the grey 'normal' look.
-        msgBox.style.backgroundColor = '#2563eb';
-        msgBox.style.borderColor = '#60a5fa';
-    } else {
-        msgBox.style.backgroundColor = isDark ? '#374151' : '#1f2937';
-        msgBox.style.borderColor = isDark ? '#4b5563' : '#374151';
-    }
-    msgBox.style.color = '#ffffff';
+    // v2.9.50 (Phase 8, F9): colours come ONLY from the .toast-* classes
+    // (app.css) — the inline backgroundColor/borderColor branches that
+    // duplicated them are gone, as is the duplicate zIndex (z-[100] in
+    // baseClasses below already sets it) and the inline color (the class
+    // rules and text-white already set #ffffff). The class rules carry the
+    // same values in both themes, including the dark 'normal' pair.
 
     const baseClasses = 'fixed top-24 left-0 right-0 mx-auto w-fit max-w-[90vw] z-[100] px-6 py-3 rounded-lg text-white font-medium shadow-2xl text-sm text-center transition duration-300 ease-out transform';
 
@@ -871,6 +859,19 @@ function closeScheduleUI() {
     BackHandler.pop('schedule-container');
 }
 
+
+// v2.9.50 (Phase 8): the M3 switch thumbs are byte-identical in all three
+// switches, so they live once in <template id="tpl-m3-switch-thumb"> and
+// are cloned in at load. Runs at script execution (deferred — the DOM is
+// parsed); the thumb circle itself is CSS, so the switch renders even
+// before the clone — only the tiny inner icons pop in.
+(function fillSwitchThumbs() {
+    const tpl = document.getElementById('tpl-m3-switch-thumb');
+    if (!tpl) return;
+    document.querySelectorAll('.m3-switch-thumb').forEach((thumb) => {
+        if (thumb.childElementCount === 0) thumb.appendChild(tpl.content.cloneNode(true));
+    });
+})();
 
 // Early localization pass: translates DOM immediately upon parsing rather than waiting for window.load
 // This completely eliminates the Flash of Untranslated Content (FOUC) and blank text in Arabic layout

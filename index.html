@@ -200,7 +200,17 @@
          <svg ...><use href="#icon-check"/></svg> with their own classes
          and stroke-width (2 vs 2.5); the path carries fill/stroke/linecaps.
          v2.9.35: #sym-sun / #sym-moon added the same way (theme toggle + menu). -->
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-switch-off" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="2" rx="1" fill="currentColor"/></symbol><symbol id="icon-switch-on" viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="sym-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol><symbol id="sym-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol></defs></svg>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="icon-landmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v4"/><path d="M12 14v4"/><path d="M16 14v4"/></symbol><symbol id="icon-switch-off" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="2" rx="1" fill="currentColor"/></symbol><symbol id="icon-switch-on" viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="sym-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></symbol><symbol id="sym-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol></defs></svg>
+    <!-- v2.9.50 (Phase 8): shared modal shells — the overlay and the
+         drag handle are byte-identical in all four modals; cloned in
+         by modals.js at load (modals are hidden until opened, so
+         there is no first-paint risk). -->
+    <template id="tpl-modal-overlay"><div class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out"></div></template>
+    <template id="tpl-modal-drag-handle"><div class="modal-drag-handle md:hidden" aria-hidden="true"><div class="modal-drag-bar"></div></div></template>
+    <!-- v2.9.50 (Phase 8): shared M3 switch thumb — cloned into each
+         .m3-switch-thumb by ui.js at load (the three markups were
+         byte-identical here). -->
+    <template id="tpl-m3-switch-thumb"><svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg><svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg></template>
 
     <button id="install-button"
         class="hidden fixed bottom-6 right-6 z-50 bg-indigo-600 text-white px-5 py-3 rounded-full shadow-xl font-bold flex items-center gap-2 hover:bg-indigo-700 hover:scale-105 transition-all">
@@ -669,15 +679,26 @@
                                 <button type="button" class="ux-tenor-chip" data-tenor="120" data-lang-key="tenor120">120m</button>
                             </div>
                             <script>
+                                // v2.9.50 (Phase 8): the tenor chips are translated
+                                // from translations.js (tenor12...tenor120) via the
+                                // data-lang-key on each chip — the hardcoded Arabic
+                                // array that used to live here is gone. This script
+                                // stays inline ON PURPOSE: it runs at parse time,
+                                // before first paint, so Arabic chips never flash
+                                // their English labels (the same reason the viewport
+                                // script above stays inline). translations.js loads
+                                // synchronously in <head>, so window.t exists here.
                                 (function () {
                                     try {
                                         var _l = localStorage.getItem('language') || (navigator.language.startsWith('ar') ? 'ar' : 'en');
-                                        if (_l === 'ar') {
+                                        if (_l === 'ar' && window.t) {
                                             var _w = document.getElementById('ux-tenor-chips-wrapper');
                                             if (_w) {
                                                 var _c = _w.children;
-                                                var _s = ['12ش','24ش','36ش','48ش','60ش','72ش','84ش','96ش','108ش','120ش'];
-                                                for (var _i = 0; _i < _c.length; _i++) { _c[_i].textContent = _s[_i]; }
+                                                for (var _i = 0; _i < _c.length; _i++) {
+                                                    var _k = _c[_i].getAttribute('data-lang-key');
+                                                    if (_k) _c[_i].textContent = window.t('ar', _k);
+                                                }
                                             }
                                         }
                                     } catch (e) {}
@@ -758,10 +779,7 @@
                                 <div class="m3-switch-wrapper" dir="ltr">
                                     <input type="checkbox" id="advanced-toggle" class="sr-only m3-switch-input">
                                     <div class="m3-switch-track m3-switch-purple">
-                                        <div class="m3-switch-thumb">
-                                            <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
-                                            <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
-                                        </div>
+                                        <div class="m3-switch-thumb"></div>
                                     </div>
                                 </div>
                             </label>
@@ -886,10 +904,7 @@
                             <label for="early-settlement-toggle" class="m3-switch-wrapper cursor-pointer" dir="ltr">
                                 <input type="checkbox" id="early-settlement-toggle" class="sr-only m3-switch-input">
                                 <div class="m3-switch-track m3-switch-amber">
-                                    <div class="m3-switch-thumb">
-                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
-                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
-                                    </div>
+                                    <div class="m3-switch-thumb"></div>
                                 </div>
                             </label>
                         </div>
@@ -1043,10 +1058,7 @@
                             <label for="self-sufficient-toggle" class="m3-switch-wrapper cursor-pointer" dir="ltr">
                                 <input type="checkbox" id="self-sufficient-toggle" class="sr-only m3-switch-input">
                                 <div class="m3-switch-track m3-switch-green">
-                                    <div class="m3-switch-thumb">
-                                        <svg class="m3-switch-icon-off" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-off"/></svg>
-                                        <svg class="m3-switch-icon-on" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-switch-on"/></svg>
-                                    </div>
+                                    <div class="m3-switch-thumb"></div>
                                 </div>
                             </label>
                         </div>
@@ -1665,27 +1677,14 @@
     <!-- i-Score Codes Directory (DPID Lookup) Modal -->
     <div id="iscore-modal" role="dialog" aria-modal="true" aria-labelledby="iscore-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
-        <div class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out"></div>
         <div class="modal-container overflow-hidden flex flex-col transform transition-all duration-300 ease-out translate-y-full md:translate-y-0 md:opacity-0 md:scale-95 pb-safe">
             <!-- Mobile Drag Handle -->
-            <div class="modal-drag-handle md:hidden" aria-hidden="true">
-                <div class="modal-drag-bar"></div>
-            </div>
 
             <!-- Pinned Header: Title, CSV Export, Close Button -->
             <div class="px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between flex-shrink-0 bg-white dark:bg-gray-800 z-10">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="w-8 h-8 rounded-full bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 21h18"/>
-                            <path d="M3 10h18"/>
-                            <path d="M5 6l7-3 7 3"/>
-                            <path d="M4 10v11"/>
-                            <path d="M20 10v11"/>
-                            <path d="M8 14v4"/>
-                            <path d="M12 14v4"/>
-                            <path d="M16 14v4"/>
-                        </svg>
+                        <svg class="w-5 h-5" viewBox="0 0 24 24"><use href="#icon-landmark"/></svg>
                     </div>
                     <div class="truncate">
                         <h3 id="iscore-modal-title" class="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight truncate" data-lang-key="iscoreDirTitle">
@@ -1828,15 +1827,9 @@
 
     <div id="about-modal" role="dialog" aria-modal="true" aria-labelledby="about-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
-        <div
-            class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out">
-        </div>
         <div class="modal-container md:max-w-md overflow-hidden flex flex-col max-h-[85vh] md:max-h-[88vh] transform transition-all duration-300 ease-out translate-y-full md:translate-y-0 md:opacity-0 md:scale-95 pb-safe"
             style="max-height: 85vh; max-height: 85dvh; padding-bottom: env(safe-area-inset-bottom);">
             <!-- Mobile Drag Handle: Placed in its own flow row above header, never overlaps -->
-            <div class="modal-drag-handle md:hidden" aria-hidden="true">
-                <div class="modal-drag-bar"></div>
-            </div>
 
             <!-- Pinned Header: Title & Close Button (Always on the right in both RTL and LTR) -->
             <div class="px-5 py-2 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between flex-shrink-0" dir="ltr">
@@ -1957,15 +1950,9 @@
     <!-- App Guide Modal -->
     <div id="whats-new-modal" role="dialog" aria-modal="true" aria-labelledby="whats-new-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
-        <div
-            class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out">
-        </div>
         <div class="modal-container md:max-w-lg overflow-hidden transform transition-all duration-300 ease-out translate-y-full md:translate-y-0 md:opacity-0 md:scale-95 pb-safe h-[82vh] md:h-[580px] max-h-[85vh] md:max-h-[580px] flex flex-col">
             
             <!-- Mobile Drag Handle: Placed in its own flow row above header, never overlaps -->
-            <div class="modal-drag-handle md:hidden" aria-hidden="true">
-                <div class="modal-drag-bar"></div>
-            </div>
 
             <!-- Modal Header (Always on the right in both RTL and LTR) -->
             <div class="px-5 pt-2 pb-3 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between flex-shrink-0" dir="ltr">
@@ -2034,7 +2021,7 @@
 
                     <!-- Feature: i-Score -->
                     <div class="p-3 bg-gray-50 dark:bg-gray-800/60 rounded-xl border border-gray-200 dark:border-gray-700/60 flex gap-3 items-start">
-                        <div class="p-2 rounded-lg bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 flex-shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 6l7-3 7 3"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 10v11"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 10v11"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v4"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 14v4"/></svg></div>
+                        <div class="p-2 rounded-lg bg-teal-100 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 flex-shrink-0"><svg class="w-4 h-4" viewBox="0 0 24 24"><use href="#icon-landmark"/></svg></div>
                         <div class="space-y-0.5">
                             <h4 class="text-xs font-bold text-gray-900 dark:text-gray-100" data-lang-key="featIscoreTitle">i-Score Codes Directory</h4>
                             <p class="text-xs text-gray-600 dark:text-gray-400 leading-relaxed" data-lang-key="featIscoreDesc">Search 1,081 entity codes (DPID) — banks, microfinance and more — filter by category and export the list as CSV.</p>
@@ -2073,15 +2060,9 @@
 
     <div id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title"
         class="modal pointer-events-none fixed w-full h-full top-0 left-0 flex items-end justify-center md:items-center z-50">
-        <div
-            class="modal-overlay fixed inset-0 bg-gray-900/50 backdrop-blur-md opacity-0 transition-opacity duration-300 ease-out">
-        </div>
         <div class="modal-container md:max-w-lg overflow-y-auto scrollbar-hide transform transition-all duration-300 ease-out translate-y-full md:translate-y-0 md:opacity-0 md:scale-95 pb-safe"
             style="max-height: 80vh; padding-bottom: env(safe-area-inset-bottom);">
             <!-- Mobile Drag Handle: Placed in its own flow row above header, never overlaps -->
-            <div class="modal-drag-handle md:hidden" aria-hidden="true">
-                <div class="modal-drag-bar"></div>
-            </div>
 
             <div class="modal-content pt-2 pb-6 text-left px-6">
                 <div

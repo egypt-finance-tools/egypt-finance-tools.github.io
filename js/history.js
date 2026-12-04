@@ -178,14 +178,14 @@
 
         const getLang = () => (options.getLang ? options.getLang() : (document.documentElement.lang || 'en'));
         const doHaptic = (type) => { haptic(type); };
-        const doModal = (el, show) => { toggleModal(el, show); };
+        const doModal = (el, show, options) => { toggleModal(el, show, options); };
 
         if (historyBtn && historyModal) {
             historyBtn.addEventListener('click', () => {
                 doHaptic('light');
                 const history = loadHistory();
                 renderHistoryList(history, getLang());
-                doModal(historyModal, true);
+                doModal(historyModal, true, { backdropClose: true });
             });
 
             if (closeHistory) {
@@ -195,12 +195,6 @@
                 });
             }
 
-            historyModal.addEventListener('click', (e) => {
-                if (e.target === historyModal || e.target.classList.contains('modal-overlay')) {
-                    doHaptic('light');
-                    doModal(historyModal, false);
-                }
-            });
 
             if (historyList) {
                 historyList.addEventListener('click', (e) => {

@@ -28,6 +28,10 @@
         // v2.9.19 (F3): stale is a boolean state, not just a CSS class.
         // markResultStale() sets it; clearResultStale() clears it.
         isStale: false,
+        // v2.9.50 (F6): date-field validity, keyed by input id — written by
+        // dateinput.js through the LoanCalcApp seam, read in appCalculate
+        // and reset. Not a DOM expando on the input element.
+        dateValid: {},
         schedule: []
     };
 
@@ -583,13 +587,7 @@ function setText(id, value) {
                     e.preventDefault();
                     e.stopPropagation();
                     haptic('light');
-                    openDatePicker(dateInputs.startDisplay, AppState.lang, (selectedDate) => {
-                        if (selectedDate) {
-                            // Sync to native input for form compatibility
-                            seedDateField(selectedDate, dateInputs.startNative, dateInputs.startDisplay);
-                            dateInputs.startNative.dispatchEvent(new Event('change'));
-                        }
-                    }, { launcher: startPickerBtn });
+                    openDatePickerFor(dateInputs.startDisplay, dateInputs.startNative, AppState.lang, { launcher: startPickerBtn });
                 });
             }
         }
@@ -614,12 +612,7 @@ function setText(id, value) {
                     const minDateObj = grantDateISO ? new Date(grantDateISO + 'T00:00:00') : null;
                     const opts = { launcher: firstPickerBtn };
                     if (minDateObj) opts.minDate = minDateObj;
-                    openDatePicker(dateInputs.firstDisplay, AppState.lang, (selectedDate) => {
-                        if (selectedDate) {
-                            seedDateField(selectedDate, dateInputs.firstNative, dateInputs.firstDisplay);
-                            dateInputs.firstNative.dispatchEvent(new Event('change'));
-                        }
-                    }, opts);
+                    openDatePickerFor(dateInputs.firstDisplay, dateInputs.firstNative, AppState.lang, opts);
                 });
             }
         }
@@ -1217,18 +1210,18 @@ function setText(id, value) {
         // Check both the native value (for arrow-key nav) AND the display field's red-state
         // (which persists when the typed value failed validation but nativeInput kept its last good value).
         if (isAdvanced) {
-            // v2.9.19 (F6): validity is a boolean on the input
-            // (dateInputs.firstDisplay._dateValid, set by the date
-            // validator), not the 'text-red-500' presentation class.
+            // v2.9.50 (F6): validity is AppState.dateValid (keyed by input
+            // id, written by the date validator), not the 'text-red-500'
+            // presentation class.
             const firstDateInvalid =
-                dateInputs.firstDisplay._dateValid === false ||
+                AppState.dateValid[dateInputs.firstDisplay.id] === false ||
                 (dateInputs.firstNative.value && dateInputs.startNative.value &&
                     dateInputs.firstNative.value < dateInputs.startNative.value);
             if (firstDateInvalid) {
                 showToast(t(AppState.lang, 'errorFirstInstBeforeBooking'), 'error');
                 haptic('error');
                 dateInputs.firstDisplay.classList.add('text-red-500');
-                dateInputs.firstDisplay._dateValid = false;
+                AppState.dateValid[dateInputs.firstDisplay.id] = false;
                 return;
             }
         }
@@ -1364,12 +1357,9 @@ function setText(id, value) {
             if (periodEqualizeBtn && !periodEqualizeBtn._boundClick) {
                 periodEqualizeBtn._boundClick = true;
                 periodEqualizeBtn.addEventListener('click', () => {
-                    const instRadio = document.querySelector('input[name="calc-target"][value="installment"]');
-                    if (instRadio) {
-                        instRadio.checked = true;
-                        AppState.activeKey = 'installment';
-                        updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
-                    }
+                    // v2.9.50 (F4): switch the target through setActiveKey,
+                    // the single writer of the solve-for radios.
+                    setActiveKey('installment');
                     if (AppState.lastRes && AppState.lastRes.equalM) {
                         formInputs.installment.value = displayFmt(AppState.lastRes.equalM);
                     }
@@ -1587,7 +1577,7 @@ function setText(id, value) {
         }
         if (dateInputs.firstDisplay) {
             dateInputs.firstDisplay.classList.remove('text-red-500');
-            dateInputs.firstDisplay._dateValid = true;
+            AppState.dateValid[dateInputs.firstDisplay.id] = true;
         }
 
         const advToggle = document.getElementById('advanced-toggle');
@@ -1610,11 +1600,9 @@ function setText(id, value) {
         const stampRateInput = document.getElementById('stamp-rate');
         if (stampRateInput) stampRateInput.value = '0.2';
 
-        // Reset radio button state
-        AppState.activeKey = 'installment';
-        const defaultRadio = document.querySelector('input[name="calc-target"][value="installment"]');
-        if (defaultRadio) defaultRadio.checked = true;
-        updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+        // Reset radio button state (v2.9.50, F4: through setActiveKey,
+        // the single writer of the solve-for radios)
+        setActiveKey('installment');
         clearResultStale();
 
         Object.values(errorLabels).forEach(e => {
@@ -1660,11 +1648,9 @@ function setText(id, value) {
             HistoryManager.init({
                 getLang: () => AppState.lang,
                 onRestore: (item) => {
-                    AppState.activeKey = item.activeKey || 'installment';
-                    const radio = document.querySelector(`input[name="calc-target"][value="${AppState.activeKey}"]`);
-                    if (radio) radio.checked = true;
-
-                    updateInputState(inputGroups, formInputs, errorLabels, AppState.activeKey, AppState.lang);
+                    // v2.9.50 (F4): restore the target through setActiveKey,
+                    // the single writer of the solve-for radios.
+                    setActiveKey(item.activeKey || 'installment');
                     formInputs.amount.value = item.values.amount;
                     formInputs.rate.value = item.values.rate;
                     formInputs.period.value = item.values.period;
@@ -1769,7 +1755,7 @@ function setText(id, value) {
         if (iscoreModal && iscoreBtn) {
             iscoreBtn.addEventListener('click', () => {
                 haptic('light');
-                toggleModal(iscoreModal, true);
+                toggleModal(iscoreModal, true, { backdropClose: true });
                 if (window.IScoreDirectory) {
                     window.IScoreDirectory.onOpen();
                 }
@@ -1780,23 +1766,14 @@ function setText(id, value) {
                     toggleModal(iscoreModal, false);
                 });
             }
-            iscoreModal.addEventListener('click', (e) => {
-                if (e.target === iscoreModal || e.target.classList.contains('modal-overlay')) {
-                    haptic('light');
-                    toggleModal(iscoreModal, false);
-                }
-            });
         }
 
         // About Modal
         const aboutModal = document.getElementById('about-modal');
         if (aboutModal) {
-            document.getElementById('about-btn').addEventListener('click', () => { haptic('light'); toggleModal(aboutModal, true); });
+            document.getElementById('about-btn').addEventListener('click', () => { haptic('light'); toggleModal(aboutModal, true, { backdropClose: true }); });
             document.getElementById('close-about').addEventListener('click', () => { haptic('light'); toggleModal(aboutModal, false); });
 
-            aboutModal.addEventListener('click', (e) => {
-                if (e.target === aboutModal || e.target.classList.contains('modal-overlay')) { haptic('light'); toggleModal(aboutModal, false); }
-            });
 
             document.getElementById('share-btn').addEventListener('click', async () => {
                 haptic('medium');
@@ -1842,6 +1819,10 @@ function setText(id, value) {
             if (closeWhatsNewBtn) closeWhatsNewBtn.addEventListener('click', dismissWhatsNew);
             if (whatsNewGotItBtn) whatsNewGotItBtn.addEventListener('click', dismissWhatsNew);
 
+            // v2.9.50 (Phase 8): this modal keeps its own backdrop handler —
+            // dismissWhatsNew() also runs a scroll fail-safe and the
+            // first-time tutorial, so the plain backdropClose option
+            // (toggleModal) does not cover it.
             whatsNewModal.addEventListener('click', (e) => {
                 if (e.target === whatsNewModal || e.target.classList.contains('modal-overlay')) {
                     dismissWhatsNew();
@@ -2075,7 +2056,11 @@ function setText(id, value) {
         validateInput,
         coreInputsFilled,
         appCalculate,
-        updateSummaryHero
+        updateSummaryHero,
+        // Phase 8 (v2.9.50, F6): date-field validity — dateinput.js writes
+        // it here (AppState.dateValid, keyed by input id); app.js reads it.
+        setDateValid: (id, valid) => { AppState.dateValid[id] = valid; },
+        getDateValid: (id) => AppState.dateValid[id]
     };
 
 })(); // End IIFE

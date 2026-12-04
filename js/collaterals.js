@@ -723,7 +723,8 @@
 
         const instRadio = document.querySelector('input[name="calc-target"][value="installment"]');
         if (instRadio && !instRadio.checked) {
-            instRadio.checked = true;
+            // v2.9.50 (F4): the checked state is set by setActiveKey, reached
+            // through the pill 'change' listener — no direct write here.
             instRadio.dispatchEvent(new Event('change', { bubbles: true }));
         }
 

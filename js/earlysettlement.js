@@ -159,13 +159,7 @@ function initEarlySettlement(appState, formInputs, animateToggleBounce, formatDa
                     const maxSettlementDate = new Date(period.endDate.getFullYear(), period.endDate.getMonth(), period.endDate.getDate() - 1);
                     options.maxDate = maxSettlementDate >= period.startDate ? maxSettlementDate : period.endDate;
                 }
-                openDatePicker(settlementDateDisplay, _esAppState?.lang || 'en', (selectedDate) => {
-                    if (selectedDate) {
-                        settlementDateDisplay.value = formatDateFn(selectedDate);
-                        settlementDateNative.value = formatISODate(selectedDate);
-                        settlementDateNative.dispatchEvent(new Event('change'));
-                    }
-                }, options);
+                openDatePickerFor(settlementDateDisplay, settlementDateNative, _esAppState?.lang || 'en', options);
             });
         }
 

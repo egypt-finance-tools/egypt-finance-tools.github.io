@@ -2,8 +2,8 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.38  
-**Last Updated:** 2026-12-03
+**Version:** 2.9.50  
+**Last Updated:** 2026-12-04
 
 ---
 
@@ -44,6 +44,14 @@ stateDiagram-v2
     end note
 ```
 
+**F3 — staleness flag with zero readers (v2.9.50, undecided):** `AppState.isStale`
+is written by `markResultStale()` / `clearResultStale()` (app.js) and read by
+nothing — zero readers. The visible staleness cue (summary dimming, the
+banner on commit/change or a target switch) is driven by `markResultStale()`
+directly, not by the flag. Whether exports / history saves should be gated
+on staleness (warn-only vs block) is undecided and pending the user's
+decision; until then the flag exists but gates nothing.
+
 ---
 
 ## 2. State Descriptions
@@ -54,8 +62,9 @@ stateDiagram-v2
 | **TUTORIAL** | First-time user sees guide tooltip | Tutorial tooltip visible pointing to calculation target, dismisses on click/auto |
 | **IDLE** | Initial state, app ready | All active fields empty, placeholders shown, export disabled |
 | **INPUT** | User is entering or editing values | Target field highlighted, real-time validation & warnings evaluated |
-| **VALID** | Required active fields have valid values | Calculation triggers automatically or calculate button is enabled |
+| **VALID** | Required active fields have valid values | Calculate button enabled; nothing recalculates until Calculate/Enter (v2.9.9) |
 | **CALCULATED** | Calculation complete, results displayed | Summary visible, chart drawn, full amortization schedule rendered |
+| **STALE** | Inputs changed after a calculation; the shown result belongs to the old inputs | Summary dims; banner appears on commit/change or a target switch; Calculate re-runs (see the F3 note under §1 — the `isStale` flag itself gates nothing) |
 | **EXPORTED** | User exported calculation results | PDF/Excel generated locally, returns to `CALCULATED` |
 | **SAVED** | Calculation saved to history | Toast notification shown, record saved to `localStorage` |
 
@@ -96,6 +105,15 @@ stateDiagram-v2
 | **Max Loan Limit** | Standard credit limits | Dynamic 90% LTV of Total Collateral |
 | **Min Rate Rule** | Standard bank rate | Must be $\ge$ Highest Collateral Rate $+ 2.0\%$ |
 | **Visual Warnings** | Standard range errors | LTV Exceeded warning & Low Rate warning |
+
+**Frequency conversion (F5, v2.9.49):** monthly→quarterly stores the exact
+months in the frequency machine's saved state, and quarterly→monthly
+restores them even when the quarters were edited meanwhile (10 months →
+3 quarters, edited to 4, comes back as 10 — it used to come back as 12).
+The unedited round-trip already restored the exact months and is
+unchanged. Trade-off: an explicit quarterly edit is honoured while in
+quarterly mode but does not survive the switch back to monthly (the saved
+months win).
 
 ---
 
@@ -145,7 +163,7 @@ The calculator uses an **Active-Field Target Selection** model:
                          └─────────────────────┘
 ```
 
-- **Target Field**: The selected pill designates the target variable (`AppState.activeKey`), set only through `setActiveKey()` (v2.9.19, F4). The pill group is the single control for this choice (v2.9.9).
+- **Target Field**: The selected pill designates the target variable (`AppState.activeKey`), set only through `setActiveKey()` (v2.9.19, F4). The pill group is the single control for this choice (v2.9.9). Since v2.9.50 (Phase 8) `setActiveKey()` is the ONLY writer of the solve-for radios — period-equalize, reset and history-restore also route through it, and `updateInputState()` no longer writes `.checked` as a "render sync".
 - **Target Styling**: Target input container becomes readonly, highlighted with an indigo active-target focus ring.
 - **Calculation Trigger**: Calculate clicked (or Enter) only. Switching the target never recalculates — the shown result belongs to the old target, so it is marked stale (v2.9.9, v2.9.11).
 
@@ -185,6 +203,12 @@ stateDiagram-v2
   1. **Card 1 (Existing CD₁s):** Multi-CD₁ dynamic table with add/delete animations.
   2. **Card 2 (New CD₂):** Certificate rate and first interest date picker.
   3. **Card 3 (Loan Terms):** Booking date, loan rate, loan period, admin fees, and stamp rate.
+- **F20 — TD solver loop cap (v2.9.49):** the td2 scan in `solveTdLoan` is
+  capped at `MAX_TD2_ITERATIONS = 120000` (top-level const in
+  `js/logic.js`). This is a safety bound, not a speedup: the scan runs at
+  most `capTd2 / 1000` iterations and `capTd2 ≤ 100M × feeFactor`, so the
+  absolute max for validated inputs is 100,000 iterations — the measured
+  worst case (82,349 iterations at TD1=5B, ~1.9s) is unchanged by the cap.
 - **F14 — advanced-only by design:** the Self-Sufficient panel only runs in advanced mode (the solver needs the advanced date/stamp inputs); this is a deliberate product rule, not a missing feature. Recorded during the #8 structural refactor (v2.9.38 inventory).
 
 ---
@@ -217,6 +241,22 @@ stateDiagram-v2
 | **Rounding Policy** | Exact 2 decimal places (piastres) | Per-installment rounding with zero rounding drift |
 | **Currency Handling** | Integer piastres internal conversion | Prevents IEEE 754 floating-point arithmetic errors |
 
+**Two different first-installment rules — DO NOT MERGE (§7.1 trap):**
+(1) the *field-default* rule — 5th of the 2nd month after booking
+(monthly) / 5th of the 4th month (quarterly) — implemented by
+`getFirstInstallmentDate` and used to pre-fill the first-installment
+date field; (2) the *schedule* rule — non-advanced `appCalculate` starts
+the schedule one month after the booking date on the same day-of-month
+(`addMonthsClamped(bookingDate, 1)`; 15 Jan → 15 Feb). They serve
+different purposes and must stay separate.
+
+**Date-field validity (F6, v2.9.50):** the old `input._dateValid` DOM
+expando is gone. Validity now lives in `AppState.dateValid`, a map keyed
+by input id, written by `js/dateinput.js` through
+`LoanCalcApp.setDateValid(id, valid)` and read by `app.js` at the
+calculate guard (`AppState.dateValid[firstDisplay.id] === false` blocks
+the calculation with the first-installment error toast).
+
 ---
 
 ## 9. Local Storage Schema
@@ -232,16 +272,60 @@ stateDiagram-v2
 
 ## 10. Automated Test Suite State
 
-The calculation engine is verified by a 100% offline unit test suite in `js/logic.test.js`:
+The money math is verified by `js/logic.test.js`: **406 assertions,
+100% passing**. The UI is covered by the jsdom suites in
+`~/workspace/.uitest/` (`run_tests.js` for the logic suite, `smoke.js`,
+`solvefor_test.js`, `v2910_test.js` … `v2950_test.js`), run against the
+served app. Every release is re-verified from the packaged zip before
+delivery (logic 406/406, all UI suites 0 FAILs).
 
-| Test Suite | Assertions | Focus Areas |
-|------------|------------|-------------|
-| **Utilities & Rounding** | 21 | `round2`, `toPiastres`, `toCurrency`, `toNum` |
-| **Dates & Day Count** | 13 | `days360`, `getQuarterKey`, calendar boundaries |
-| **Core Loan Calculations** | 25 | Installments, Loan Amount, Period, Rate, Invalid cases |
-| **Amortization Schedules** | 18 | Monthly schedules, advanced dates, quarterly stamp |
-| **Early Settlement** | 18 | Settlement balances, penalty fees, accrued interest, date period validation |
-| **Self-Sufficient TD Solver** | 20 | Single & Multi-CD₁ solving, limits, reinvestment |
-| **Monthly Backward-Compat** | 12 | Regression verification for existing standard loans |
-| **Quarterly Schedules & Solving** | 23 | Quarterly steps, broken quarters, 30/360 amortization, quarterly rate solving |
-| **Total Automated Assertions** | **360** (logic, js/logic.test.js) | **100% Passing (0 Failures)** |
+---
+
+## 11. Module Structure & Cross-File Seams (after the #8 refactor)
+
+All scripts are classic scripts in explicit `defer` order (no ES modules
+— `file://` CORS blocks them). The #8 structural refactor (v2.9.38–
+v2.9.50) split the monolith into one file per responsibility, with one
+canonical `window.*` exposure block per file (the seam contract lives in
+`~/workspace/.uitest/structural-8-seam.md`: 91 sites, 90 unique names,
+duplicates exactly `['t']`).
+
+**Files split out of `js/app.js` / the other monoliths:**
+
+| File | Split from | Holds |
+|------|-----------|-------|
+| `js/menus.js` (v2.9.42) | app.js | Theme & language menus |
+| `js/loan-type.js` (v2.9.45) | app.js | Loan-type / frequency machine (`setLoanType`, `setFrequency`) |
+| `js/datepicker-desktop.js` (v2.9.46) | datepicker.js | Desktop calendar shell |
+| `js/ss-offer.js` (v2.9.47) | selfsufficient.js | SS client offer copy / HTML / print |
+| `js/iscore-data.js` (v2.9.48) | iscore-directory.js | The 1,081 i-Score records (`const IScoreRecords` + `window.IScoreRecords`) |
+
+**Seams (each is the only way the named module reaches the named state):**
+`window.LoanCalcApp` (app.js end block — `getState` / `setLang` /
+`updateThemeMenuState` / `updateLangMenuState`, + the Phase 3b accessors
+`getFormInputs` / `getDateInputs` / `getCoreKeys` / `validateInput` /
+`coreInputsFilled` / `appCalculate` / `updateSummaryHero`, + the Phase 8
+date-validity accessors `setDateValid` / `getDateValid`),
+`window.MenuManager` (menus.js), `window.LoanTypeManager` (loan-type.js),
+`window.DatePickerDesktopContext` + `window.DatePickerDesktop`
+(datepicker.js / datepicker-desktop.js),
+`window.SelfSufficientOfferContext` (selfsufficient.js / ss-offer.js),
+`window.openDatePickerFor` (datepicker.js, v2.9.50 — the shared helper
+all 7 date-picker call sites go through), `toggleModal(modal, forceOpen,
+options)` with `options.backdropClose` (modals.js, v2.9.50 — one shared
+backdrop handler; the guide modal keeps its own handler because
+`dismissWhatsNew()` also runs a scroll fail-safe and the first-time
+tutorial).
+
+**i-Score single source of truth (v2.9.48):** `js/iscore-data.js` is the
+only copy of the records. The standalone file
+`~/workspace/user/files/iscore_codes_directory.html` is GENERATED from it
+by `~/workspace/build_iscore_directory.py` — never hand-edited. The sync
+is enforced by `~/workspace/.uitest/iscore_sync_check.py` (1,081 records
+in both, 0 diffs), run in the verify script every release.
+
+**Result shape — F2, Phase 7b UNDECIDED:** `AppState.schedule` is still a
+bare array of per-installment rows (no result object, no metadata
+envelope). The result-object shape (Phase 7b) is undecided and pending
+the user's decision — this document describes the schedule as it is, not
+as planned.

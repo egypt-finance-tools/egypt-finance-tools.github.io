@@ -414,7 +414,7 @@
         }
     }
 
-    function toggleModal(modal, forceOpen) {
+    function toggleModal(modal, forceOpen, options) {
         if (!modal) return;
         const currentlyClosed = modal.classList.contains('pointer-events-none');
         const isOpening = typeof forceOpen === 'boolean' ? forceOpen : currentlyClosed;
@@ -422,6 +422,22 @@
         // Idempotency check: don't re-execute if already in the target state
         if (isOpening && !currentlyClosed) return;
         if (!isOpening && currentlyClosed) return;
+
+        // v2.9.50 (Phase 8): backdropClose — one shared backdrop-dismiss
+        // handler instead of a hand-written click listener per modal.
+        // Registered once, the first time the modal opens with the option;
+        // toggleModal is idempotent, so a click on an already-closed modal
+        // is a no-op. (The guide modal keeps its own handler: its dismiss
+        // also runs a scroll fail-safe and the first-time tutorial.)
+        if (options && options.backdropClose && !modal._backdropCloseHandler) {
+            modal._backdropCloseHandler = (e) => {
+                if (e.target === modal || (e.target.classList && e.target.classList.contains('modal-overlay'))) {
+                    window.haptic('light');
+                    toggleModal(modal, false);
+                }
+            };
+            modal.addEventListener('click', modal._backdropCloseHandler);
+        }
 
         const modalId = modal.id || 'unknown-modal';
 
@@ -504,6 +520,26 @@
             }, 400);
         }
     }
+
+    // v2.9.50 (Phase 8): modal shells — the overlay and the drag handle
+    // are byte-identical in all four modals, so they live once in
+    // <template>s (index.html) and are cloned in at load. Safe at load:
+    // modals are hidden until opened, so there is no first-paint risk,
+    // and toggleModal only queries the overlay/container at open/close.
+    (function buildModalShells() {
+        const overlayTpl = document.getElementById('tpl-modal-overlay');
+        const dragTpl = document.getElementById('tpl-modal-drag-handle');
+        if (!overlayTpl || !dragTpl) return;
+        document.querySelectorAll('.modal').forEach((modal) => {
+            if (!modal.querySelector('.modal-overlay')) {
+                modal.insertBefore(overlayTpl.content.firstElementChild.cloneNode(true), modal.firstChild);
+            }
+            const container = modal.querySelector('.modal-container');
+            if (container && !container.querySelector('.modal-drag-handle')) {
+                container.insertBefore(dragTpl.content.firstElementChild.cloneNode(true), container.firstChild);
+            }
+        });
+    })();
 
     // Public API exposure on window
     window.ScrollLock = ScrollLock;

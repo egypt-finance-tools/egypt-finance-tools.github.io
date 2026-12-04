@@ -198,13 +198,21 @@ function handleDateDigitInput(e, input, nativeInput, errorCallback) {
 
 /* --- Validation & Sync --- */
 
+// v2.9.50 (F6): validity is AppState state (AppState.dateValid, keyed by
+// input id), not a DOM expando on the input — written through the
+// LoanCalcApp seam, like the other cross-file calls (menus.js precedent:
+// dereferenced at call time, when app.js has always loaded).
+function setDateValidity(input, valid) {
+    if (input && input.id) window.LoanCalcApp.setDateValid(input.id, valid);
+}
+
 function validateDateInputAndSync(input, nativeInput, errorCallback, silent = false) {
     const segments = dateParseSegments(input.value);
 
     // Check if all segments are complete
     if (segments.day.length !== 2 || segments.month.length !== 2 || segments.year.length !== 4) {
         input.classList.remove('text-red-500');
-        input._dateValid = true;
+        setDateValidity(input, true);
         return false;
     }
 
@@ -216,14 +224,14 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     if (!d || !m || !y || y < 1000) {
         input.classList.add('text-red-500');
-        input._dateValid = false;
+        setDateValidity(input, false);
         if (errorCallback && !silent) errorCallback(t(lang, 'errorInvalidDate'));
         return false;
     }
 
     if (!dateIsValid(d, m, y)) {
         input.classList.add('text-red-500');
-        input._dateValid = false;
+        setDateValidity(input, false);
         if (errorCallback && !silent) errorCallback(t(lang, 'errorDateDoesNotExist'));
         return false;
     }
@@ -232,7 +240,7 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     if (!dateIsWithinRange(iso)) {
         input.classList.add('text-red-500');
-        input._dateValid = false;
+        setDateValidity(input, false);
         if (errorCallback && !silent) errorCallback(t(lang, 'errorDateOutOfRange'));
         return false;
     }
@@ -240,14 +248,14 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
     // Also respect the input-specific min/max (e.g. first installment >= booking date)
     if (nativeInput.min && iso < nativeInput.min) {
         input.classList.add('text-red-500');
-        input._dateValid = false;
+        setDateValidity(input, false);
         const errKey = nativeInput.dataset.minErrorKey || 'errorFirstInstBeforeBooking';
         if (errorCallback && !silent) errorCallback(t(lang, errKey));
         return false;
     }
     if (nativeInput.max && iso > nativeInput.max) {
         input.classList.add('text-red-500');
-        input._dateValid = false;
+        setDateValidity(input, false);
         const errKey = nativeInput.dataset.maxErrorKey || 'errorDateOutOfRange';
         if (errorCallback && !silent) errorCallback(t(lang, errKey));
         return false;
@@ -255,7 +263,7 @@ function validateDateInputAndSync(input, nativeInput, errorCallback, silent = fa
 
     // Valid! Sync to native input
     input.classList.remove('text-red-500');
-    input._dateValid = true;
+    setDateValidity(input, true);
     input.dataset.iso = iso;
     nativeInput.value = iso;
     nativeInput.dispatchEvent(new Event('change'));
