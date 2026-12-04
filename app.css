@@ -3276,6 +3276,17 @@ html.dark .donut-legend-item:hover {
     max-width: 360px;
 }
 
+/* v2.9.56: donut centre value is an amount now (Total Payment by default),
+   not a percentage — it needs a smaller size to fit the ~83px hole at the
+   148px mobile visual size. --long drops a further step for 10+ char amounts. */
+.donut-center-val {
+    font-size: 1rem;
+    line-height: 1.25;
+}
+.donut-center-val--long {
+    font-size: .875rem;
+}
+
 @media (min-width: 640px) {
     .donut-chart-container {
         flex-direction: row;
@@ -3293,6 +3304,12 @@ html.dark .donut-legend-item:hover {
         width: auto;
         min-width: 160px;
         max-width: 240px;
+    }
+    .donut-center-val {
+        font-size: 1.25rem;
+    }
+    .donut-center-val--long {
+        font-size: 1.125rem;
     }
 }
 

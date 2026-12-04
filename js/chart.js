@@ -124,6 +124,12 @@ function drawChart(principal, interest, lang, animate = true) {
     const iPct = iPctNum.toFixed(1) + '%';
     const pAmt = fmtAmt.format(P);
     const iAmt = fmtAmt.format(I);
+    const tAmt = fmtAmt.format(total);
+    const tLabel = t(lang, 'totalSumLabel') || (lang === 'ar' ? '\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062f\u0641\u0639\u0627\u062a' : 'Total Payment');
+    // v2.9.56: the centre shows an amount now, not a percentage. The donut
+    // hole is 112/200 of the visual (~83px at the 148px mobile size), so a
+    // 10+ char amount needs the smaller size to fit without touching the ring.
+    const valLong = Math.max(tAmt.length, pAmt.length, iAmt.length) > 9;
 
     const pLabel = t(lang, 'chartLabelPrincipal') || (lang === 'ar' ? 'أصل القرض' : 'Principal');
     const iLabel = t(lang, 'chartLabelInterest') || (lang === 'ar' ? 'الفوائد الإجمالية' : 'Interest');
@@ -155,7 +161,7 @@ function drawChart(principal, interest, lang, animate = true) {
 
     const initialPD = animate ? '' : pPathFinal;
     const initialID = animate ? '' : iPathFinal;
-    const initialVal = animate ? '0.0%' : pPct;
+    const initialVal = animate ? fmtAmt.format(0) : tAmt;
 
     const uid = 'd_' + Math.random().toString(36).substr(2, 6);
 
@@ -187,8 +193,9 @@ function drawChart(principal, interest, lang, animate = true) {
                 </svg>
                 <!-- Center Metric HUD -->
                 <div id="${uid}_center" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                    <span id="${uid}_clabel" class="text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-gray-500 dark:text-gray-400">${pLabel}</span>
-                    <span id="${uid}_cval" class="text-lg sm:text-2xl font-black text-gray-900 dark:text-gray-100">${initialVal}</span>
+                    <span id="${uid}_clabel" class="text-[10px] sm:text-xs uppercase tracking-wider font-semibold text-gray-500 dark:text-gray-400">${tLabel}</span>
+                    <span id="${uid}_cval" class="donut-center-val${valLong ? ' donut-center-val--long' : ''} font-black text-gray-900 dark:text-gray-100">${initialVal}</span>
+                    <span id="${uid}_csub" class="text-[10px] sm:text-xs font-semibold text-gray-500 dark:text-gray-400"></span>
                 </div>
             </div>
 
@@ -223,6 +230,7 @@ function drawChart(principal, interest, lang, animate = true) {
     const li = document.getElementById(`${uid}_leg_i`);
     const cl = document.getElementById(`${uid}_clabel`);
     const cv = document.getElementById(`${uid}_cval`);
+    const cs = document.getElementById(`${uid}_csub`);
 
     let animFrameId = null;
     let observer = null;
@@ -254,7 +262,7 @@ function drawChart(principal, interest, lang, animate = true) {
         if (!animate || prefersReducedMotion) {
             if (sp) sp.setAttribute('d', pPathFinal);
             if (si && iFrac > 0) si.setAttribute('d', iPathFinal);
-            if (cv) cv.textContent = pPct;
+            if (cv) cv.textContent = tAmt;
             return;
         }
 
@@ -285,7 +293,7 @@ function drawChart(principal, interest, lang, animate = true) {
                 si.setAttribute('d', _describeDonutSegment(100, 100, 56, 88, startI, currEndI, gapW));
             }
             if (cv) {
-                cv.textContent = (progress * pFrac * 100).toFixed(1) + '%';
+                cv.textContent = fmtAmt.format(progress * total);
             }
 
             if (rawProgress < 1) {
@@ -293,7 +301,7 @@ function drawChart(principal, interest, lang, animate = true) {
             } else {
                 if (sp) sp.setAttribute('d', pPathFinal);
                 if (si && iFrac > 0) si.setAttribute('d', iPathFinal);
-                if (cv) cv.textContent = pPct;
+                if (cv) cv.textContent = tAmt;
             }
         }
         animFrameId = requestAnimationFrame(step);
@@ -351,7 +359,8 @@ function drawChart(principal, interest, lang, animate = true) {
                 si.style.opacity = '0.35';
             }
             if (cl) cl.textContent = pLabel;
-            if (cv) cv.textContent = pPct;
+            if (cv) cv.textContent = pAmt;
+            if (cs) cs.textContent = pPct;
             lp?.classList.add('bg-blue-50', 'dark:bg-blue-900/20');
             li?.classList.remove('bg-red-50', 'dark:bg-red-900/20');
         } else if (target === 'i' && si) {
@@ -368,7 +377,8 @@ function drawChart(principal, interest, lang, animate = true) {
                 sp.style.opacity = '0.35';
             }
             if (cl) cl.textContent = iLabel;
-            if (cv) cv.textContent = iPct;
+            if (cv) cv.textContent = iAmt;
+            if (cs) cs.textContent = iPct;
             li?.classList.add('bg-red-50', 'dark:bg-red-900/20');
             lp?.classList.remove('bg-blue-50', 'dark:bg-blue-900/20');
         }
@@ -387,8 +397,9 @@ function drawChart(principal, interest, lang, animate = true) {
             si.style.filter = '';
             si.style.opacity = '1';
         }
-        if (cl) cl.textContent = pLabel;
-        if (cv) cv.textContent = pPct;
+        if (cl) cl.textContent = tLabel;
+        if (cv) cv.textContent = tAmt;
+        if (cs) cs.textContent = '';
         lp?.classList.remove('bg-blue-50', 'dark:bg-blue-900/20');
         li?.classList.remove('bg-red-50', 'dark:bg-red-900/20');
     }
