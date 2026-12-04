@@ -21,6 +21,22 @@
         return _ssAppState?.lang || document.documentElement.lang || localStorage.getItem('language') || 'en';
     }
 
+    // v2.9.53 (SS-stale, warn-only): the SS solution goes stale when an SS
+    // input changes after a solution exists. The flag lives in AppState
+    // (app.js) and is exposed through the LoanCalcApp seam; the guard here
+    // keeps it unset while there is no solution to go stale. Called only
+    // from listeners that do NOT recalculate live — date changes and the
+    // clear/match actions call updateSelfSufficient() and so refresh the
+    // solution instead.
+    function markSsStaleIfSolved() {
+        const app = window.LoanCalcApp;
+        if (_ssLastSolution && app && app.markSsResultStale) app.markSsResultStale();
+    }
+    function clearSsStale() {
+        const app = window.LoanCalcApp;
+        if (app && app.clearSsResultStale) app.clearSsResultStale();
+    }
+
     function refreshSelfSufficientLang(lang) {
         if (!lang) lang = getSsLang();
         if (_ssAppState) _ssAppState.lang = lang;
@@ -478,6 +494,7 @@ function renderSsCd1List(newIdToAnimate = null) {
                 adjustAmountFontSize(e.target);
                 cd.amount = e.target.value;
                 validateSsCdRedemption();
+                markSsStaleIfSolved();
                 const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
                 updateTenorAdvisoryAndMatchButton(p);
             });
@@ -490,6 +507,7 @@ function renderSsCd1List(newIdToAnimate = null) {
                 adjustAmountFontSize(e.target);
                 cd.redemption = e.target.value;
                 validateSsCdRedemption();
+                markSsStaleIfSolved();
             });
         }
 
@@ -500,12 +518,14 @@ function renderSsCd1List(newIdToAnimate = null) {
                 adjustAmountFontSize(e.target);
                 cd.rate = e.target.value;
                 ssAutoFillLoanRate();
+                markSsStaleIfSolved();
             });
             rateInput.addEventListener('blur', (e) => {
                 formatRateInputBlur(e.target);
                 adjustAmountFontSize(e.target);
                 cd.rate = e.target.value;
                 ssAutoFillLoanRate();
+                markSsStaleIfSolved();
             });
         }
 
@@ -583,6 +603,7 @@ function renderSsCd1List(newIdToAnimate = null) {
                     const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
                     updateTenorAdvisoryAndMatchButton(p);
                     ssAutoFillLoanRate();
+                    markSsStaleIfSolved();
                 }, 240);
             });
         }
@@ -745,6 +766,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             renderSsCd1List(newId);
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
             updateTenorAdvisoryAndMatchButton(p);
+            markSsStaleIfSolved();
         });
     }
 
@@ -779,6 +801,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssTd2RateInput = document.getElementById('td2-rate');
     if (ssTd2RateInput) {
         ssTd2RateInput.addEventListener('input', () => {
+            markSsStaleIfSolved();
         });
     }
     const ssLoanRateInput = document.getElementById('ss-loan-rate');
@@ -790,6 +813,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             } else {
                 ssLoanRateManuallyEdited = true;
             }
+            markSsStaleIfSolved();
         });
     }
 
@@ -798,6 +822,10 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
     const ssAdminFeesInput = document.getElementById('ss-admin-fees');
     const ssStampRateInput = document.getElementById('ss-stamp-rate');
     if (ssLoanPeriodInput && !ssLoanPeriodInput.value) ssLoanPeriodInput.value = '36';
+    // v2.9.53 (SS-stale): these three have no other listeners.
+    if (ssLoanPeriodInput) ssLoanPeriodInput.addEventListener('input', markSsStaleIfSolved);
+    if (ssAdminFeesInput) ssAdminFeesInput.addEventListener('input', markSsStaleIfSolved);
+    if (ssStampRateInput) ssStampRateInput.addEventListener('input', markSsStaleIfSolved);
     if (ssAdminFeesInput && !ssAdminFeesInput.value) ssAdminFeesInput.value = '1';
     if (ssStampRateInput && !ssStampRateInput.value) ssStampRateInput.value = '0.2';
 
@@ -887,6 +915,7 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             const p = parseInt(document.getElementById('ss-loan-period')?.value) || 36;
             updateTenorAdvisoryAndMatchButton(p);
             ssUpdateFirstInstDateDisplay(bd);
+            markSsStaleIfSolved();
         });
     }
 
@@ -901,6 +930,8 @@ function initSelfSufficient(appState, dateInputs, formInputs, animateToggleBounc
             openDatePickerFor(ssCD2Display, ssCD2Native, getSsLang(), { launcher: ssCD2PickerBtn });
         });
     }
+    // v2.9.53 (SS-stale): the CD2 date has no change listener of its own.
+    if (ssCD2Native) ssCD2Native.addEventListener('change', markSsStaleIfSolved);
 
     // Initial render of CD1 list with default dates
     const initialBkDate = parseISODate(ssBDNative?.value) || new Date();
@@ -948,6 +979,7 @@ function updateSelfSufficient(showError = false) {
     if (hasRedemptionError) {
         _ssLastSolution = null;
         _ssLastInputs = null;
+        clearSsStale();
         if (ssResults) {
             setPanelVisible(ssResults, false, { mode: 'inline' });
         }
@@ -980,6 +1012,7 @@ function updateSelfSufficient(showError = false) {
     if (validCd1s.length === 0 || isNaN(loanRate) || loanRate <= 0 || isNaN(loanPeriod) || loanPeriod <= 0 || isNaN(td2R) || td2R <= 0) {
         _ssLastSolution = null;
         _ssLastInputs = null;
+        clearSsStale();
         if (ssResults) {
             setPanelVisible(ssResults, false, { mode: 'inline' });
         }
@@ -1035,6 +1068,7 @@ function updateSelfSufficient(showError = false) {
     if (solution.exceedsCollateralLimit) {
         _ssLastSolution = null;
         _ssLastInputs = null;
+        clearSsStale();
         if (ssResults) {
             setPanelVisible(ssResults, false, { mode: 'inline' });
         }
@@ -1054,6 +1088,7 @@ function updateSelfSufficient(showError = false) {
     if (!solution.valid) {
         _ssLastSolution = null;
         _ssLastInputs = null;
+        clearSsStale();
         if (ssResults) {
             setPanelVisible(ssResults, false, { mode: 'inline' });
         }
@@ -1078,6 +1113,7 @@ function updateSelfSufficient(showError = false) {
         bookingDate,
         freq
     };
+    clearSsStale();
 
     if (ssResults) {
         setPanelVisible(ssResults, true, { mode: 'inline' });
@@ -1289,6 +1325,7 @@ function resetSelfSufficient(keepExpanded = false) {
 
     _ssLastSolution = null;
     _ssLastInputs = null;
+    clearSsStale();
 }
 
 // #8 Phase 5 (v2.9.47): the SS offer copy/HTML/print block

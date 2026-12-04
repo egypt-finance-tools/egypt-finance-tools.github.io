@@ -38,6 +38,14 @@
         return !!(app && app.getState && app.getState().isStale);
     }
 
+    // v2.9.53 (SS-stale, warn-only): the same seam read for the SS flag.
+    // The offer is stale when EITHER flag is set — a loan-input edit
+    // (loan flag) or an SS-input edit (SS flag) after the SS calculation.
+    function isSsStale() {
+        const app = window.LoanCalcApp;
+        return !!(app && app.getState && app.getState().ssStale);
+    }
+
 /**
  * Copy formatted client offer to clipboard (WhatsApp/Email friendly)
  */
@@ -52,9 +60,10 @@ function copySelfSufficientOffer() {
     const lang = getLang();
     const isAr = lang === 'ar';
     const curr = isAr ? 'ج.م' : 'EGP';
-    // v2.9.52 (F3, warn-only): stale if the loan inputs changed since the
-    // last Calculate — the copied offer and its toast say so.
-    const stale = isLoanResultStale();
+    // v2.9.52 (F3, warn-only) + v2.9.53 (SS-stale): stale if the loan
+    // inputs changed since the last Calculate, or an SS input changed
+    // since the SS calculation — the copied offer and its toast say so.
+    const stale = isLoanResultStale() || isSsStale();
 
     const cd1Total = inp.validCd1s.reduce((sum, c) => sum + (c.amount || 0), 0);
     const cd1Rate = inp.maxCd1Rate || 0;
@@ -349,7 +358,7 @@ function printSelfSufficientOffer() {
     const curr = isAr ? 'ج.م' : 'EGP';
 
     // v2.9.52 (F3, warn-only): the printed offer carries the marker too.
-    const stale = isLoanResultStale();
+    const stale = isLoanResultStale() || isSsStale();
 
     const setSsPrintLoading = (loading) => {
         if (!printBtn) return;

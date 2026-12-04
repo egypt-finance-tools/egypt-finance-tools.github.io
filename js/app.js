@@ -45,6 +45,10 @@
         // v2.9.19 (F3): stale is a boolean state, not just a CSS class.
         // markResultStale() sets it; clearResultStale() clears it.
         isStale: false,
+        // v2.9.53 (SS-stale): same idea for the self-sufficient solution —
+        // set when an SS input changes after an SS calculation, cleared on
+        // SS recalculation / reset. The loan flag is untouched.
+        ssStale: false,
         // v2.9.50 (F6): date-field validity, keyed by input id — written by
         // dateinput.js through the LoanCalcApp seam, read in appCalculate
         // and reset. Not a DOM expando on the input element.
@@ -1118,6 +1122,31 @@ function setText(id, value) {
         if (bar) bar.classList.remove('result-stale');
     }
 
+    // v2.9.53 (SS-stale, warn-only): mirrors markResultStale for the
+    // self-sufficient solution. The flag lives here in AppState so the
+    // offer module reads it through the LoanCalcApp seam exactly like
+    // the loan flag; selfsufficient.js marks it (guarded on a live
+    // solution — only the SS module can see one) and clears it on
+    // recalculation / reset. Unlike the loan marker, the banner shows
+    // on the first edit: SS inputs have no separate commit step, and
+    // the section is a deliberate secondary calculation.
+    function markSsResultStale(showBanner = true) {
+        AppState.ssStale = true;
+        const results = document.getElementById('self-sufficient-results');
+        if (results) results.classList.add('result-stale');
+        if (!showBanner) return;
+        const banner = document.getElementById('ss-stale-result-card');
+        if (banner) banner.classList.remove('hidden');
+    }
+
+    function clearSsResultStale() {
+        AppState.ssStale = false;
+        const banner = document.getElementById('ss-stale-result-card');
+        if (banner) banner.classList.add('hidden');
+        const results = document.getElementById('self-sufficient-results');
+        if (results) results.classList.remove('result-stale');
+    }
+
     // v2.9.31: summary hero — ALWAYS the installment, first and biggest.
     // Fixed client-first order: the hero never spotlights the solved
     // quantity (a solved rate printed first reads as the headline to a
@@ -2062,7 +2091,11 @@ function setText(id, value) {
         // Phase 8 (v2.9.50, F6): date-field validity — dateinput.js writes
         // it here (AppState.dateValid, keyed by input id); app.js reads it.
         setDateValid: (id, valid) => { AppState.dateValid[id] = valid; },
-        getDateValid: (id) => AppState.dateValid[id]
+        getDateValid: (id) => AppState.dateValid[id],
+        // v2.9.53 (SS-stale): selfsufficient.js marks/clears the SS flag
+        // here; ss-offer.js reads it through getState().
+        markSsResultStale,
+        clearSsResultStale
     };
 
 })(); // End IIFE

@@ -603,6 +603,11 @@ html.dark .calc-badge {
     opacity: 0.55;
 }
 
+/* v2.9.53 (SS-stale): the SS results dim exactly like the summary. */
+#self-sufficient-results.result-stale {
+    opacity: 0.55;
+}
+
 #ux-mobile-bottom-bar.result-stale {
     opacity: 0.6;
 }

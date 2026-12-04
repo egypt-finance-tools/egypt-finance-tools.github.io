@@ -2,7 +2,7 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.52  
+**Version:** 2.9.53  
 **Last Updated:** 2026-12-04
 
 ---
@@ -55,10 +55,7 @@ itself carries a stale marker (`.xlsx` marker row at the end, print note at
 the top, marker line in copied summary / SS offer text); (3) the SS offer
 copy/print warn through the same flag, read via
 `window.LoanCalcApp.getState()`. Export always proceeds — warn-only by the
-user's decision ("تحذير بس"). Known limit: the flag covers the LOAN inputs
-only — editing SS-only inputs (CD amounts) after an SS calculation leaves
-the SS solution stale without setting the flag; the SS section has its own
-Calculate button and its own last-solution semantics.
+user's decision ("تحذير بس"). **SS-stale (v2.9.53, user-approved 2026-12-04):** the old limit is closed — a second flag `AppState.ssStale` covers the SS inputs, set by `markSsResultStale()` from SS input listeners that do not recalculate live (CD amount/redemption/rate, TD2 rate, SS loan rate/period/fees/stamp, booking + CD2 dates, add/remove CD) and cleared on SS recalculation / reset; the SS results dim and an SS banner (same `staleResult` text) appears, and the SS offer copy/print warn when EITHER flag is stale (same `staleExportWarning` marker). The loan flag covers the LOAN inputs only; the SS flag covers the SS inputs. No new translation keys (parity stays 419/419).
 
 ---
 
@@ -72,7 +69,7 @@ Calculate button and its own last-solution semantics.
 | **INPUT** | User is entering or editing values | Target field highlighted, real-time validation & warnings evaluated |
 | **VALID** | Required active fields have valid values | Calculate button enabled; nothing recalculates until Calculate/Enter (v2.9.9) |
 | **CALCULATED** | Calculation complete, results displayed | Summary visible, chart drawn, full amortization schedule rendered |
-| **STALE** | Inputs changed after a calculation; the shown result belongs to the old inputs | Summary dims; banner appears on commit/change or a target switch; export/copy/print warn (amber toast + stale marker in the file); Calculate re-runs (see the F3 note under §1) |
+| **STALE** | Inputs changed after a calculation; the shown result belongs to the old inputs | Summary dims; banner appears on commit/change or a target switch; export/copy/print warn (amber toast + stale marker in the file); Calculate re-runs (see the F3 note under §1); SS results dim + SS banner on SS-input edits, SS offer copy/print warn (v2.9.53) |
 | **EXPORTED** | User exported calculation results | PDF/Excel generated locally, returns to `CALCULATED` |
 | **SAVED** | Calculation saved to history | Toast notification shown, record saved to `localStorage` |
 
