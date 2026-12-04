@@ -282,7 +282,7 @@ function triggerPrintWithAndroidFallback(printFrame, printDoc) {
  */
 async function printReport() {
     const appState = _exportAppState || (typeof AppState !== 'undefined' ? AppState : null);
-    if (!appState || !appState.schedule || appState.schedule.length === 0) return;
+    if (!appState || !appState.schedule || !appState.schedule.rows || appState.schedule.rows.length === 0) return;
     const frame = document.getElementById('print-frame');
     if (!frame) return;
 
@@ -371,7 +371,7 @@ async function printReport() {
  */
 async function exportExcel() {
     const appState = _exportAppState || (typeof AppState !== 'undefined' ? AppState : null);
-    if (!appState || !appState.schedule || appState.schedule.length === 0) return;
+    if (!appState || !appState.schedule || !appState.schedule.rows || appState.schedule.rows.length === 0) return;
 
     const xlsxBtn = document.getElementById('export-xlsx-button');
     const spinner = xlsxBtn?.querySelector('.export-spinner');
@@ -457,14 +457,14 @@ async function exportExcel() {
         const scheduleTitleRow = [t(l, 'scheduleTitle')];
 
         // Check if any rows have stamps
-        const hasAnyStamps = appState.schedule.some(r => r.hasStamp && r.stamp > 0);
+        const hasAnyStamps = appState.schedule.rows.some(r => r.hasStamp && r.stamp > 0);
 
         // Build headers - add Stamp column if stamps exist
         const headers = hasAnyStamps
             ? [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining'), t(l, 'totalStampLabel')]
             : [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining')];
 
-        const scheduleRows = appState.schedule.map(r => {
+        const scheduleRows = appState.schedule.rows.map(r => {
             const locale = isRTL ? 'ar-EG-u-nu-latn' : 'en-US';
             const isAdv = document.getElementById('advanced-toggle')?.checked;
             let dateStr;
@@ -524,7 +524,7 @@ async function exportExcel() {
         // explicitly. Display stays dd/mm/yyyy, so the file looks the
         // same as today's advanced-mode text.
         const schedFirstRowIdx = summaryData.length + 2;
-        appState.schedule.forEach((r, i) => {
+        appState.schedule.rows.forEach((r, i) => {
             ws[XLSX.utils.encode_cell({ r: schedFirstRowIdx + i, c: 1 })] = { t: 'd', v: new Date(r.rawDate), z: 'dd/mm/yyyy' };
         });
         const summaryDateRowIdx = summaryKinds.indexOf('date');

@@ -19,10 +19,10 @@
  * @returns {{ startDate: Date, endDate: Date }|null}
  */
 function getLoanPeriod() {
-    if (!_esAppState || !_esAppState.schedule || _esAppState.schedule.length === 0) {
+    if (!_esAppState || !_esAppState.schedule || !_esAppState.schedule.rows || _esAppState.schedule.rows.length === 0) {
         return null;
     }
-    const schedule = _esAppState.schedule;
+    const schedule = _esAppState.schedule.rows;
     let startDate = null;
 
     // 1. Try reading start date from start-date-native or AppState.lastRes
@@ -217,7 +217,7 @@ function updateEarlySettlement(showError = false) {
     if (showError && errorEl) errorEl.classList.add('hidden'); // Reset error state
 
     // 1. Check if we have a valid main loan calculation (schedule exists)
-    if (!_esAppState.schedule || _esAppState.schedule.length === 0) {
+    if (!_esAppState.schedule || !_esAppState.schedule.rows || _esAppState.schedule.rows.length === 0) {
         setPanelVisible(resultsPanel, false);
         if (errorEl && showError) {
             // Show specific 'Loan not calculated' error
@@ -286,7 +286,7 @@ function updateEarlySettlement(showError = false) {
 
     // v2.9.19 (F2): pass the frequency explicitly (lastRes carries it).
     const freq = (_esAppState && _esAppState.lastRes && _esAppState.lastRes.freq) || 1;
-    const result = calculateEarlySettlement(_esAppState.schedule, settlementDate, feePercentage, annualRate, stampRate, period ? period.startDate : null, freq);
+    const result = calculateEarlySettlement(_esAppState.schedule.rows, settlementDate, feePercentage, annualRate, stampRate, period ? period.startDate : null, freq);
 
     if (!result.valid) {
         setPanelVisible(resultsPanel, false);

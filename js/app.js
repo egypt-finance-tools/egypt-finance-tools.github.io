@@ -18,6 +18,23 @@
 
     // Note: Export and print utilities are maintained in js/export.js (ExportManager)
 
+    // v2.9.51 (F2/7b): the schedule is a result object, not a bare array.
+    // rows: the installment rows (byte-identical to the old bare array).
+    // freq / principal / periodMonths: the inputs the rows were generated
+    // from, so a reader can prove the schedule belongs to the current
+    // inputs. generatedAt: ISO timestamp of the generation (null when
+    // there is no schedule). version: APP_VERSION at generation time.
+    function createScheduleResult(rows, meta) {
+        return {
+            rows,
+            freq: meta?.freq ?? null,
+            principal: meta?.principal ?? null,
+            periodMonths: meta?.periodMonths ?? null,
+            generatedAt: meta?.generatedAt ?? null,
+            version: APP_VERSION
+        };
+    }
+
     // --- Local State & Utils ---
     const AppState = {
         activeKey: 'installment', // Default
@@ -32,7 +49,7 @@
         // dateinput.js through the LoanCalcApp seam, read in appCalculate
         // and reset. Not a DOM expando on the input element.
         dateValid: {},
-        schedule: []
+        schedule: createScheduleResult([])
     };
 
     /**
@@ -372,8 +389,8 @@ function setText(id, value) {
             && periodNow === AppState.lastRes.N
             && freqNow === (AppState.lastRes.freq || 1)
             && startNow === (AppState.lastRes.startDate || ''));
-        if (AppState.schedule && AppState.schedule.length > 0 && scheduleMatches && !(isAdvNow && firstDateSet)) {
-            const lastRow = AppState.schedule[AppState.schedule.length - 1];
+        if (AppState.schedule && AppState.schedule.rows && AppState.schedule.rows.length > 0 && scheduleMatches && !(isAdvNow && firstDateSet)) {
+            const lastRow = AppState.schedule.rows[AppState.schedule.rows.length - 1];
             if (lastRow && lastRow.rawDate) {
                 const endFormatted = formatDisplayDate(lastRow.rawDate);
                 if (hintValEl) hintValEl.textContent = endFormatted;
@@ -698,7 +715,7 @@ function setText(id, value) {
             const isAdv = document.getElementById('advanced-toggle')?.checked;
             const schedCont = document.getElementById('schedule-container');
             if (schedCont.classList.contains('hidden')) {
-                showScheduleUI(AppState.schedule, AppState.lang, true, isAdv);
+                showScheduleUI(AppState.schedule.rows, AppState.lang, true, isAdv);
             } else {
                 closeScheduleUI();
             }
@@ -932,7 +949,7 @@ function setText(id, value) {
             setText('summary-period', periodWithUnit(AppState.lastRes.N, AppState.lastRes.freq || 1));
 
             const isAdvancedMode = document.getElementById('advanced-toggle')?.checked || false;
-            showScheduleUI(AppState.schedule, AppState.lang, false, isAdvancedMode);
+            showScheduleUI(AppState.schedule.rows, AppState.lang, false, isAdvancedMode);
             drawChart(AppState.lastRes.P, AppState.lastRes.TI, AppState.lang);
             updateSummaryDynamicTexts(l);
         }
@@ -1274,10 +1291,18 @@ function setText(id, value) {
 
             const schedResult = generateSchedule({ P, R, N, M }, { bookingDate, m1_Date, isAdvanced }, stampRate, freq);
 
-            // v2.9.19 (F2): the schedule is just the array of rows.
-            // Metadata (startDate, freq) lives in lastRes, which already
-            // carries it — no more properties bolted onto the array.
-            AppState.schedule = schedResult.schedule;
+            // v2.9.51 (F2/7b): the schedule is a result object, not a bare
+            // array. rows carry the installments (byte-identical to the old
+            // bare array); freq / principal / periodMonths / generatedAt /
+            // version let a reader prove the rows belong to the current
+            // inputs. lastRes still carries the same inputs for the summary
+            // — the two agree by construction.
+            AppState.schedule = createScheduleResult(schedResult.schedule, {
+                freq,
+                principal: P,
+                periodMonths: N * freq,
+                generatedAt: new Date().toISOString()
+            });
             const totalActualInterest = schedResult.totalActualInterest;
             const totalStamp = schedResult.totalStamp || 0;
             const finalTotalPayment = P + totalActualInterest;
@@ -1455,7 +1480,7 @@ function setText(id, value) {
                 CollateralManager.updateHold();
             }
 
-            showScheduleUI(AppState.schedule, AppState.lang, false, isAdvanced);
+            showScheduleUI(AppState.schedule.rows, AppState.lang, false, isAdvanced);
 
             // Reset subsidiary calculators to ensure results are fresh
             const esResults = document.getElementById('settlement-results');
@@ -1492,7 +1517,7 @@ function setText(id, value) {
     function clearMainCalculationResults() {
         // v2.9.19 (F1): the "no result" sentinel is null, not {}.
         AppState.lastRes = null;
-        AppState.schedule = [];
+        AppState.schedule = createScheduleResult([]);
 
         ['summary-principal', 'total-interest', 'total-sum', 'summary-period', 'summary-first-date', 'summary-end-date'].forEach(id => {
             const el = document.getElementById(id);
@@ -1981,43 +2006,11 @@ function setText(id, value) {
         }
     }
 
-    // --- Unified Developer Facade & Diagnostics ---
-    window.LoanCalc = Object.freeze({
-        get version() {
-            return APP_VERSION;
-        },
-        getState() {
-            return Object.assign({}, AppState);
-        },
-        getCollaterals() {
-            return window.getCollaterals ? window.getCollaterals() : [];
-        },
-        calculate: () => appCalculate(),
-        logic: {
-            calculateLoan: calculateLoan,
-            calculateAmortizationSchedule: generateSchedule,
-            format: fmt},
-        ui: {
-            showSchedule: showScheduleUI,
-            toggleModal: toggleModal,
-            showToast: showToast},
-        diagnostics() {
-            return {
-                version: APP_VERSION,
-                lang: document.documentElement.lang,
-                dir: document.documentElement.dir,
-                theme: document.documentElement.getAttribute('data-theme'),
-                activeKey: AppState.activeKey,
-                loanType: AppState.loanType,
-                hasCollaterals: (CollateralManager.get().length),
-                serviceWorkerActive: !!(navigator.serviceWorker && navigator.serviceWorker.controller)
-            };
-        }
-    });
 
     // --- Cross-file seam (Phase 2, v2.9.40): app.js window.* exposures live
-    // here in one block at the end of the IIFE. The frozen debug facade above is kept
-    // as-is (its delete-vs-keep is an open user decision, not this phase's).
+    // here in one block at the end of the IIFE. (The frozen debug facade
+    // window.LoanCalc that used to sit above was deleted in v2.9.51 at the
+    // user's decision — zero callers; see DEVELOPMENT.md §4.5.)
     // Multi-collateral system state (delegated to js/collaterals.js)
     window.getCollaterals = () => (CollateralManager.get());
     window.setMainCollateralsFromCd1 = (cd1List) => {

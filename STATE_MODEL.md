@@ -2,7 +2,7 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.50  
+**Version:** 2.9.51  
 **Last Updated:** 2026-12-04
 
 ---
@@ -324,8 +324,14 @@ by `~/workspace/build_iscore_directory.py` — never hand-edited. The sync
 is enforced by `~/workspace/.uitest/iscore_sync_check.py` (1,081 records
 in both, 0 diffs), run in the verify script every release.
 
-**Result shape — F2, Phase 7b UNDECIDED:** `AppState.schedule` is still a
-bare array of per-installment rows (no result object, no metadata
-envelope). The result-object shape (Phase 7b) is undecided and pending
-the user's decision — this document describes the schedule as it is, not
-as planned.
+**Result shape — F2, Phase 7b (v2.9.51):** `AppState.schedule` is a result
+object `{rows, freq, principal, periodMonths, generatedAt, version}`,
+built by `createScheduleResult(rows, meta)` (app.js, just above the
+`AppState` literal). `rows` is byte-identical to the old bare array of
+per-installment rows; every reader goes through `.rows` (no compatibility
+shim). `freq` is 1 or 3, `principal` is P, `periodMonths` is `N * freq`,
+`generatedAt` is an ISO timestamp string (null when empty), `version` is
+`APP_VERSION`. The empty state is `createScheduleResult([])` (all metadata
+null except `version`). The metadata lets a reader prove the schedule
+belongs to the current inputs — the data-level basis for the F3 staleness
+work (v2.9.52, warn-only, decided 2026-12-04).
