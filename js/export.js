@@ -152,7 +152,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         html { background-color: #ffffff !important; }
         .print-container { max-width: 800px; margin: 0 auto; display: block; }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        #summary-section { background: white !important; border: 2px solid #000; border-radius: 12px; color: black !important; box-shadow: none !important; margin-bottom: 1rem; padding: 0.75rem 1rem 0.25rem !important; }
+        #summary-section { background: white !important; border: 2px solid #000; border-radius: 12px; color: black !important; box-shadow: none !important; margin-bottom: 1rem; padding: 0.5rem 1rem 0.25rem !important; }
         #summary-section * { color: black !important; text-shadow: none !important; }
         #summary-section .absolute { display: none !important; }
         
@@ -160,8 +160,9 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         #assumptions-panel { 
             border: 1px solid #e5e7eb !important; 
             background-color: #f9fafb !important; 
-            margin-bottom: 1rem !important; 
-            padding: 0.5rem 0.75rem !important;
+            margin-top: 0 !important; 
+            margin-bottom: 0.5rem !important; 
+            padding: 0.375rem 0.75rem !important;
             page-break-inside: avoid;
             color: #6b7280 !important;
             font-size: 0.75rem !important;
@@ -171,9 +172,9 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
            assumptions exceed one A4 page on the user's phone (5 pages,
            summary spilling to p.2); the same doc fits here, so the margin
            is thin. Tighten the print clone ONLY (screen untouched). */
-        #summary-section > div.relative { margin-bottom: 0.5rem !important; padding-bottom: 0.25rem !important; }
+        #summary-section > div.relative { margin-bottom: 0.25rem !important; padding-bottom: 0 !important; }
         #summary-section h3 { font-size: 1.25rem !important; }
-        .summary-hero { padding: 0 0 0.5rem !important; }
+        .summary-hero { padding: 0 0 0.25rem !important; }
         .summary-hero-value { font-size: 1.75rem !important; }
         /* v2.10.2: pin the summary grid EXPLICITLY — the linked
            stylesheets (app.css/Tailwind) do not participate in the
@@ -185,7 +186,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
            print-layout-specific — the inline printStyles pins are
            the robust fix (same pattern as the 14px SVG pin, which
            works in the user's real print). */
-        .summary-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0.5rem !important; align-items: start !important; }
+        .summary-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0.5rem !important; align-items: start !important; margin-bottom: 0.25rem !important; }
         .summary-grid.items-center { align-items: center !important; }
         .summary-grid > * { min-width: 0 !important; overflow-wrap: anywhere !important; }
         #summary-section .col-span-2 { grid-column: span 2 !important; }
@@ -205,6 +206,22 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
            2-column like the screen (the user's print flows it as one
            full-width column). */
         #assumptions-panel .grid { display: grid !important; grid-template-columns: 1fr 1fr !important; column-gap: 1rem !important; }
+        /* v2.10.3: summary + assumptions must ALWAYS be together on p.1.
+           Root cause (probe_v2103_measure.js): in the REAL print the
+           linked stylesheets do not participate, so Tailwind's preflight
+           (margin: 0 on p/h3) is missing and every <p>/<h3> in the
+           summary gets ~1em default margins — ~261px of pure vertical
+           whitespace, pushing the assumptions panel (break-inside: avoid)
+           to p.2 even though p.1 looks ~40% empty. Replicate preflight
+           for the print clone and pin the remaining spacing so the fit
+           has margin in BOTH models (stripped = faithful, loaded = extra
+           slack). Screen untouched. */
+        #summary-section p, #summary-section h3, #assumptions-panel p, #assumptions-panel h4 { margin: 0 !important; }
+        #summary-section .space-y-4 > * + * { margin-top: 0.5rem !important; }
+        #summary-section .summary-grid > .col-span-2.bg-white\/10 { padding: 0.25rem 0.5rem !important; }
+        #assumptions-panel h4 { margin-bottom: 0.25rem !important; }
+        #assumptions-panel p { margin-top: 0.25rem !important; padding-top: 0.25rem !important; }
+        #print-schedule-title { margin-top: 0 !important; margin-bottom: 1rem !important; }
         /* v2.10.1: pin the assumptions-panel header SVG to 14px — it lost
            its Tailwind w-3.5/h-3.5 size in the print iframe and rendered
            as a giant icon (proven: with tailwind.css unloaded from the
@@ -219,7 +236,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         #summary-section .text-sm { font-size: 0.875rem !important; line-height: 1.4 !important; }
         #summary-section .text-lg { font-size: 1.125rem !important; line-height: 1.5 !important; }
 
-        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 4px 0 !important; grid-column: span 2 !important; }
+        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 3px 0 !important; grid-column: span 2 !important; }
         
         /* Reset Tailwind CSS shadow variables */
         * {

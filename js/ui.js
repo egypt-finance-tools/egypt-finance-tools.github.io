@@ -31,6 +31,10 @@ const DEBUG_MODE = false;
 // Flag to prevent double reloads
 let isReloading = false;
 
+// v2.10.3: the SW registration, kept so the periodic + foreground
+// checks and the manual About check can call registration.update().
+let swRegistration = null;
+
 function initPWA() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js')
@@ -49,6 +53,11 @@ function initPWA() {
                         });
                     }
                 });
+
+                // v2.10.3: keep the registration for the periodic +
+                // foreground checks and the manual About check.
+                swRegistration = reg;
+                startPeriodicUpdateCheck();
             })
             .catch(err => { if (DEBUG_MODE) console.warn('SW registration failed:', err); });
 
@@ -60,6 +69,76 @@ function initPWA() {
                 window.location.reload();
             }
         });
+    }
+}
+
+// v2.10.3: update detection while the app stays open. Before this,
+// initPWA registered the worker once per load and only the browser's
+// own (up-to-24h, navigation-time) check could find a new version —
+// a PWA left open never saw one, and there was no manual check.
+// (a) every 60 minutes, (b) whenever the tab comes back to the
+// foreground. Both are silent: if a new worker is found, the
+// updatefound listener above shows the update banner; nothing is
+// reported when there is nothing new.
+let swUpdateTimer = null;
+function startPeriodicUpdateCheck() {
+    if (swUpdateTimer !== null) return;
+    swUpdateTimer = setInterval(() => { refreshServiceWorker(); }, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshServiceWorker();
+    });
+}
+function refreshServiceWorker() {
+    if (!swRegistration || typeof swRegistration.update !== 'function') return;
+    swRegistration.update().catch(() => {});
+}
+
+// v2.10.3: manual update check (About modal -> "Check for Updates").
+// Calls registration.update() and reports honestly in the modal's
+// #update-status line: "checking" while it runs (the button also
+// spins), "a new version is available" when a new worker is found
+// (the update banner appears too), "you're on the latest version"
+// only when the check actually ran and found nothing. file:// has no
+// service worker at all, so there the status says the check isn't
+// available instead of claiming anything.
+async function checkForAppUpdate(regOverride) {
+    const statusEl = document.getElementById('update-status');
+    const btn = document.getElementById('force-update-btn');
+    const lang = document.documentElement.lang || 'en';
+    const setStatus = (key) => {
+        const msg = t(lang, key);
+        if (statusEl) statusEl.textContent = msg;
+    };
+    if (!navigator.onLine) { setStatus('updateOffline'); return 'offline'; }
+    const reg = regOverride || swRegistration;
+    if (!reg || typeof reg.update !== 'function') { setStatus('updateUnavailable'); return 'unavailable'; }
+    setStatus('updateCheck');
+    const icon = btn ? btn.querySelector('svg') : null;
+    if (icon) icon.classList.add('spin-icon');
+    if (btn) btn.disabled = true;
+    let found = false;
+    const onFound = () => { found = true; };
+    if (typeof reg.addEventListener === 'function') reg.addEventListener('updatefound', onFound);
+    try {
+        if (reg.waiting) found = true;
+        await reg.update();
+        // updatefound fires asynchronously; give the new worker a short
+        // grace window to appear before reporting "latest".
+        await new Promise(r => setTimeout(r, 1500));
+        if (found || reg.installing || reg.waiting) {
+            setStatus('updateAvailable');
+            return 'available';
+        }
+        setStatus('updateLatest');
+        return 'latest';
+    } catch (err) {
+        if (DEBUG_MODE) console.warn('[PWA] update check failed:', err);
+        setStatus('updateFail');
+        return 'failed';
+    } finally {
+        if (icon) icon.classList.remove('spin-icon');
+        if (btn) btn.disabled = false;
+        if (typeof reg.removeEventListener === 'function') reg.removeEventListener('updatefound', onFound);
     }
 }
 
@@ -912,4 +991,10 @@ window.DEBUG_MODE = DEBUG_MODE;
 window.haptic = haptic;
 window.setPanelVisible = setPanelVisible;
 window.escapeHtml = escapeHtml;
+// v2.10.3: PWA update seam — the About modal's manual check (wired in
+// app.js) and tests reach the stored registration through here.
+window.AppUpdate = {
+    check: checkForAppUpdate,
+    getRegistration: () => swRegistration
+};
 

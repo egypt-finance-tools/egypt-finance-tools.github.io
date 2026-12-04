@@ -276,26 +276,42 @@
         const btn = document.getElementById('back-to-top');
         if (!btn || btn.__ux_bound) return;
         btn.__ux_bound = true;
-        // v2.9.31: stay hidden while the summary card is in view. After
-        // Calculate the page auto-scrolls to the summary, and the pill
-        // used to appear on top of it.
-        let summaryInView = false;
-        const update = () => {
-            const show = window.scrollY > 600 && window.innerWidth < 1024 && !summaryInView;
-            btn.classList.toggle('is-visible', show);
+        // v2.10.3: the v2.9.31 summary-hide rule is GONE. Hiding the
+        // pill while the summary card was in view confused users (it
+        // appeared and disappeared for no visible reason), so the pill
+        // now shows whenever the user has scrolled down on a phone.
+        // It fades to 40% when idle instead (see armIdle below), and
+        // the page has bottom padding so it never covers the last
+        // schedule rows.
+        // v2.10.3: idle fade — after 2.5s without scroll/touch/pointer
+        // input the visible pill dims to 40% (CSS .is-idle). Opacity
+        // only: it stays tappable, and the 0.25s transition animates
+        // the fade (the prefers-reduced-motion rule already covers it).
+        let idleTimer = null;
+        const armIdle = () => {
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => btn.classList.add('is-idle'), 2500);
         };
-        const summarySec = document.getElementById('summary-section');
-        if (summarySec && 'IntersectionObserver' in window) {
-            new IntersectionObserver((entries) => {
-                entries.forEach(entry => { summaryInView = entry.isIntersecting; update(); });
-            }, { threshold: 0.1 }).observe(summarySec);
-        }
+        const disarmIdle = () => {
+            if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+            btn.classList.remove('is-idle');
+        };
+        const update = () => {
+            const show = window.scrollY > 600 && window.innerWidth < 1024;
+            btn.classList.toggle('is-visible', show);
+            if (show) armIdle(); else disarmIdle();
+        };
+        // Any input restarts the idle countdown while the pill is up.
+        const poke = () => { if (btn.classList.contains('is-visible')) { disarmIdle(); armIdle(); } };
         btn.addEventListener('click', () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
             haptic('light');
         });
         window.addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update, { passive: true });
+        window.addEventListener('pointerdown', poke, { passive: true });
+        window.addEventListener('touchstart', poke, { passive: true });
+        window.addEventListener('click', poke, { passive: true });
         update();
     }
 

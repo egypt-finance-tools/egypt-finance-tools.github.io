@@ -743,9 +743,12 @@ function setText(id, value) {
         // Modals
         setupModalListeners();
 
-        // Updates
+        // Updates (v2.10.3: the manual check now calls
+        // registration.update() via ui.js AppUpdate.check and reports
+        // honestly in the About modal, replacing the old checkUpdates
+        // flow that unregistered the worker and wiped the caches).
         const updateBtn = document.getElementById('force-update-btn');
-        if (updateBtn) updateBtn.addEventListener('click', () => { haptic('light'); checkUpdates(); });
+        if (updateBtn) updateBtn.addEventListener('click', () => { haptic('light'); if (window.AppUpdate) window.AppUpdate.check(); });
 
         // Install (Delegated to js/pwa-install.js)
         setupInstallListeners(() => AppState.lang);
@@ -1910,50 +1913,6 @@ function setText(id, value) {
             setTimeout(() => {
                 showFirstTimeTutorial(AppState.lang);
             }, 800);
-        }
-    }
-
-    // --- Updates & Utils ---
-    async function checkUpdates() {
-        if (!navigator.onLine) { showToast(t(AppState.lang, 'updateOffline'), 'error'); return; }
-        const btn = document.getElementById('force-update-btn');
-        const icon = btn.querySelector('svg');
-        icon.classList.add('spin-icon');
-
-        try {
-            const response = await fetch('./sw.js?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
-            if (!response.ok) throw new Error('Unreachable');
-            if ('serviceWorker' in navigator) {
-                // v2.9.20 (#37): scoped, not nuclear. The old code
-                // unregistered EVERY service worker and deleted EVERY
-                // cache on the origin — including other apps' — and a
-                // failure midway left this app uncached with no recovery.
-                // Only this app's registration (scope ends in the app
-                // path) and its own loan-calc-v* caches are touched.
-                const registrations = await navigator.serviceWorker.getRegistrations();
-                for (let registration of registrations) {
-                    if (registration.scope && registration.scope.includes('Loan-Calculator')) {
-                        await registration.unregister();
-                    }
-                }
-                const keys = await caches.keys();
-                await Promise.all(keys.filter(key => key.startsWith('loan-calc-v')).map(key => caches.delete(key)));
-
-                // Clean up history stack before reloading so Back button exits app after update
-                if (history.state && history.state.modal) {
-                    history.back();
-                    await new Promise(r => setTimeout(r, 100));
-                }
-
-                // Use reload() to show native browser loading indicator
-                window.location.reload();
-            } else {
-                window.location.reload();
-            }
-        } catch (err) {
-            console.error(err);
-            icon.classList.remove('spin-icon');
-            showToast(t(AppState.lang, 'updateFail'), 'error');
         }
     }
 

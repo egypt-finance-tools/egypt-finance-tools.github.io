@@ -3858,6 +3858,12 @@ html.dark .global-toolbar-btn:disabled {
     pointer-events: auto;
     transition: opacity 0.25s ease, transform 0.25s ease, visibility 0s;
 }
+/* v2.10.3: idle fade — the visible pill dims to 40% after 2.5s without
+   input (js/ux-features.js adds .is-idle). Opacity only: it stays
+   tappable, and the 0.25s transition above animates the fade. */
+.back-to-top.is-visible.is-idle {
+    opacity: .4;
+}
 @media (prefers-reduced-motion: reduce) {
     .back-to-top, .back-to-top.is-visible { transition: none; }
 }
@@ -3868,6 +3874,18 @@ html.dark .back-to-top {
 }
 @media (min-width: 1024px) {
     .back-to-top { display: none !important; }
+}
+
+/* v2.10.3: the fixed back-to-top pill (bottom: 9rem, ~40px tall) sits
+   ~184px above the viewport bottom on phones and used to cover the
+   last schedule rows at max scroll. The main content gets 13rem of
+   bottom padding on phones so the last row can scroll clear of it
+   (the existing pb-24 only cleared the bottom bar). Desktop keeps
+   the Tailwind pb-24 — no pill or bar there. */
+@media (max-width: 1023px) {
+    main {
+        padding-bottom: 13rem;
+    }
 }
 
 }
