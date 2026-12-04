@@ -175,7 +175,36 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         #summary-section h3 { font-size: 1.25rem !important; }
         .summary-hero { padding: 0 0 0.5rem !important; }
         .summary-hero-value { font-size: 1.75rem !important; }
-        .summary-grid { gap: 0.5rem !important; }
+        /* v2.10.2: pin the summary grid EXPLICITLY — the linked
+           stylesheets (app.css/Tailwind) do not participate in the
+           real print layout (proven: the user's v2.10.1 print shows
+           the hero right-aligned and every item on its own line,
+           while the live iframe measures display:grid with 0px
+           columns from its 0-width viewport). The live-iframe probe
+           DID see the sheets loaded with rules, so the failure is
+           print-layout-specific — the inline printStyles pins are
+           the robust fix (same pattern as the 14px SVG pin, which
+           works in the user's real print). */
+        .summary-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0.5rem !important; align-items: start !important; }
+        .summary-grid.items-center { align-items: center !important; }
+        .summary-grid > * { min-width: 0 !important; overflow-wrap: anywhere !important; }
+        #summary-section .col-span-2 { grid-column: span 2 !important; }
+        .summary-grid .text-center { text-align: center !important; }
+        .summary-grid .text-end { text-align: end !important; }
+        .summary-hero { text-align: center !important; }
+        .summary-hero-label { font-size: 0.75rem !important; }
+        .summary-hero-value { font-weight: 800 !important; }
+        #summary-section .text-xl { font-size: 1.25rem !important; line-height: 1.5 !important; }
+        #summary-section .text-2xl { font-size: 1.5rem !important; line-height: 1.4 !important; }
+        #summary-section .font-medium { font-weight: 500 !important; }
+        #summary-section .font-bold { font-weight: 700 !important; }
+        #summary-section .font-extrabold { font-weight: 800 !important; }
+        #summary-section .uppercase { text-transform: uppercase !important; }
+        #summary-section .mb-1 { margin-bottom: 0.25rem !important; }
+        /* v2.10.2: the assumptions grid is a Tailwind grid too — pin it
+           2-column like the screen (the user's print flows it as one
+           full-width column). */
+        #assumptions-panel .grid { display: grid !important; grid-template-columns: 1fr 1fr !important; column-gap: 1rem !important; }
         /* v2.10.1: pin the assumptions-panel header SVG to 14px — it lost
            its Tailwind w-3.5/h-3.5 size in the print iframe and rendered
            as a giant icon (proven: with tailwind.css unloaded from the
@@ -190,7 +219,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         #summary-section .text-sm { font-size: 0.875rem !important; line-height: 1.4 !important; }
         #summary-section .text-lg { font-size: 1.125rem !important; line-height: 1.5 !important; }
 
-        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 4px 0 !important; }
+        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 4px 0 !important; grid-column: span 2 !important; }
         
         /* Reset Tailwind CSS shadow variables */
         * {
@@ -512,10 +541,10 @@ function days360Formula(bookCell, m1Cell) {
 }
 
 /**
- * Build the loan workbook (ExcelJS): inputs block the formulas reference,
- * summary block, live formula-driven schedule, assumptions, notes, and the
- * F3 stale marker when stale. Every money cell is a formula whose cached
- * result is the app's exact computed value, so the file shows the app's
+ * Build the loan workbook (ExcelJS): the visible sheet is the loan
+ * summary (which also holds the formula inputs) + the live
+ * formula-driven schedule + assumptions + notes, and the F3 stale
+ * marker when stale. Every money cell is a formula whose cached
  * numbers even before Excel recalculates — and stays correct when the
  * user edits an input in Excel.
  *
@@ -548,6 +577,14 @@ function days360Formula(bookCell, m1Cell) {
  *   formulas without fragile helper machinery. The summary total stamp
  *   is still a live SUM over the stamp column.
  *
+ * Visible layout (v2.10.2): title → summary (the formula inputs) →
+ * schedule header immediately after the summary (no title row, no blank
+ * row) → schedule → assumptions → footer (version + date). The
+ * parameters block (frequency, first-installment date, advanced flag,
+ * stub-days helper, stamp/admin rates) lives in HIDDEN rows at the very
+ * bottom, after the footer — the sheet reads like the print/screen
+ * summary, not a standalone calculator. The F3 stale marker, when
+ * present, still goes last, after the hidden parameters.
  * KNOWN LIMIT (also noted in the sheet): changing N in Excel updates the
  * installment (PMT references N) but the schedule row count is fixed —
  * re-export for a different period.
@@ -644,6 +681,55 @@ function buildLoanWorkbook(appState, stale) {
     const bookingDate = (dateVal && parseISODate(dateVal)) || new Date();
     const stampRateVal = Number.parseFloat(document.getElementById('stamp-rate')?.value) || 0;
     const adminVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
+    // ---- Row layout (v2.10.2): the visible sheet is title → summary →
+    // schedule → assumptions → footer; the parameters block lives in
+    // HIDDEN rows at the very bottom (after the footer). The F3 stale
+    // marker, when present, still goes last, after the hidden
+    // parameters. All row numbers are computed up front, because the
+    // schedule + summary formulas reference the parameter cells.
+    const hasStampRow = !!(res.totalStamp && res.totalStamp > 0);
+    const nSummaryRows = 7
+        + (isAdvanced ? 3 : 0)          // admin fees, net loan, first installment
+        + (hasStampRow ? 1 : 0)         // total stamp
+        + (isAdvanced ? 1 : 0)          // booking date
+        + 3;                            // final installment, end date, loan type
+    const sumFirstRow = 2;              // row 1 = title
+    const sumLastRow = sumFirstRow + nSummaryRows - 1;
+    // Schedule header immediately after the summary (no title row, no
+    // blank row — the sheet reads like the print/screen summary).
+    const schedHeaderRow = sumLastRow + 1;
+    const schedFirstRow = schedHeaderRow + 1;
+    const schedLastRow = schedFirstRow + rows.length - 1;
+    // Assumptions: blank, title, lines, blank, disclaimer, 2 notes, footer.
+    const nAsmLines = 3
+        + ((stampRateVal > 0 && res.totalStamp > 0) ? 1 : 0)
+        + ((isAdvanced && adminVal > 0) ? 1 : 0);
+    const asmBlankRow = schedLastRow + 1;
+    const asmTitleRow = asmBlankRow + 1;
+    const asmFirstLineRow = asmTitleRow + 1;
+    const asmLastLineRow = asmFirstLineRow + nAsmLines - 1;
+    const asmBlank2Row = asmLastLineRow + 1;
+    const asmDisclaimerRow = asmBlank2Row + 1;
+    const asmNote1Row = asmDisclaimerRow + 1;
+    const asmNote2Row = asmNote1Row + 1;
+    const footerRow = asmNote2Row + 1;
+    // Parameters block (hidden): header, then the params. (No blank
+    // separator row: ExcelJS drops `hidden` on rows without cells,
+    // so a blank separator could not be hidden — the header follows
+    // the footer directly.)
+    const paramHeaderRow = footerRow + 1;
+    const inR = {};
+    let _pr = paramHeaderRow + 1;
+    inR.freq = _pr++;
+    inR.m1 = _pr++;
+    inR.adv = _pr++;
+    if (!isAdvanced) inR.book = _pr++;
+    inR.stub = _pr++;
+    if (stampRateVal > 0) inR.stampRate = _pr++;
+    if (isAdvanced) inR.adminRate = _pr++;
+    const paramLastRow = _pr - 1;
+    // Stale marker (when present): blank + marker, after the hidden params.
+    const staleRow = stale ? paramLastRow + 2 : 0;
 
     const sumR = {};
     const summaryRow = (label, value, numFmt) => {
@@ -694,40 +780,12 @@ function buildLoanWorkbook(appState, stale) {
     const P = '$F$' + sumR.P, R = '$F$' + sumR.R, N = '$F$' + sumR.N;
     const M = '$F$' + sumR.M;
 
-    // ---- Parameters block: only what is NOT already in the summary ----
-    // (frequency, first-installment date, advanced flag, stub-days helper,
-    // stamp rate, admin rate — plus the booking date when the summary does
-    // not carry it, i.e. non-advanced mode). Version + calculation date
-    // moved to the footer row at the bottom of the sheet.
-    r++; // blank row
-    sectionHeader(r, t(l, 'excelInputsTitle'));
-    r++;
-    const inR = {};
-    const paramRow = (label, value, numFmt) => {
-        setLabel(r, label);
-        setValue(r, value, numFmt);
-        r++;
-        return r - 1;
-    };
-    inR.freq = paramRow(
-        t(l, 'frequencyLabel') + ' — ' + t(l, freq === 3 ? 'freqQuarterly' : 'freqMonthly'),
-        freq, intFmt);
-    inR.m1 = paramRow(t(l, 'firstInstDateLabel'), rows[0].rawDate, dateFmt);
-    inR.adv = paramRow(t(l, 'advancedToggle'), isAdvanced);
-    if (!isAdvanced) inR.book = paramRow(t(l, 'bookingDateLabel'), bookingDate, dateFmt);
-    // Stub-days helper cell: always present so the Advanced toggle stays
-    // live (in non-advanced mode it is days360(booking, row-1 date)).
-    setLabel(r, t(l, 'excelStubDaysLabel'));
-    const stubFormula = days360Formula('$F$' + (isAdvanced ? sumR.book : inR.book), '$F$' + inR.m1);
-    // days360 is a top-level function in logic.js, loaded before export.js
-    // by the defer order — no typeof guard (same Phase 1 reasoning).
-    const stubDays = days360(bookingDate, rows[0].rawDate);
-    setFormula(setValue(r, null), stubFormula, stubDays, intFmt);
-    inR.stub = r;
-    r++;
-    if (stampRateVal > 0) inR.stampRate = paramRow(t(l, 'stampRateLabel'), stampRateVal / 100, rateFmt);
-    if (isAdvanced) inR.adminRate = paramRow(t(l, 'adminFeesLabel'), adminVal / 100, rateFmt);
-
+    // ---- Parameters block: NOT written here any more (v2.10.2) ----
+    // The parameters (frequency, first-installment date, advanced flag,
+    // stub-days helper, stamp/admin rates) live in HIDDEN rows at the
+    // very bottom of the sheet (written after the footer, below). Their
+    // row numbers were computed up front (inR), so the formulas below
+    // already reference them.
     // Absolute refs into the parameters block.
     const FREQ = '$F$' + inR.freq, M1 = '$F$' + inR.m1;
     const ADV = '$F$' + inR.adv, STUB = '$F$' + inR.stub;
@@ -742,14 +800,11 @@ function buildLoanWorkbook(appState, stale) {
     }
 
     // ---- Schedule block ----
-    r++; // blank row
-    mergeRow(r, 'A', lastColLetter);
-    const schedTitleCell = ws.getCell('A' + r);
-    schedTitleCell.value = t(l, 'scheduleTitle');
-    schedTitleCell.font = { bold: true, size: 14 };
-    schedTitleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    r++;
-    const schedHeaderRow = r;
+    // v2.10.2: the schedule header follows the summary immediately —
+    // no blank row, no title row (the sheet reads like the print/screen
+    // summary: loan data above, table below). The header row was
+    // computed up front; r must already be there.
+    if (r !== schedHeaderRow) throw new Error('v2.10.2 layout drift: summary ended at r=' + r + ', header expected at ' + schedHeaderRow);
     const headers = hasAnyStamps
         ? [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining'), t(l, 'totalStampLabel')]
         : [t(l, 'colMonth'), t(l, 'colDate'), t(l, 'colInstallment'), t(l, 'colBalance'), t(l, 'colInterest'), t(l, 'colPrincipal'), t(l, 'colRemaining')];
@@ -762,8 +817,7 @@ function buildLoanWorkbook(appState, stale) {
         cell.border = thinBorder;
     });
     r++;
-    const schedFirstRow = r;
-    const schedLastRow = r + rows.length - 1;
+    if (r !== schedFirstRow || r + rows.length - 1 !== schedLastRow) throw new Error('v2.10.2 layout drift: schedule rows start at r=' + r + ', expected ' + schedFirstRow);
     rows.forEach((row, i) => {
         const isFirst = i === 0;
         const isLast = i === rows.length - 1;
@@ -910,15 +964,48 @@ function buildLoanWorkbook(appState, stale) {
     footerCell.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
     r++;
 
+    // ---- Parameters block (v2.10.2): hidden rows at the bottom ----
+    // The formula parameters (frequency, first-installment date,
+    // advanced flag, stub-days helper, stamp/admin rates) live here,
+    // hidden, so the visible sheet is just the summary + the schedule
+    // (like the print/screen summary) — no "Advanced Options TRUE"
+    // showing. Their row numbers were computed up front (inR); the
+    // formulas above already reference them. The F3 stale marker,
+    // when present, still goes last, after these rows.
+    if (r !== paramHeaderRow) throw new Error('v2.10.2 layout drift: footer ended at r=' + r + ', params expected at ' + paramHeaderRow);
+    sectionHeader(paramHeaderRow, t(l, 'excelInputsTitle'));
+    const paramRowAt = (row, label, value, numFmt) => {
+        setLabel(row, label);
+        setValue(row, value, numFmt);
+    };
+    paramRowAt(inR.freq,
+        t(l, 'frequencyLabel') + ' — ' + t(l, freq === 3 ? 'freqQuarterly' : 'freqMonthly'),
+        freq, intFmt);
+    paramRowAt(inR.m1, t(l, 'firstInstDateLabel'), rows[0].rawDate, dateFmt);
+    paramRowAt(inR.adv, t(l, 'advancedToggle'), isAdvanced);
+    if (!isAdvanced) paramRowAt(inR.book, t(l, 'bookingDateLabel'), bookingDate, dateFmt);
+    // Stub-days helper cell: always present so the Advanced toggle stays
+    // live (in non-advanced mode it is days360(booking, row-1 date)).
+    setLabel(inR.stub, t(l, 'excelStubDaysLabel'));
+    const stubFormula = days360Formula('$F$' + (isAdvanced ? sumR.book : inR.book), '$F$' + inR.m1);
+    // days360 is a top-level function in logic.js, loaded before export.js
+    // by the defer order — no typeof guard (same Phase 1 reasoning).
+    const stubDays = days360(bookingDate, rows[0].rawDate);
+    setFormula(setValue(inR.stub, null), stubFormula, stubDays, intFmt);
+    if (stampRateVal > 0) paramRowAt(inR.stampRate, t(l, 'stampRateLabel'), stampRateVal / 100, rateFmt);
+    if (isAdvanced) paramRowAt(inR.adminRate, t(l, 'adminFeesLabel'), adminVal / 100, rateFmt);
+    for (let _hr = paramHeaderRow; _hr <= paramLastRow; _hr++) ws.getRow(_hr).hidden = true;
+
     // v2.9.52 (F3): a stale export still exports, but the file carries
     // its own marker row at the very end — appended, never inserted, so
     // no existing cell moves. v2.10.0: the marker is now ACTUALLY styled
     // (bold on amber), because ExcelJS writes styles — the old CE writer
     // silently dropped the style.
     if (stale) {
-        r++; // blank row
-        mergeRow(r, 'A', lastColLetter);
-        const markerCell = ws.getCell('A' + r);
+        // (blank row staleRow-1 stays empty; the marker sits at
+        // staleRow — last, after the hidden parameters.)
+        mergeRow(staleRow, 'A', lastColLetter);
+        const markerCell = ws.getCell('A' + staleRow);
         markerCell.value = t(l, 'staleExportWarning');
         markerCell.font = { bold: true };
         markerCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL_AMBER_FILL } };
