@@ -2,7 +2,7 @@
 
 This document describes the application state flow and data architecture for the Loan Calculator PWA.
 
-**Version:** 2.9.56  
+**Version:** 2.9.57  
 **Last Updated:** 2026-12-04
 
 ---

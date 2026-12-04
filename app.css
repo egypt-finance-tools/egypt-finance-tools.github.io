@@ -1392,15 +1392,6 @@ html[data-theme="system"] #icon-system {
     .system-icon-mobile { display: none; }
 }
 
-html[lang="en"] #lang-en,
-html[lang="ar"] #lang-ar {
-    background-color: var(--primary-color);
-    color: #ffffff;
-    font-weight: 700;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-}
-
-
 .summary-grid {
     display: grid;
     /* v2.9.23 (#52): minmax(0, 1fr) — the old max-content minimum let a

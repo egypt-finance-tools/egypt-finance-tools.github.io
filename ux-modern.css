@@ -367,75 +367,6 @@ html.dark .ux-tenor-chip:hover {
     background: #4338ca;
 }
 
-/* ==============================================================================
-   FEATURE 6: SEGMENTED WORKFLOW NAVIGATION ([data-ux-nav="true"])
-   ============================================================================== */
-.ux-workflow-tabs {
-    display: flex;
-    align-items: center;
-    padding: 0.35rem;
-    background: #f1f5f9;
-    border-radius: 0.85rem;
-    border: 1px solid #e2e8f0;
-    margin-bottom: 1.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.ux-workflow-tabs::-webkit-scrollbar {
-    display: none;
-}
-
-html.dark .ux-workflow-tabs {
-    background: #111827;
-    border-color: #1f2937;
-}
-
-.ux-workflow-tab {
-    flex: 1;
-    min-width: fit-content;
-    padding: 0.5rem 0.85rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-align: center;
-    border-radius: 0.65rem;
-    color: #64748b;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    white-space: nowrap;
-}
-
-html.dark .ux-workflow-tab {
-    color: #94a3b8;
-}
-
-.ux-workflow-tab:hover {
-    color: #0f172a;
-}
-
-html.dark .ux-workflow-tab:hover {
-    color: #ffffff;
-}
-
-.ux-workflow-tab.is-active {
-    background: #ffffff;
-    color: #0f172a;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-html.dark .ux-workflow-tab.is-active {
-    background: #1f2937;
-    color: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-/* In segmented nav mode, isolate view to the active card */
-html[data-ux-nav="true"] .ux-segmented-hidden {
-    display: none;
-}
-
 /* Button edge padding guard for mobile containers with overflow-hidden */
 #early-settlement-calc-btn,
 #self-sufficient-calc-btn {
@@ -1004,16 +935,8 @@ html.dark .iscore-meta {
     color: currentColor;
 }
 
-.iscore-note-muted {
-    color: #53637b;
-}
-
 html.dark .iscore-note {
     color: #f3c977;
-}
-
-html.dark .iscore-note-muted {
-    color: #9fb1c8;
 }
 
 /* v2.9.7: original's row treatments — dimmed names on inactive rows,
