@@ -25,17 +25,18 @@
 :root {
     /* F16 (v2.9.27): ONE token system. Values are the RENDERED ones (the old
        ux-modern.css block won where it differed); --bg-page takes the visible
-       body values. --primary-color stays blue #2563eb, NOT the brand indigo
-       #4f46e5 — switching it is a deliberate user decision, not this pass. */
-    --primary-color: #2563eb;
+       body values. v2.9.54 (user decision 2026-12-04, "وحّد على النيلي"):
+       --primary-color is unified on the brand indigo (light indigo-600,
+       dark indigo-400); the old bright blue is gone from every site. */
+    --primary-color: #4f46e5;
     --bg-page: #f9fafb;
     --text-primary: #0f172a;
     --card-bg: #ffffff;
     --card-border: #e2e8f0;
     --input-bg: #ffffff;
     --input-border: #d1d5db;
-    --active-target-bg: #eff6ff;
-    --active-target-border: #2563eb;
+    --active-target-bg: #eef2ff;
+    --active-target-border: #4f46e5;
     --cashflow-deficit-bg: #fef2f2;
     --cashflow-deficit-border: #fca5a5;
     --cashflow-deficit-text: #b91c1c;
@@ -52,15 +53,15 @@
 }
 
 html.dark {
-    --primary-color: #3b82f6;
+    --primary-color: #818cf8;
     --bg-page: #020617;
     --text-primary: #f8fafc;
     --card-bg: #111827;
     --card-border: #1f2937;
     --input-bg: #1f2937;
     --input-border: #374151;
-    --active-target-bg: rgba(37, 99, 235, 0.12);
-    --active-target-border: #3b82f6;
+    --active-target-bg: rgba(79, 70, 229, 0.12);
+    --active-target-border: #818cf8;
     --cashflow-deficit-bg: rgba(127, 29, 29, 0.35);
     --cashflow-deficit-border: #991b1b;
     --cashflow-deficit-text: #f87171;
@@ -196,7 +197,7 @@ html.dark #ss-cd2-interest-date-display::selection,
 html.dark #ss-booking-date-display::selection,
 html.dark .ss-cd-maturity-display::selection,
 html.dark .ss-cd-date-display::selection {
-    background-color: #3b82f6;
+    background-color: #818cf8;
     color: #ffffff;
 }
 
@@ -543,17 +544,17 @@ html.dark .solve-pill {
 }
 
 .solve-pill:hover {
-    border-color: #93c5fd;
-    color: #1e40af;
+    border-color: #c7d2fe;
+    color: #3730a3;
 }
 
 html.dark .solve-pill:hover {
-    border-color: #3b82f6;
+    border-color: #818cf8;
     color: #ffffff;
 }
 
 .solve-pill:has(input:focus-visible) {
-    outline: 2px solid #2563eb;
+    outline: 2px solid #4f46e5;
     outline-offset: 2px;
 }
 
@@ -567,10 +568,10 @@ html.dark .solve-pill:hover {
     pointer-events: none;
 }
 .solve-pill:has(input:checked) {
-    background-color: #2563eb;
-    border-color: #2563eb;
+    background-color: #4f46e5;
+    border-color: #4f46e5;
     color: #ffffff;
-    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+    box-shadow: 0 2px 4px rgba(79, 70, 229, 0.25);
 }
 
 /* "Calculated" badge on the target field's label */
@@ -581,16 +582,16 @@ html.dark .solve-pill:hover {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #2563eb;
-    background: #eff6ff;
+    color: #4f46e5;
+    background: #eef2ff;
     padding: 0.15rem 0.45rem;
     border-radius: 9999px;
     white-space: nowrap;
 }
 
 html.dark .calc-badge {
-    color: #93c5fd;
-    background: rgba(37, 99, 235, 0.2);
+    color: #c7d2fe;
+    background: rgba(79, 70, 229, 0.2);
 }
 
 .calc-badge.hidden {
@@ -1227,8 +1228,8 @@ html.dark #message-box.toast-success {
 
 #message-box.toast-info,
 html.dark #message-box.toast-info {
-    background-color: #2563eb; /* blue-600 */
-    border: 1px solid #60a5fa; /* blue-400 */
+    background-color: #4f46e5; /* indigo-600 */
+    border: 1px solid #818cf8; /* indigo-400 */
     color: #ffffff;
 }
 

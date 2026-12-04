@@ -53,13 +53,13 @@ html[data-ux-modern="true"] * {
 /* 1.6 Crisp Primary Button Styling */
 html[data-ux-modern="true"] #calculate-button,
 html[data-ux-modern="true"] #save-button:not(:disabled) {
-    background-color: #2563eb;
+    background-color: #4f46e5;
     color: #ffffff;
 }
 
 html[data-ux-modern="true"] #calculate-button:hover,
 html[data-ux-modern="true"] #save-button:not(:disabled):hover {
-    background-color: #1d4ed8;
+    background-color: #4338ca;
 }
 
 /* 1.7 Unify Sub-section Toggle Icons & Section Accents (De-rainbow) */
@@ -86,19 +86,19 @@ html.dark[data-ux-modern="true"] #collateral-section span[data-lang-key="collate
 }
 
 html[data-ux-modern="true"] #add-collateral-btn {
-    background-color: #eff6ff;
-    color: #2563eb;
+    background-color: #eef2ff;
+    color: #4f46e5;
 }
 html[data-ux-modern="true"] #add-collateral-btn:hover {
-    background-color: #dbeafe;
-    color: #1d4ed8;
+    background-color: #e0e7ff;
+    color: #4338ca;
 }
 html.dark[data-ux-modern="true"] #add-collateral-btn {
-    background-color: rgba(37, 99, 235, 0.2);
-    color: #93c5fd;
+    background-color: rgba(79, 70, 229, 0.2);
+    color: #c7d2fe;
 }
 html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
-    background-color: rgba(37, 99, 235, 0.3);
+    background-color: rgba(79, 70, 229, 0.3);
 }
 
 /* Unify M3 Switch Track Active Colors to Modern Primary */
@@ -110,31 +110,31 @@ html.dark[data-ux-modern="true"] #add-collateral-btn:hover {
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
-    background-color: #2563eb;
-    border-color: #2563eb;
+    background-color: #4f46e5;
+    border-color: #4f46e5;
 }
 
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-purple,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-amber,
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track.m3-switch-green {
-    background-color: #3b82f6;
-    border-color: #3b82f6;
+    background-color: #818cf8;
+    border-color: #818cf8;
 }
 
 html[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
-    color: #2563eb;
+    color: #4f46e5;
 }
 
 html.dark[data-ux-modern="true"] .m3-switch-input:checked + .m3-switch-track .m3-switch-icon-on {
-    color: #60a5fa;
+    color: #818cf8;
 }
 
 /* Unify Secondary Sub-card Calculate Buttons & Settlement Summary Cards */
 html[data-ux-modern="true"] #early-settlement-calc-btn {
-    background-color: #2563eb;
+    background-color: #4f46e5;
 }
 html[data-ux-modern="true"] #early-settlement-calc-btn:hover {
-    background-color: #1d4ed8;
+    background-color: #4338ca;
 }
 
 html[data-ux-modern="true"] #settlement-results > div {
@@ -153,11 +153,11 @@ html.dark[data-ux-modern="true"] #settlement-results h4 {
 }
 html[data-ux-modern="true"] #settlement-before-stamp,
 html[data-ux-modern="true"] #settlement-total {
-    color: #2563eb;
+    color: #4f46e5;
 }
 html.dark[data-ux-modern="true"] #settlement-before-stamp,
 html.dark[data-ux-modern="true"] #settlement-total {
-    color: #60a5fa;
+    color: #818cf8;
 }
 
 /* ==============================================================================
@@ -218,8 +218,8 @@ html.dark .ux-tenor-chip:hover {
 }
 
 .ux-tenor-chip.is-active {
-    background: #2563eb;
-    border-color: #2563eb;
+    background: #4f46e5;
+    border-color: #4f46e5;
     color: #ffffff;
 }
 
@@ -356,7 +356,7 @@ html.dark .ux-tenor-chip:hover {
     font-weight: 700;
     padding: 0.4rem 0.75rem;
     border-radius: 0.5rem;
-    background: #2563eb;
+    background: #4f46e5;
     color: #ffffff;
     cursor: pointer;
     border: none;
@@ -364,7 +364,7 @@ html.dark .ux-tenor-chip:hover {
 }
 
 .ux-bar-action-btn:hover {
-    background: #1d4ed8;
+    background: #4338ca;
 }
 
 /* ==============================================================================
@@ -478,17 +478,17 @@ html.dark[data-ux-modern="true"] .tutorial-tooltip.from-top::before {
 
 /* Dismiss button */
 html[data-ux-modern="true"] .tutorial-tooltip-btn {
-    background: #2563eb;
+    background: #4f46e5;
     color: #ffffff;
     border: none;
     border-radius: 8px;
     font-weight: 600;
     padding: 6px 14px;
-    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.4);
+    box-shadow: 0 1px 3px rgba(79, 70, 229, 0.4);
     transition: all 0.15s ease;
 }
 html[data-ux-modern="true"] .tutorial-tooltip-btn:hover {
-    background: #1d4ed8;
+    background: #4338ca;
     transform: translateY(-1px);
 }
 
