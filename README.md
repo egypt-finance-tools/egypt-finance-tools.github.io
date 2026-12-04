@@ -1,7 +1,28 @@
-# Loan Calculator
+# Loan Calculator — حاسبة القروض
 
-Zero-build, fully offline loan calculator (v2.9.1). Vanilla JS, no CDN,
-no analytics, no data leaves the device. English + Arabic (RTL).
+Free, zero-build, fully offline loan calculator (v2.10.5). Vanilla JS,
+no CDN, no analytics, no data leaves the device. English + Arabic (RTL).
+Bank-verified schedules, live-formula Excel export, early-settlement tools.
+
+Live site: https://accayman7.github.io/Loan-Calculator/
+
+## What it does
+
+- Solve for any one of installment, loan amount, interest rate, or
+  duration, with reducing-balance math.
+- Month-by-month repayment schedule, verified against a real bank case
+  — 66/66 rows to the piaster (150,000 EGP at 23.25%, 66 months,
+  advanced mode).
+- Excel export with live formulas (PMT / ROUND / DAYS360 / EDATE via
+  ExcelJS) — change an input in Excel and the sheet recalculates.
+- Print reports (summary + schedule), with a conditional page break so
+  a short loan prints on one page and a long one keeps page 1
+  summary-only.
+- Self-sufficiency tools: CD-backed (secured) loans, early settlement,
+  and the client-offer card.
+- i-Score directory (1,081 records) built into the app.
+- PWA: installs, works offline, and checks for updates every hour and
+  whenever the tab comes back to the foreground.
 
 ## Launch modes — pick one, they are not the same app
 
@@ -16,22 +37,27 @@ forbid service workers there. That is a browser rule, not a bug.
 
 ## Run the tests
 
-```sh
-node /tmp/run_tests.js   # logic suite: 332 assertions, js/logic.test.js
-```
-
-Or open `js/logic.test.html` in a browser. The Node harness loads
-`js/logic.js` + `js/dateinput.js` in a VM and calls `runAllTests()`.
+Open `js/logic.test.html` in a browser — the logic suite
+(`js/logic.test.js`, 406 assertions) runs there. The automated
+harness (per-release suites plus a full verify from the packaged
+zip) lives outside this repo; the release checklist below is the
+short version of what it does.
 
 ## Release checklist
 
-1. Bump `js/version.js` (`APP_VERSION`) — the service worker cache
-   name follows it automatically.
-2. Run the test suite above — it must be 332/332 before release.
-3. Update the version + date in `STATE_MODEL.md` / `COMPLIANCE.md`.
-4. Zip only the live app files. Exclude `graphify-out/`, `scratch/`,
-   and `js/*.test.html` (kept in the repo, not in the release zip).
-   `_backup_original/` was deleted in 2.9.1 — git is the backup now.
+1. Bump `js/version.js` (`APP_VERSION`) **and** the version-stamp
+   comment at the top of `sw.js` — Chrome compares `sw.js`
+   byte-for-byte, so without a new stamp the update check can never
+   see a new version.
+2. Add the new changelog entry on top of `DEVELOPMENT.md` (and backfill
+   the previous release's commit hash), stamp `STATE_MODEL.md` and
+   `COMPLIANCE.md`, re-stamp the structural inventory, and sweep the
+   older suites' version/changelog pins.
+3. Run the full verify from the packaged zip — it must be 0 FAILs
+   before release. The verify pins `TZ=UTC`: the Excel suites compare
+   local-midnight dates via `toISOString()`.
+4. Zip only the live app files (`git ls-files`, excluding
+   `*.test.html`).
 
 ## Notes
 
@@ -42,5 +68,8 @@ Or open `js/logic.test.html` in a browser. The Node harness loads
   install splash. The page's `<meta name="theme-color">` is dynamic
   (#f9fafb light / #020617 dark) and follows the page background —
   the difference is intentional.
+- SEO: bilingual `<title>` + description, Open Graph tags, canonical
+  link, JSON-LD `WebApplication`, `robots.txt`, `sitemap.xml`.
+  `.nojekyll` stays so GitHub Pages serves the files as-is.
 - `graphify-out/` is local agent-analysis output, not runtime code.
   It is git-ignored and stays on disk.
