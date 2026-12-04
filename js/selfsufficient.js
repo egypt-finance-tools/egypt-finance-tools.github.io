@@ -1146,10 +1146,9 @@ function updateSelfSufficient(showError = false) {
     }
 
     setSsText('ss-td2-display', fmt(solution.td2));
+    setSsText('ss-term-display', loanPeriod + t(getSsLang(), 'monthsUnitWord'));
     setSsText('ss-admin-fees-display', fmt(solution.adminFeesAmount));
 
-    const cdBeforeM1El = document.getElementById('ss-cd-interest-before-m1-display');
-    if (cdBeforeM1El) cdBeforeM1El.textContent = fmt(solution.availableCdInterest || 0);
 
     setSsText('ss-monthly-interest-display', fmt(solution.monthlyTdInterest));
     setSsText('ss-installment-display', fmt(solution.installment));
@@ -1157,7 +1156,7 @@ function updateSelfSufficient(showError = false) {
     const surplusEl = document.getElementById('ss-monthly-surplus-display');
     if (surplusEl) {
         surplusEl.textContent = fmt(solution.monthlySurplus);
-        surplusEl.className = `font-bold select-text ${solution.monthlySurplus >= 0 ? 'text-green-600' : 'text-red-600'}`;
+        surplusEl.className = `ss-offer-hero-value select-text ${solution.monthlySurplus >= 0 ? 'text-green-600' : 'text-red-600'}`;
     }
 
     const bufferRow = document.getElementById('ss-first-inst-buffer-row');
@@ -1173,26 +1172,15 @@ function updateSelfSufficient(showError = false) {
         }
     }
 
-    const leftoverRow = document.getElementById('ss-net-leftover-row');
-    const leftoverDisplay = document.getElementById('ss-net-leftover-display');
-    if (leftoverRow && leftoverDisplay) {
-        const lft = solution.netLeftover || 0;
-        if (lft > 0.005) {
-            leftoverDisplay.textContent = fmt(lft);
-            leftoverRow.classList.remove('hidden');
-        } else {
-            leftoverDisplay.textContent = '-';
-            leftoverRow.classList.add('hidden');
-        }
-    }
-
     document.getElementById('ss-total-stamp-display').textContent = fmt(solution.totalStamp);
     document.getElementById('ss-total-tds-display').textContent = fmt(solution.totalTdsAtEnd);
     document.getElementById('ss-simple-alt-display').textContent = fmt(solution.simpleInterestAlt);
 
+    setSsText('ss-total-funds-display', fmt(solution.totalTdsAtEnd + solution.monthlySurplus * loanPeriod));
+
     const benefitEl = document.getElementById('ss-net-benefit-display');
     benefitEl.textContent = fmt(solution.netBenefit);
-    benefitEl.className = `font-bold text-base select-text ${solution.netBenefit >= 0 ? 'text-green-600' : 'text-red-600'}`;
+    benefitEl.className = `ss-offer-card-hero-value select-text ${solution.netBenefit >= 0 ? 'text-green-600' : 'text-red-600'}`;
 
     const vsLabel = t(getSsLang(), 'vsLabel');
     document.getElementById('ss-effective-rate-display').textContent = solution.effectiveRate.toFixed(2) + '%  (' + vsLabel + ' ' + maxCd1Rate.toFixed(2) + '%)';
@@ -1311,17 +1299,14 @@ function resetSelfSufficient(keepExpanded = false) {
     ['ss-gross-loan-display', 'ss-td2-display', 'ss-monthly-interest-display',
         'ss-installment-display', 'ss-monthly-surplus-display', 'ss-total-stamp-display',
         'ss-admin-fees-display', 'ss-total-tds-display', 'ss-simple-alt-display',
-        'ss-net-benefit-display', 'ss-effective-rate-display',
-        'ss-first-inst-buffer-display', 'ss-net-leftover-display',
-        'ss-cd-interest-before-m1-display'].forEach(id => {
+        'ss-net-benefit-display', 'ss-effective-rate-display', 'ss-term-display',
+        'ss-total-funds-display', 'ss-first-inst-buffer-display'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.textContent = '-';
         });
 
     const bufferRow = document.getElementById('ss-first-inst-buffer-row');
     if (bufferRow) bufferRow.classList.add('hidden');
-    const leftoverRow = document.getElementById('ss-net-leftover-row');
-    if (leftoverRow) leftoverRow.classList.add('hidden');
 
     _ssLastSolution = null;
     _ssLastInputs = null;

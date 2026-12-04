@@ -1372,4 +1372,19 @@ html.dark .iscore-disclaimer-icon {
     flex: 1;
     min-width: 0;
 }
+
+/* v2.9.55: SS offer card heroes — the monthly surplus is the [2] hero
+   (1.5rem), the net benefit is the card hero (1.75rem, largest number in
+   the card). text-3xl is not compiled in tailwind.css, so these live here. */
+.ss-offer-hero-value {
+    font-size: 1.5rem;
+    line-height: 1.15;
+    font-weight: 800;
+}
+
+.ss-offer-card-hero-value {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    font-weight: 800;
+}
 }
