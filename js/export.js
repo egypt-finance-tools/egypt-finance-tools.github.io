@@ -180,7 +180,7 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
             text-align: center !important; 
         }
         tbody td { border-bottom: 1px solid #e5e7eb !important; padding: 6px 8px !important; text-align: center !important; }
-        thead th:not(:first-child), tbody td:not(:first-child) { text-align: end !important; }
+        thead th:not(:first-child), tbody td:not(:first-child) { text-align: right !important; }
         table th.hidden, table td.hidden { display: table-cell !important; }
         .info-icon,
         #period-reconcile-card,

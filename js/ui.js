@@ -582,7 +582,7 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
             stampHeader.setAttribute('scope', 'col');
             stampHeader.setAttribute('data-lang-key', 'colStamp');
             stampHeader.setAttribute('data-stamp-col', 'true');
-            stampHeader.className = 'hidden sm:table-cell py-3 text-end text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 whitespace-nowrap';
+            stampHeader.className = 'hidden sm:table-cell py-3 text-right text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400 whitespace-nowrap';
             stampHeader.textContent = t(language, 'colStamp');
             dateCol.after(stampHeader);
         }
@@ -617,23 +617,23 @@ function showScheduleUI(scheduleData, language, autoOpen, isAdvanced = false) {
         let stampCell = '';
         if (hasAnyStamps) {
             if (hasStampThisRow) {
-                stampCell = `<td class="hidden sm:table-cell py-2 text-end font-medium text-purple-600 dark:text-purple-400 text-xs">${fmt(r.stamp)}</td>`;
+                stampCell = `<td class="hidden sm:table-cell py-2 text-right font-medium text-purple-600 dark:text-purple-400 text-xs">${fmt(r.stamp)}</td>`;
                 rowClass = 'stamp-row cursor-pointer';
                 dataAttr = `data-stamp="${fmt(r.stamp)}"`;
             } else {
-                stampCell = `<td class="hidden sm:table-cell py-2 text-end text-gray-300 dark:text-gray-600 text-xs">-</td>`;
+                stampCell = `<td class="hidden sm:table-cell py-2 text-right text-gray-300 dark:text-gray-600 text-xs">-</td>`;
             }
         }
 
         rows.push(`
         <tr class="${rowClass}" ${dataAttr}>
             <td class="py-2 text-center text-gray-500 dark:text-gray-400 whitespace-nowrap">${r.m}</td>
-            <td class="py-2 text-end text-gray-500 dark:text-gray-400 whitespace-nowrap" dir="ltr">${dateStr}</td>
+            <td class="py-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap" dir="ltr">${dateStr}</td>
             ${stampCell}
-            <td class="hidden sm:table-cell py-2 text-end font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">${fmt(r.bal)}</td>
-            <td class="py-2 text-end text-gray-500 dark:text-gray-400 whitespace-nowrap">${fmt(r.int)}</td>
-            <td class="py-2 text-end text-gray-500 dark:text-gray-400 whitespace-nowrap">${fmt(r.prin)}</td>
-            <td class="py-2 text-end font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap ltr:pr-2 sm:ltr:pr-4 rtl:pl-2 sm:rtl:pl-4">${fmt(r.rem)}</td>
+            <td class="hidden sm:table-cell py-2 text-right font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">${fmt(r.bal)}</td>
+            <td class="py-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">${fmt(r.int)}</td>
+            <td class="py-2 text-right text-gray-500 dark:text-gray-400 whitespace-nowrap">${fmt(r.prin)}</td>
+            <td class="py-2 text-right font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap ltr:pr-2 sm:ltr:pr-4 rtl:pl-2 sm:rtl:pl-4">${fmt(r.rem)}</td>
         </tr>`);
     }
 

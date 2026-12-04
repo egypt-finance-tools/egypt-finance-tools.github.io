@@ -654,12 +654,19 @@ html.dark .table-container {
     }
 }
 
-/* Align column headers to match cell alignments */
-html[dir="ltr"] #schedule-container table th {
+/* Align column headers to match cell alignments.
+   v2.9.59: money numbers + headers align RIGHT in both languages (was
+   directional: right in LTR, left in RTL — the RTL side left-aligned the
+   numbers, so decimal points did not line up). Numbers are LTR strings
+   whose decimal edge is their right side, so the alignment is absolute.
+   NOTE: the Tailwind text-right classes on the th/td alone do NOT move
+   these columns on screen — the rules below (in @layer app) override the
+   utilities, so the screen fix lives here, not in the classes. */
+#schedule-container table th {
     text-align: right;
 }
-html[dir="rtl"] #schedule-container table th {
-    text-align: left;
+#schedule-container table td {
+    text-align: right;
 }
 #schedule-container table th:first-child,
 #schedule-container table td:first-child {
@@ -3664,6 +3671,16 @@ html.dark .freq-notice-badge {
     #schedule-container th,
     #schedule-container td {
         color: #111827 !important;
+    }
+    /* v2.9.59: money numbers + their headers align RIGHT in both languages.
+       The old alignment was text-align: end, which flips with direction — in
+       RTL (Arabic) it left-aligned the numbers, so decimal points did not line
+       up and headers sat apart from their columns. Numbers are LTR strings
+       whose decimal edge is their right side, so the alignment is absolute
+       (right), not directional (end). The No. column stays centred. */
+    #schedule-container th:not(:first-child),
+    #schedule-container td:not(:first-child) {
+        text-align: right !important;
     }
     /* v2.9.58: the assumptions panel sits OUTSIDE #summary-section, so the
        light-ink rules above never reached it — in dark mode its text
