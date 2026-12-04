@@ -258,7 +258,11 @@
         const escapedRaw = esc(t);
         if (/^[a-zA-Z0-9\s]+$/.test(qTrim)) {
             const escaped = qTrim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const re = new RegExp('(' + escaped + ')', 'gi');
+            // v2.10.1: highlight the WHOLE WORD containing the match, not
+            // the matched substring -- a <mark> inside a word splits it
+            // visually ("BANQUE" showed as "BANQU E"). Word chars on both
+            // sides extend the match to the word boundaries.
+            const re = new RegExp('([A-Za-z0-9]*' + escaped + '[A-Za-z0-9]*)', 'gi');
             return escapedRaw.replace(re, '<mark class="iscore-mark">$1</mark>');
         }
         // v2.9.21 (#46): search strips a leading ال for matching, so
@@ -279,8 +283,13 @@
             else if (/\s/.test(ch)) pattern += '\\s+';
             else pattern += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         }
+        // v2.10.1: as above, the whole word (Arabic word chars on both
+        // sides) -- an intra-word <mark> breaks Arabic letter joining,
+        // so "بنك" showed as "بن ك". The ال-prefix and variant
+        // classes inside `pattern` are unchanged.
+        const AR_WORD = '[\\u0621-\\u064A\\u066E-\\u06D3\\u0640\\u064B-\\u0652]';
         try {
-            const re = new RegExp('(' + pattern + ')', 'gi');
+            const re = new RegExp('(' + AR_WORD + '*' + pattern + AR_WORD + '*)', 'gi');
             return escapedRaw.replace(re, '<mark class="iscore-mark">$1</mark>');
         } catch (_) {
             return escapedRaw;

@@ -148,11 +148,11 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
 
     const printStyles = doc.createElement('style');
     printStyles.textContent = `
-        body { background-color: white !important; color: black !important; padding: 2rem; font-family: system-ui; }
+        body { background-color: white !important; color: black !important; padding: 0.5rem 2rem; font-family: system-ui; }
         html { background-color: #ffffff !important; }
         .print-container { max-width: 800px; margin: 0 auto; display: block; }
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        #summary-section { background: white !important; border: 2px solid #000; border-radius: 12px; color: black !important; box-shadow: none !important; margin-bottom: 2rem; }
+        #summary-section { background: white !important; border: 2px solid #000; border-radius: 12px; color: black !important; box-shadow: none !important; margin-bottom: 1rem; padding: 0.75rem 1rem 0.25rem !important; }
         #summary-section * { color: black !important; text-shadow: none !important; }
         #summary-section .absolute { display: none !important; }
         
@@ -160,13 +160,37 @@ function buildPrintReportHtmlDocument(doc, { summaryClone, scheduleClone, discla
         #assumptions-panel { 
             border: 1px solid #e5e7eb !important; 
             background-color: #f9fafb !important; 
-            margin-bottom: 2rem !important; 
+            margin-bottom: 1rem !important; 
+            padding: 0.5rem 0.75rem !important;
             page-break-inside: avoid;
             color: #6b7280 !important;
             font-size: 0.75rem !important;
         }
 
-        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 8px 0 !important; }
+        /* v2.10.1: print compaction — the AR advanced 66-row summary +
+           assumptions exceed one A4 page on the user's phone (5 pages,
+           summary spilling to p.2); the same doc fits here, so the margin
+           is thin. Tighten the print clone ONLY (screen untouched). */
+        #summary-section > div.relative { margin-bottom: 0.5rem !important; padding-bottom: 0.25rem !important; }
+        #summary-section h3 { font-size: 1.25rem !important; }
+        .summary-hero { padding: 0 0 0.5rem !important; }
+        .summary-hero-value { font-size: 1.75rem !important; }
+        .summary-grid { gap: 0.5rem !important; }
+        /* v2.10.1: pin the assumptions-panel header SVG to 14px — it lost
+           its Tailwind w-3.5/h-3.5 size in the print iframe and rendered
+           as a giant icon (proven: with tailwind.css unloaded from the
+           iframe it measures 718x718 and pushes the assumptions to p.2).
+           This inline rule cannot fail the way the stylesheet can. */
+        #assumptions-panel h4 svg { width: 14px !important; height: 14px !important; }
+        /* v2.10.1: make the print summary's typography independent of
+           Tailwind too — without it the text-xs/text-lg sizes fall back
+           to 16px and the summary grows past one page. The classes are
+           in the markup either way; these rules fix their sizes. */
+        #summary-section .text-xs { font-size: 0.75rem !important; line-height: 1.25 !important; }
+        #summary-section .text-sm { font-size: 0.875rem !important; line-height: 1.4 !important; }
+        #summary-section .text-lg { font-size: 1.125rem !important; line-height: 1.5 !important; }
+
+        .summary-divider { background-color: #ccc !important; height: 1px !important; margin: 4px 0 !important; }
         
         /* Reset Tailwind CSS shadow variables */
         * {
@@ -495,8 +519,8 @@ function days360Formula(bookCell, m1Cell) {
  * numbers even before Excel recalculates — and stays correct when the
  * user edits an input in Excel.
  *
- * Formula map (all refs are absolute $F$ addresses in the inputs block,
- * except schedule-relative refs):
+ * Formula map (all refs are absolute $F$ addresses in the summary +
+ * parameters blocks, except schedule-relative refs):
  * - Installment (summary): ROUND(PMT(rate*freq/12, N, -P), 2) — verified
  *   against the app's annuityPayment to the piaster (9/9 battery cases).
  * - Schedule date: row 1 = IF(advanced, m1, IF(freq=3, 5th of the 4th
@@ -598,7 +622,13 @@ function buildLoanWorkbook(appState, stale) {
         c.alignment = { horizontal: alignStart, vertical: 'middle' };
     };
 
-    // ---- Inputs block (the formulas' single source of truth) ----
+    // ---- Summary block (v2.10.1: the summary rows ARE the inputs) ----
+    // v2.10.0 kept a separate inputs block AND a summary that repeated it
+    // as =refs (amount/rate/period/booking-date appeared twice — the
+    // user's review finding). The summary now holds the inputs itself:
+    // P/R/N/booking are plain editable values, and the schedule formulas
+    // reference the summary cells. The compact parameters block below
+    // holds only what is NOT in the summary.
     let r = 1;
     mergeRow(r, 'A', lastColLetter);
     const titleCell = ws.getCell('A' + r);
@@ -606,57 +636,15 @@ function buildLoanWorkbook(appState, stale) {
     titleCell.font = { bold: true, size: 14 };
     titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
     r++;
-    sectionHeader(r, t(l, 'excelInputsTitle'));
-    r++;
 
-    const inR = {};
-    const inputRow = (label, value, numFmt) => {
-        setLabel(r, label);
-        setValue(r, value, numFmt);
-        r++;
-        return r - 1;
-    };
-    inR.P = inputRow(t(l, 'loanAmountLabel'), res.P, moneyFmt);
-    inR.R = inputRow(t(l, 'interestRateLabel'), res.R / 100, rateFmt);
-    inR.N = inputRow(t(l, 'loanPeriodLabel'), res.N, intFmt);
-    inR.freq = inputRow(
-        t(l, 'frequencyLabel') + ' — ' + t(l, freq === 3 ? 'freqQuarterly' : 'freqMonthly'),
-        freq, intFmt);
     const dateVal = _exportDateInputs?.startNative?.value || document.getElementById('start-date-native')?.value;
     // parseISODate is a top-level function in date-utils.js, loaded before
     // export.js by the defer order — no typeof guard (Phase 1 deleted the
     // redundant class-(c) guards; this one would be the same).
     const bookingDate = (dateVal && parseISODate(dateVal)) || new Date();
-    inR.book = inputRow(t(l, 'bookingDateLabel'), bookingDate, dateFmt);
-    inR.m1 = inputRow(t(l, 'firstInstDateLabel'), rows[0].rawDate, dateFmt);
-    inR.adv = inputRow(t(l, 'advancedToggle'), isAdvanced);
-    // Stub-days helper cell: always present so the Advanced toggle stays
-    // live (in non-advanced mode it is days360(booking, row-1 date)).
-    const stubCell = 'F' + r;
-    setLabel(r, t(l, 'excelStubDaysLabel'));
-    const stubFormula = days360Formula('$F$' + inR.book, '$F$' + inR.m1);
-    // days360 is a top-level function in logic.js, loaded before export.js
-    // by the defer order — no typeof guard (same Phase 1 reasoning).
-    const stubDays = days360(bookingDate, rows[0].rawDate);
-    setFormula(setValue(r, null), stubFormula, stubDays, intFmt);
-    inR.stub = r;
-    r++;
     const stampRateVal = Number.parseFloat(document.getElementById('stamp-rate')?.value) || 0;
-    if (stampRateVal > 0) inR.stampRate = inputRow(t(l, 'stampRateLabel'), stampRateVal / 100, rateFmt);
     const adminVal = Number.parseFloat(document.getElementById('admin-fees')?.value) || 0;
-    if (isAdvanced) inR.adminRate = inputRow(t(l, 'adminFeesLabel'), adminVal / 100, rateFmt);
-    inputRow(t(l, 'excelVersionLabel'), appVersion ? 'v' + appVersion : '');
-    inputRow(t(l, 'excelCalcDateLabel'), new Date(), dateFmt);
 
-    // Absolute refs into the inputs block (the formulas' vocabulary).
-    const P = '$F$' + inR.P, R = '$F$' + inR.R, N = '$F$' + inR.N;
-    const FREQ = '$F$' + inR.freq, BOOK = '$F$' + inR.book, M1 = '$F$' + inR.m1;
-    const ADV = '$F$' + inR.adv, STUB = '$F$' + inR.stub;
-
-    // ---- Summary block ----
-    r++; // blank row
-    sectionHeader(r, t(l, 'summaryTitle'));
-    r++;
     const sumR = {};
     const summaryRow = (label, value, numFmt) => {
         setLabel(r, label);
@@ -664,42 +652,94 @@ function buildLoanWorkbook(appState, stale) {
         r++;
         return r - 1;
     };
-    sumR.P = summaryRow(t(l, 'loanAmountLabel'), { formula: P, result: res.P }, moneyFmt);
-    sumR.R = summaryRow(t(l, 'interestRateLabel'), { formula: R, result: res.R / 100 }, rateFmt);
-    sumR.N = summaryRow(t(l, 'loanPeriodLabel'), { formula: N, result: res.N }, intFmt);
-    // Installment: the live PMT formula (cached = the app's M).
-    sumR.M = summaryRow(t(l, freq === 3 ? 'quarterlyInstallmentLabel' : 'monthlyInstallmentLabel'),
-        { formula: 'ROUND(PMT(' + R + '*' + FREQ + '/12,' + N + ',-' + P + '),2)', result: res.M }, moneyFmt);
-    const M = '$F$' + sumR.M;
-    // Total interest / total payment / first installment / total stamp /
-    // final installment / end date need the schedule range, which is only
-    // known after the schedule is built: set the cached value now, then
-    // back-fill the formula (deferred list below).
+    // The summary's own P/R/N/booking cells are the editable inputs
+    // (plain values); the formulas below reference them.
+    sumR.P = summaryRow(t(l, 'loanAmountLabel'), res.P, moneyFmt);
+    sumR.R = summaryRow(t(l, 'interestRateLabel'), res.R / 100, rateFmt);
+    sumR.N = summaryRow(t(l, 'loanPeriodLabel'), res.N, intFmt);
+    // Installment / flat rate / fees / net loan need the parameters block
+    // (frequency, admin rate), built below: write the cached value now
+    // and back-fill the formula via the deferred list (same pattern as
+    // the schedule-dependent totals).
     const deferred = [];
+    sumR.M = summaryRow(t(l, freq === 3 ? 'quarterlyInstallmentLabel' : 'monthlyInstallmentLabel'), res.M, moneyFmt);
     sumR.TI = summaryRow(t(l, 'totalInterestLabel'), res.TI, moneyFmt);
     sumR.total = summaryRow(t(l, 'totalSumLabel'), res.P + res.TI, moneyFmt);
-    sumR.FR = summaryRow(t(l, 'flatRateLabel'),
-        { formula: 'IF(AND(' + P + '>0,' + N + '*' + FREQ + '>0),ROUND($F$' + sumR.TI + '/' + P + '/(' + N + '*' + FREQ + '/12),4),0)',
-          result: parseFloat(res.FR || '0') / 100 }, rateFmt);
+    sumR.FR = summaryRow(t(l, 'flatRateLabel'), parseFloat(res.FR || '0') / 100, rateFmt);
     let feesRow = 0;
     if (isAdvanced) {
         const fees = (res.P * adminVal) / 100;
-        feesRow = summaryRow(t(l, 'adminFeesLabel'),
-            { formula: P + '*$F$' + inR.adminRate, result: fees }, moneyFmt);
-        summaryRow(t(l, 'netLoanLabel'),
-            { formula: P + '-$F$' + feesRow, result: res.P - fees }, moneyFmt);
+        // v2.10.1: the label carries the rate ("Admin Fees (1.5%)"), as
+        // the app builds it — v2.10.0 reused the bare "(%)" label for an
+        // AMOUNT value (2,250.00).
+        const adminLabel = adminVal > 0
+            ? t(l, 'adminFeesLabel').replace(' (%)', '') + ' (' + adminVal + '%)'
+            : t(l, 'adminFeesLabel').replace(' (%)', '');
+        feesRow = summaryRow(adminLabel, fees, moneyFmt);
+        sumR.netLoan = summaryRow(t(l, 'netLoanLabel'), res.P - fees, moneyFmt);
         sumR.firstInst = summaryRow(t(l, 'firstInstAmountLabel'), res.m1_Payment, moneyFmt);
     }
     if (res.totalStamp && res.totalStamp > 0) {
         sumR.stamp = summaryRow(t(l, 'totalStampLabel'), res.totalStamp, moneyFmt);
     }
     if (isAdvanced) {
-        summaryRow(t(l, 'bookingDateLabel'), { formula: BOOK, result: bookingDate }, dateFmt);
+        sumR.book = summaryRow(t(l, 'bookingDateLabel'), bookingDate, dateFmt);
     }
     sumR.finalInst = summaryRow(t(l, 'finalInstAmountLabel'), res.finalPayment, moneyFmt);
     sumR.endDate = summaryRow(t(l, 'loanEndDateLabel'), rows[rows.length - 1].rawDate, dateFmt);
     summaryRow(t(l, 'loanTypeLabel'),
         t(l, appState.loanType === 'secured' ? 'loanTypeSecured' : 'loanTypeUnsecured'));
+
+    // Absolute refs into the summary block (the formulas' vocabulary).
+    const P = '$F$' + sumR.P, R = '$F$' + sumR.R, N = '$F$' + sumR.N;
+    const M = '$F$' + sumR.M;
+
+    // ---- Parameters block: only what is NOT already in the summary ----
+    // (frequency, first-installment date, advanced flag, stub-days helper,
+    // stamp rate, admin rate — plus the booking date when the summary does
+    // not carry it, i.e. non-advanced mode). Version + calculation date
+    // moved to the footer row at the bottom of the sheet.
+    r++; // blank row
+    sectionHeader(r, t(l, 'excelInputsTitle'));
+    r++;
+    const inR = {};
+    const paramRow = (label, value, numFmt) => {
+        setLabel(r, label);
+        setValue(r, value, numFmt);
+        r++;
+        return r - 1;
+    };
+    inR.freq = paramRow(
+        t(l, 'frequencyLabel') + ' — ' + t(l, freq === 3 ? 'freqQuarterly' : 'freqMonthly'),
+        freq, intFmt);
+    inR.m1 = paramRow(t(l, 'firstInstDateLabel'), rows[0].rawDate, dateFmt);
+    inR.adv = paramRow(t(l, 'advancedToggle'), isAdvanced);
+    if (!isAdvanced) inR.book = paramRow(t(l, 'bookingDateLabel'), bookingDate, dateFmt);
+    // Stub-days helper cell: always present so the Advanced toggle stays
+    // live (in non-advanced mode it is days360(booking, row-1 date)).
+    setLabel(r, t(l, 'excelStubDaysLabel'));
+    const stubFormula = days360Formula('$F$' + (isAdvanced ? sumR.book : inR.book), '$F$' + inR.m1);
+    // days360 is a top-level function in logic.js, loaded before export.js
+    // by the defer order — no typeof guard (same Phase 1 reasoning).
+    const stubDays = days360(bookingDate, rows[0].rawDate);
+    setFormula(setValue(r, null), stubFormula, stubDays, intFmt);
+    inR.stub = r;
+    r++;
+    if (stampRateVal > 0) inR.stampRate = paramRow(t(l, 'stampRateLabel'), stampRateVal / 100, rateFmt);
+    if (isAdvanced) inR.adminRate = paramRow(t(l, 'adminFeesLabel'), adminVal / 100, rateFmt);
+
+    // Absolute refs into the parameters block.
+    const FREQ = '$F$' + inR.freq, M1 = '$F$' + inR.m1;
+    const ADV = '$F$' + inR.adv, STUB = '$F$' + inR.stub;
+    const BOOK = '$F$' + (isAdvanced ? sumR.book : inR.book);
+    // Deferred summary formulas that need the parameters block (applied
+    // after the schedule is built, with the other deferred formulas).
+    deferred.push(['F' + sumR.M, 'ROUND(PMT(' + R + '*' + FREQ + '/12,' + N + ',-' + P + '),2)']);
+    deferred.push(['F' + sumR.FR, 'IF(AND(' + P + '>0,' + N + '*' + FREQ + '>0),ROUND($F$' + sumR.TI + '/' + P + '/(' + N + '*' + FREQ + '/12),4),0)']);
+    if (isAdvanced) {
+        deferred.push(['F' + feesRow, P + '*$F$' + inR.adminRate]);
+        deferred.push(['F' + sumR.netLoan, P + '-$F$' + feesRow]);
+    }
 
     // ---- Schedule block ----
     r++; // blank row
@@ -856,6 +896,19 @@ function buildLoanWorkbook(appState, stale) {
         c.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
         r++;
     });
+
+    // v2.10.1: footer — app version + calculation date. They used to be
+    // rows among the inputs; they are metadata, not inputs, so they live
+    // here at the bottom of the sheet (the F3 stale marker, when present,
+    // still goes last, after this row).
+    mergeRow(r, 'A', lastColLetter);
+    const footerCell = ws.getCell('A' + r);
+    const _fd = new Date();
+    const _fds = String(_fd.getDate()).padStart(2, '0') + '/' + String(_fd.getMonth() + 1).padStart(2, '0') + '/' + _fd.getFullYear();
+    footerCell.value = t(l, 'excelVersionLabel') + ': v' + appVersion + ' • ' + t(l, 'excelCalcDateLabel') + ': ' + _fds;
+    footerCell.font = { italic: true, color: { argb: XL_NOTE_FONT } };
+    footerCell.alignment = { horizontal: alignStart, vertical: 'middle', wrapText: true };
+    r++;
 
     // v2.9.52 (F3): a stale export still exports, but the file carries
     // its own marker row at the very end — appended, never inserted, so
