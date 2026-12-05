@@ -1,6 +1,6 @@
 // sw.js - Service Worker (Local-Only Mode)
 // Consumes shared version from js/version.js
-// APP VERSION STAMP 2.10.6 — change this line on every release. Chrome's
+// APP VERSION STAMP 2.10.7 — change this line on every release. Chrome's
 // registration.update() compares sw.js byte-for-byte: a bump of version.js
 // alone (this file's importScripts target) is invisible to it, so without
 // a stamp here the manual/periodic check can never see a new version.
@@ -94,6 +94,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// v2.10.7: bound the navigation fetch — on a dead network fetch()
+// can hang 30s+ before rejecting, so the PWA splash (shown until first
+// paint) never clears. A 2.5s timeout aborts the fetch and the caller
+// falls back to the cached shell exactly like on a fetch failure.
+const NAVIGATION_FETCH_TIMEOUT_MS = 2500;
+function fetchWithTimeout(request, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return fetch(request, { signal: controller.signal })
+    .finally(() => clearTimeout(timer));
+}
+
 // Fetch Event: Local-Only Enforcement + Cache-First for performance
 self.addEventListener('fetch', (event) => {
   // 1. Ignore non-GET requests (POST, etc.) to prevent cache poisoning
@@ -119,6 +131,9 @@ self.addEventListener('fetch', (event) => {
   // is the one file whose freshness must never depend on a version
   // string being bumped. If the network is unreachable, fall back to
   // the cached shell. All other versioned assets stay cache-first
+  // v2.10.7: the fetch below is raced against a 2.5s timeout (see
+  // fetchWithTimeout) — a timeout falls back to the cached shell
+  // exactly like a fetch failure. Network-first is kept.
   // (their cache name changes per release, so they cannot go stale).
   // v2.9.20 (#35)
   const isNavigation = event.request.mode === 'navigate'
@@ -127,7 +142,7 @@ self.addEventListener('fetch', (event) => {
     || new URL(event.request.url).pathname.endsWith('/index.html');
   if (isNavigation) {
     event.respondWith(
-      fetch(event.request)
+      fetchWithTimeout(event.request, NAVIGATION_FETCH_TIMEOUT_MS)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();

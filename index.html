@@ -276,10 +276,7 @@
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                     <img src="./icon.png" alt="Logo" class="w-8 h-8 rounded-lg shadow-sm flex-shrink-0">
                     <span class="font-bold text-gray-900 dark:text-white whitespace-nowrap truncate text-base sm:text-lg md:text-2xl" data-lang-key="appTitle">Loan Calculator</span>
-                    <!-- Offline Status Badge -->
-                    <span id="offline-badge"
-                        class="hidden px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 rounded text-xs font-medium flex-shrink-0"
-                        data-lang-key="offlineMode">Offline</span>
+
                 </div>
                 <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
 
@@ -392,6 +389,17 @@
             </div>
         </div>
     </nav>
+    <!-- v2.10.7: offline badge is a FIXED pill below the nav, not a flex
+         child of the header title row — when it appeared it took ~70px
+         in that row and the title ellipsized. Fixed positioning means
+         it can never affect the title width at any viewport. Text,
+         colours and show/hide behaviour (ui.js toggles hidden/flex)
+         are unchanged. Positioning is an inline style because
+         tailwind.css is a static build (.left-3 does not exist in it). -->
+    <span id="offline-badge"
+        class="hidden fixed z-50 px-1.5 py-0.5 bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 rounded text-xs font-medium shadow-md"
+        style="top: calc(4rem + env(safe-area-inset-top) + 0.5rem); left: 0.75rem;"
+        data-lang-key="offlineMode">Offline</span>
 
     <button type="button" id="back-to-top" class="back-to-top" data-lang-aria-label="backToTop" aria-label="Back to top">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
