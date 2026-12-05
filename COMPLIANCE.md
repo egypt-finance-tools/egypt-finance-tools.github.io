@@ -1,6 +1,6 @@
 # Loan Calculator — Compliance Statement
 
-**Version:** 2.10.11  
+**Version:** 2.10.12  
 **Document Date:** 2026-12-04  
 **Application Type:** Progressive Web Application (PWA)
 

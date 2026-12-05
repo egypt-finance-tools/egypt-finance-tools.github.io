@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://egypt-finance-tools.github.io/sitemap.xml
+Sitemap: https://loan-calculator-eg.github.io/sitemap.xml
